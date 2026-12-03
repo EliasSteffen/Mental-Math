@@ -2,7 +2,7 @@
 // Läuft beim ersten Start, nach Updates („Zeig’s mir“) und fürs Store-Video. Inhalte: features/tour-scripts.ts.
 // Regeln: echte Daten bleiben unberührt (data/storage.ts), keine Verlaufseinträge (replaceRoute), während des Rundgangs
 // löst nur die Rundgang-Oberfläche etwas aus (Klick-Sperre); am Ende zuerst die Seite räumen, dann zu den echten Daten zurück.
-import { stepApplies, SAY_MS, type TourChapter, type TourId, type TourStep } from '../core/tour.ts';
+import { stepApplies, SAY_MS, type TourChapter, type TourId, type TourStep, type TourText } from '../core/tour.ts';
 import { enterDemoData, exitDemoData, getSettings } from '../data/storage.ts';
 import { t } from '../i18n/index.ts';
 import { render, replaceRoute, runCleanup } from '../router.ts';
@@ -36,6 +36,10 @@ const ANSWER_FIELD = '.train-field';
 const ASK_IDLE_MS = 9000;
 const ASK_TYPING_MS = 20000;
 const FIND_MS = 1500;
+/** Screenshots: Jeder Text bleibt stehen, bis scripts/record-preview.ts sein Bild gemacht hat. Das Skript meldet das,
+ *  indem es diese Datei in die installierte App legt (die Konsole erreicht es mit einigen Sekunden Verzug). */
+const shotDone = (text: TourText): string => `/mm-shot/${text.replace(/^tour\./, '')}.done`;
+const SHOT_WAIT_MS = 60_000;
 
 class Interrupted extends Error {}
 
@@ -43,6 +47,7 @@ interface Session {
   chapters: readonly TourChapter[];
   overlay: TourOverlay;
   record: boolean;
+  shots: boolean;
   reduced: boolean;
   index: number;
   tasks: Task[];
@@ -88,6 +93,16 @@ async function hold(s: Session, ms: number): Promise<void> {
   if (!s.reduced) { await sleep(s, ms); return; }
   s.advance = false;
   while (!s.advance) await sleep(s, 60);
+}
+
+/** Screenshot-Aufnahme: warten, bis das Skript das Bild zu diesem Text gemacht hat (höchstens SHOT_WAIT_MS) */
+async function waitForShot(s: Session, text: TourText): Promise<void> {
+  for (let waited = 0; waited < SHOT_WAIT_MS; waited += 250) {
+    try {
+      if ((await fetch(shotDone(text), { cache: 'no-store' })).ok) return;
+    } catch { /* noch nicht da */ }
+    await sleep(s, 250);
+  }
 }
 
 async function find(s: Session, selector: string): Promise<HTMLElement | null> {
@@ -191,7 +206,9 @@ async function exec(s: Session, step: TourStep): Promise<void> {
       // Mit Ziel steht die Karte daneben; ohne geht sie an ihren Ruheplatz
       if (el && step.target) s.overlay.spot(step.target);
       else s.overlay.rest();
-      if (s.record) console.info('mm-record-say', step.text); // Taktgeber für scripts/record-preview.ts
+      // Taktgeber für scripts/record-preview.ts; die Uhrzeit, weil die Zeile verspätet ankommt (Simulator = Uhr des Macs)
+      if (s.record) console.info('mm-record-say', step.text, Date.now());
+      if (s.shots) await waitForShot(s, step.text);
       await hold(s, step.ms ?? SAY_MS);
       return;
     }
@@ -321,7 +338,7 @@ export function startTour(id: TourId, o: StartTourOptions = {}): void {
   if (o.record) applyTheme('paper');
 
   const s: Session = {
-    chapters, record: o.record === true,
+    chapters, record: o.record === true, shots: o.record === true && o.shots === true,
     reduced: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
     index: 0, tasks: [], taskIndex: 0, paused: false, asking: false, driving: false, interrupt: false, jump: null, ending: null, advance: false,
     origin: location.hash || '#/', savedRetry, onEnd: o.onEnd,

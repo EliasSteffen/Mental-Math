@@ -129,7 +129,7 @@ Kommt nach dem iOS-Build noch ein Commit dazu, lädt `ios.yml` einen neuen Build
 
 #### App-Store-Videos
 
-`npm run preview:record` (optional `-- de` oder `-- en`) nimmt den Rundgang im Simulator auf und erzeugt unter `marketing/app-store/preview/` die Vorschauvideos nach Apples Vorgaben sowie die iPad-Screenshots. Braucht Xcode und ffmpeg. Nach Änderungen an der Oberfläche oder den Texten des Rundgangs (`src/features/tour-scripts.ts`) neu aufnehmen.
+`npm run preview:record` (optional `-- de` oder `-- en`) nimmt den Rundgang im Simulator auf und erzeugt unter `marketing/app-store/preview/` die Vorschauvideos nach Apples Vorgaben sowie die Rohbilder für die Screenshots. Braucht Xcode und ffmpeg. Nach Änderungen an der Oberfläche oder den Texten des Rundgangs (`src/features/tour-scripts.ts`) neu aufnehmen. Die Videos lädt man weiter von Hand in App Store Connect hoch; die Screenshots macht `npm run store:screenshots` (siehe [App-Store-Einreichung](#app-store-einreichung-fastlane)).
 
 #### Ohne GitHub Actions (lokal)
 
@@ -310,7 +310,7 @@ npm run ios:open
 
 - **URLs:** Datenschutz `https://mental-math.elias-steffen.de/datenschutz`, Support `https://mental-math.elias-steffen.de/hilfe`, Marketing (optional) `https://mental-math.elias-steffen.de/neuigkeiten`. Die Seiten erzeugt `scripts/pages.ts` beim Build (Deutsch und Englisch, Neuigkeiten aus `src/releases.ts`); in der App verlinkt unter Profil → Über.
 - **App-Datenschutz:** ohne Konto keine Daten; mit Konto Nutzer-ID und Trainingsdaten (mit der Identität verknüpft, App-Funktionalität), kein Tracking. KI-Erklärungen schicken nur Aufgabendaten an Google Gemini. `ios/App/App/PrivacyInfo.xcprivacy` entsprechend prüfen.
-- **Screenshots** 6,9″ (z. B. iPhone 17 Pro Max im Simulator), Kategorie *Bildung*, Altersfreigabe
+- **Screenshots** kommen aus `fastlane/screenshots` ([App-Store-Einreichung](#app-store-einreichung-fastlane)); Kategorie *Bildung*, Altersfreigabe
 - **Hinweise für die Prüfung:** Die App funktioniert ohne Konto; Konto (Passkey) und KI-Erklärungen sind optional; Erinnerungen unter *Profil → Erinnerungen*
 - **EU:** Händlerstatus nach dem Digital Services Act angeben
 - Exportkonformität ist im `Info.plist` erledigt (`ITSAppUsesNonExemptEncryption = NO`)
@@ -325,7 +325,15 @@ Nach jedem Merge auf `release` reicht [`app-store.yml`](.github/workflows/app-st
 
 Läuft auf `ubuntu-latest` mit denselben Secrets wie `ios.yml` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`); fehlen sie, überspringt der Lauf die Einreichung mit einer Warnung.
 
-**Store-Texte** liegen versioniert unter `fastlane/metadata/<Sprache>/`, eine Datei je Feld (`name.txt`, `subtitle.txt`, `description.txt`, `keywords.txt`, `promotional_text.txt`, URLs …) plus wenige sprachunabhängige (`copyright.txt`, Kategorien). Fehlt eine Datei, bleibt das Feld in App Store Connect, wie es ist. Ein neuer Sprachordner legt die Sprache im Store an. Nicht im Repo: `release_notes.txt` (erzeugt) und die Kontaktdaten und der Demo-Zugang für die Prüfung (`review_information/`), die nur in App Store Connect stehen. Screenshots und Vorschauvideos bleiben vorerst Handarbeit in App Store Connect.
+**Store-Texte** liegen versioniert unter `fastlane/metadata/<Sprache>/`, eine Datei je Feld (`name.txt`, `subtitle.txt`, `description.txt`, `keywords.txt`, `promotional_text.txt`, URLs …) plus wenige sprachunabhängige (`copyright.txt`, Kategorien). Fehlt eine Datei, bleibt das Feld in App Store Connect, wie es ist. Ein neuer Sprachordner legt die Sprache im Store an. Nicht im Repo: `release_notes.txt` (erzeugt) und die Kontaktdaten und der Demo-Zugang für die Prüfung (`review_information/`), die nur in App Store Connect stehen. Vorschauvideos bleiben Handarbeit in App Store Connect.
+
+**Screenshots** liegen versioniert unter `fastlane/screenshots/<Sprache>/` (JPEG, für jede Sprache in `fastlane/metadata`): sechs für iPhone 6,9″ (1320 × 2868) mit Überschrift, iPhone-Rahmen und Formel-Chips, dazu die iPad-13″-Bilder (2064 × 2752) mit den Texten des Rundgangs. Kleinere Geräte skaliert Apple selbst. Erzeugt werden sie aus dem Store-Rundgang im Simulator:
+
+```bash
+npm run store:screenshots
+```
+
+Das baut die App, spielt den Rundgang auf iPhone 17 Pro Max und iPad Pro 13″ je Sprache ab (`scripts/record-preview.ts --shots`) und gestaltet die Bilder mit Google Chrome ([`scripts/store-screenshots.ts`](scripts/store-screenshots.ts): Überschriften und Chips je Sprache in `SLIDES`; Englisch ohne „math“/„maths“, damit es für alle englischen Stores passt). Nur Texte oder Layout geändert: `npm run store:screenshots -- --no-capture`. Danach die Bilder ansehen und committen. `app-store.yml` lädt sie beim nächsten Release hoch, wenn sich `fastlane/screenshots` seit dem vorigen Stand von `release` geändert hat, und ersetzt dann alle bisherigen Screenshots dieser Sprachen; sonst bleiben die in App Store Connect unangetastet. Per Hand: *Actions → App Store → Run workflow* mit „Screenshots“. Neue Sprache in `fastlane/metadata` → Screenshots neu erzeugen (der Test `tests/store-screenshots.test.ts` erinnert daran).
 
 **Einmalig** (Ruby mit Bundler, z. B. `brew install ruby`):
 
