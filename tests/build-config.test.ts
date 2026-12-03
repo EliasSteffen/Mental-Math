@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deployChannel, validPublicKey, validPublicUrl } from '../scripts/build-info.ts';
-import { addConnectSrc, addNoIndex, appleAppSiteAssociation, previewManifest } from '../scripts/copy-static.ts';
+import { APP_LINK_COMPONENTS, addConnectSrc, addNoIndex, appleAppSiteAssociation, previewManifest } from '../scripts/copy-static.ts';
 
 const URL_OK = 'https://anrfpvgcaplyjkmraald.supabase.co';
 const CSP_LINE = "  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -56,11 +56,48 @@ test('validPublicKey akzeptiert nur publishable oder anon-Keys', () => {
   assert.equal(validPublicKey(''), false);
 });
 
-test('apple-app-site-association: webcredentials nur mit gültiger Team-ID', () => {
+test('apple-app-site-association: webcredentials und applinks nur mit gültiger Team-ID', () => {
   const aasa = appleAppSiteAssociation('ABCDE12345', 'de.example.app');
-  assert.deepEqual(JSON.parse(aasa ?? 'null'), { webcredentials: { apps: ['ABCDE12345.de.example.app'] } });
+  assert.deepEqual(JSON.parse(aasa ?? 'null'), {
+    applinks: {
+      details: [{
+        appIDs: ['ABCDE12345.de.example.app'],
+        components: [
+          { '/': '/', '#': '/duell*' },
+          { '/': '/', '#': '/wettbewerbe?join=*' },
+          { '/': '/', '#': '/challenge/*' },
+          { '/': '/', '#': '/rennen/*' },
+        ],
+      }],
+    },
+    webcredentials: { apps: ['ABCDE12345.de.example.app'] },
+  });
+  assert.ok(aasa?.endsWith('}\n'));
   assert.equal(appleAppSiteAssociation('abc', 'de.example.app'), null);
   assert.equal(appleAppSiteAssociation('ABCDE12345', 'de example'), null);
+});
+
+/** Muster der AASA-Datei wie Apple: „*“ beliebig viele Zeichen, „?“ genau eins, sonst wörtlich. */
+function aasaMatch(pattern: string, text: string): boolean {
+  const re = pattern.replace(/[.+^${}()|[\]\\/]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return new RegExp(`^${re}$`).test(text);
+}
+
+test('apple-app-site-association (v13 F): nur Einladungen auf der Wurzel öffnen die App', () => {
+  const opens = (path: string, fragment: string): boolean =>
+    APP_LINK_COMPONENTS.some((c) => aasaMatch(c['/'], path) && aasaMatch(c['#'], fragment));
+  // Einladungen, wie die App sie teilt (features/duel.ts, views/compete.ts, views/race/*.ts, Challenge)
+  assert.ok(opens('/', '/duell?d=eyJ2IjoxfQ'));
+  assert.ok(opens('/', '/wettbewerbe?join=ABC234'));
+  assert.ok(opens('/', '/challenge/daily-2026-12-02'));
+  assert.ok(opens('/', '/challenge/daily-2026-12-02?from=Anna&c=13&n=15&t=161000'));
+  assert.ok(opens('/', '/rennen/abcdefghjk23'));
+  assert.ok(opens('/', '/rennen/abcdefghjk23/live'));
+  // Startseite, Tabs, Wettkampf ohne Einladung und andere Pfade bleiben im Browser
+  for (const fragment of ['', '/', '/lernen', '/erfolge', '/wettbewerbe', '/wettbewerbe?name=1', '/rennen', '/train/mult.2x1']) {
+    assert.equal(opens('/', fragment), false, fragment);
+  }
+  for (const path of ['/hilfe', '/datenschutz', '/index.html', '/ota/manifest.json']) assert.equal(opens(path, '/duell?d=x'), false, path);
 });
 
 test('Kanal: nur DEPLOY_CHANNEL=preview ergibt eine Vorschau', () => {

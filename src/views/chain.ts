@@ -17,6 +17,7 @@ import { answerDock, answerInput, parseNumber, playDock } from './play-ui.ts';
 import { t } from '../i18n/index.ts';
 import { updateProgressRewards } from '../features/rewards.ts'; // v9 J
 import { rewardBlock } from '../ui/rewards.ts'; // v9 J
+import { resultNudge } from '../features/nudge.ts'; // v13
 
 type LevelKey = `${Level}`;
 type Tempo = '800' | '1200' | '1800';
@@ -147,6 +148,7 @@ export function renderChain(): void {
     // v9 B: Jede Kette ist eine Runde und zählt fürs Tagesziel (keine Attempts: Skills bleiben unberührt)
     addSession({ id: newId(), ts: Date.now(), mode: 'chain', n: 1, correct: ok ? 1 : 0, points: ok ? 100 * level : 0, avgTimeMs: Math.max(0, Date.now() - askedAt) });
     const rewards = rewardBlock(updateProgressRewards()); // v9 J
+    const nudge = resultNudge({ mode: 'chain', n: 1, correct: ok ? 1 : 0, startedAt: askedAt, newBest, ranked: false }); // v13
 
     const state = ok ? 'good' : given === null ? 'skip' : 'bad';
     const result = fmt(task.result);
@@ -169,6 +171,7 @@ export function renderChain(): void {
       label: t('chain.feedback'),
       children: [
         feedbackHead({ tone: state, title, detail }),
+        nudge, // v13
         newBest ? insight({
           icon: 'trophy', tone: 'good', title: t('chain.newBest'), text: t('chain.newBestText', { n: streak, level }), outline: true,
         }) : null,

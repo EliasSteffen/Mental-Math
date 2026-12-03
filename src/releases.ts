@@ -5,6 +5,17 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.0', date: '2026-12-03',
+    title: { de: 'Dranbleiben – mit Erinnerung und Freunden', en: 'Keep going – with reminders and friends' },
+    highlights: [
+      { de: 'Neu: Nach deiner ersten Runde bietet dir die App eine tägliche Erinnerung an – zu der Uhrzeit, zu der du gerade geübt hast. Hast du dein Tagesziel schon geschafft, bleibt sie still. Uhrzeit und Tage änderst du jederzeit unter Profil → Erinnerungen.', en: 'New: after your first round the app offers a daily reminder – at the time you just practised. If you’ve already reached your daily goal, it stays quiet. You can change the time and days any time under Profile → Reminders.' },
+      { de: 'Fordere Freunde nach starken Runden heraus: Du legst zehn Aufgaben vor, dann geht der Link raus. Nach der Daily schickst du die Aufgaben von heute gleich mit deinem Ergebnis. Deine Freunde brauchen dafür kein Konto.', en: 'Challenge friends after strong rounds: you play ten tasks first, then send the link. After the Daily you send today’s tasks along with your score. Your friends don’t need an account.' },
+      { de: 'Die gewertete Daily teilst du jetzt mit einem Link, den andere direkt spielen können – dein Ergebnis steht zum Schlagen dabei.', en: 'You now share the ranked Daily with a link others can play right away – with your score to beat.' },
+      { de: 'Einladungen zu Gruppen, Challenges, Rennen und Duellen öffnen direkt die App. Wer neu ist, landet gleich bei der Einladung statt erst in der Begrüßung.', en: 'Invites to groups, challenges, races and duels open the app directly. Newcomers go straight to the invite instead of the welcome screen first.' },
+      { de: 'Ein Konto legst du jetzt dort an, wo du es brauchst – in der Einladung, in der Challenge oder nach der Daily. Die Einladung bleibt dabei erhalten. Nach ein paar Tagen Übung bietet dir die App ein Konto auch von selbst an, damit Serie, Liga und Statistik auf allen deinen Geräten da sind.', en: 'You can now create an account right where you need it – in an invite, in a challenge or after the Daily. The invite stays where it was. After a few days of practice the app also offers an account on its own, so your streak, league and stats are on all your devices.' },
+    ],
+  },
+  {
     version: '2.4.1', date: '2026-11-12',
     title: { de: 'Ein ruhigerer Rundgang', en: 'A calmer tour' },
     highlights: [

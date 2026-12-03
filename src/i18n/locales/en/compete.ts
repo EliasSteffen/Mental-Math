@@ -188,4 +188,16 @@ export const compete = {
   championsYouNot: 'You are a Master but do not count yet: play at least {min} ranked Dailies within {days} days.',
   championsYouBelow: 'You are rank {rank} among Masters – the top {n} become Champion.',
   championsRating: '{n} LP',
+  // v13 F2: invitation without an account
+  invitedTitle: 'You’re invited',
+  invitedText: 'The code {code} lets you join a group – with leaderboards, competitions and rocket races. You need an account for that: takes seconds, no email.',
+  invitedCreate: 'Create account and join',
+  invitedSignIn: 'I already have an account',
+  // v13 F4: share the ranked Daily with your score, score from the link
+  shareChallenge: '{name} scored {correct}/{n} in {time} on today’s Daily{rank}. Can you beat it?\n{url}',
+  shareChallengeRank: ' – rank {rank} of {total}',
+  fromTitle: '{name}: {correct}/{n} in {time} – can you beat that?',
+  fromOverTitle: 'This Daily is over',
+  fromOverText: '{name} scored {correct}/{n} in {time}. There’s a new Daily today.',
+  playToday: 'Play today’s Daily',
 };

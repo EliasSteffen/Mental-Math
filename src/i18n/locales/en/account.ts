@@ -10,6 +10,7 @@ export const account: Record<keyof typeof De, string> = {
   syncSoon: 'coming soon',
   syncSignedOut: 'with account',
   intro: 'No email, just a passkey. For emergencies you get a recovery code – keep it somewhere safe.',
+  introApp: 'No email, just Face ID or Touch ID. For emergencies you get a recovery code – keep it somewhere safe.', // v13
   nameLabel: 'Display name',
   namePlaceholder: '2–32 characters',
   nameInvalid: 'The name must be 2 to 32 characters long.',
@@ -107,4 +108,10 @@ export const account: Record<keyof typeof De, string> = {
   'recovery.renewConfirm': 'Your current code stops working immediately. Save the new one afterwards.',
   'recovery.hint': 'In an emergency it replaces all passkeys. Anyone who knows it can get into your account – keep it to yourself.',
   'recovery.missing': 'The recovery code could not be created. Create it later under Profile → Account.',
+
+  // v13: context line in the account sheet, depending on where it was opened from
+  'reason.daily': 'Then you can play today’s ranked Daily right away.',
+  'reason.progress': 'Your progress so far comes with you.',
+  'reason.invite': 'You’ll join the group right after.',
+  'reason.challenge': 'You’ll go straight to the challenge.',
 };
