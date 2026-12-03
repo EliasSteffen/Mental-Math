@@ -6,6 +6,7 @@ import { getAttempts, getSettings, initStorage, onChange } from './data/storage.
 import { setPlacement } from './core/adaptive.ts';
 import { detectLang, setLang } from './i18n/index.ts';
 import { restoreAccount, watchAccountRestore } from './features/account.ts';
+import { registerAccountNudge } from './features/account-nudge.ts'; // v13 K
 import { startSync } from './features/sync.ts';
 import { watchPending } from './features/challenge.ts';
 import { watchRacePending } from './features/race-sync.ts'; // v12 R2
@@ -62,7 +63,7 @@ safely('sync', startSync);
 safely('push', startPush);
 // v13: Hinweise unter dem Ergebnis – die Pakete melden ihre Karte an, danach die Erinnerungs-Konfiguration vorladen
 // safely('nudge-reminder', registerReminderNudge); // v13 E
-// safely('nudge-account', registerAccountNudge); // v13 K
+safely('nudge-account', registerAccountNudge); // v13 K
 // safely('nudge-friends', registerFriendsNudge); // v13 F
 safely('nudges', warmNudges);
 if (firstRun) markNavHintSeen(); // Neulinge bekommen die Einführung, nie den Hinweis „Neu sortiert“ (v11 T)
