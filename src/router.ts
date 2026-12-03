@@ -25,6 +25,7 @@ import { renderChallenge } from './views/challenge.ts';
 import { renderPlacement } from './views/placement.ts';
 import { parseBoardQuery, renderLeaderboard, type BoardRoute } from './views/leaderboard.ts';
 import { isChallengeId } from './core/challenge.ts';
+import { parseChallengeFrom, type ChallengeFrom } from './core/duel-link.ts'; // v13 F4
 import { onLangChange, t } from './i18n/index.ts';
 import { setTitle } from './ui/title.ts';
 import { modeName } from './core/modes.ts';
@@ -88,7 +89,7 @@ type Route =
   | { name: 'custom' }
   | { name: 'compete'; query: URLSearchParams }
   | { name: 'board'; board: BoardRoute }
-  | { name: 'challenge'; id: string }
+  | { name: 'challenge'; id: string; from: ChallengeFrom | null } // v13 F4: Ergebnis aus einem geteilten Link
   | { name: 'placement' }
   | { name: 'duel'; d: string | null } // v9 I
   | { name: 'quests' } // v10 Q
@@ -174,7 +175,7 @@ function parseRoute(): Route {
   }
   if (p0 === 'duell') return { name: 'duel', d: query.get('d') }; // v9 I
   if (p0 === 'rangliste') return { name: 'board', board: parseBoardQuery(query) };
-  if (p0 === 'challenge' && isChallengeId(p1)) return { name: 'challenge', id: p1 };
+  if (p0 === 'challenge' && isChallengeId(p1)) return { name: 'challenge', id: p1, from: parseChallengeFrom(query) }; // v13 F4
   if (p0 === 'train' && p1 && isValidMode(p1)) {
     const n = parseInt(query.get('n') ?? '', 10);
     const custom = p1 === 'custom' ? parseCustom(query) : null;
@@ -262,7 +263,7 @@ function draw(route: Route): void {
   else if (route.name === 'custom') renderCustom();
   else if (route.name === 'compete') renderCompete(route.query);
   else if (route.name === 'board') renderLeaderboard(route.board);
-  else if (route.name === 'challenge') renderChallenge(route.id);
+  else if (route.name === 'challenge') renderChallenge(route.id, route.from); // v13 F4
   else if (route.name === 'placement') renderPlacement();
   else if (route.name === 'duel') renderDuel(route.d); // v9 I
   else if (route.name === 'quests') renderQuests(); // v10 Q

@@ -166,3 +166,51 @@ export function duelOutcome(me: Pick<DuelStats, 'c' | 't'>, them: Pick<DuelStats
 export function newDuelSeed(): number {
   return Math.floor(Math.random() * 0x1_0000_0000) >>> 0;
 }
+
+/* ---------- v13 F: Herausfordern nach guten Runden, Ergebnis im Challenge-Link ---------- */
+
+/**
+ * Kategorie einer neuen Herausforderung nach einer Runde (v13 F3): Kategorie direkt, Subtyp → seine Kategorie, sonst
+ * gemischt ('all', 'chain', 'case:…', 'parallel' …). Versteckte Kategorien (Eigenes Training) gibt es im Duell nicht → gemischt.
+ */
+export function duelCategoryFor(mode: string): CategoryId | 'all' {
+  const cat = Object.hasOwn(SUBTYPES, mode) ? SUBTYPES[mode]?.category : mode;
+  return typeof cat === 'string' && playableCats().includes(cat) ? (cat as CategoryId) : 'all';
+}
+
+/** Höchstens so viele Aufgaben stehen in einem geteilten Challenge-Ergebnis (Daily 15, Wettbewerbe bis 20). */
+export const CHALLENGE_FROM_MAX_N = 50;
+
+/** Ergebnis aus einem geteilten Challenge-Link (v13 F4): wer, wie viele richtig von wie vielen, Gesamtzeit in ms. */
+export interface ChallengeFrom { name: string; c: number; n: number; t: number }
+
+/** Nicht-negative ganze Zahl aus dem Link (nur Ziffern: kein Vorzeichen, kein Exponent, keine Nachkommastellen) */
+function linkInt(raw: string | null): number | null {
+  return raw !== null && /^\d{1,7}$/.test(raw) ? Number(raw) : null;
+}
+
+/**
+ * `?from=Anna&c=13&n=15&t=161000` einer geteilten Challenge prüfen (v13 F4). Der Link ist untrusted (wirft nie): Name
+ * höchstens 24 Zeichen, Steuer- und Richtungszeichen werden entfernt (danach leer → null); 0 ≤ c ≤ n ≤ 50, n ≥ 1,
+ * 0 ≤ t ≤ 1 h. Sonst null. Angezeigt wird das Ergebnis nur als Text.
+ */
+export function parseChallengeFrom(q: URLSearchParams): ChallengeFrom | null {
+  const raw = q.get('from');
+  if (raw === null || Array.from(raw).length > DUEL_NAME_MAX) return null;
+  const name = cleanDuelName(raw);
+  const c = linkInt(q.get('c'));
+  const n = linkInt(q.get('n'));
+  const t = linkInt(q.get('t'));
+  if (!name || c === null || n === null || t === null) return null;
+  if (n < 1 || n > CHALLENGE_FROM_MAX_N || c > n || t > MAX_TIME_MS) return null;
+  return { name, c, n, t };
+}
+
+/** Query für den Challenge-Link (Gegenstück zu parseChallengeFrom): Name bereinigt, Zahlen begrenzt. */
+export function challengeFromQuery(f: ChallengeFrom): string {
+  const n = clamp(Math.round(f.n), 1, CHALLENGE_FROM_MAX_N);
+  return new URLSearchParams({
+    from: cleanDuelName(f.name), c: String(clamp(Math.round(f.c), 0, n)), n: String(n),
+    t: String(clamp(Math.round(f.t), 0, MAX_TIME_MS)),
+  }).toString();
+}

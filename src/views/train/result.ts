@@ -31,7 +31,8 @@ import type { ChallengeResult } from '../../core/challenge.ts';
 import { maybeAskForReview } from '../../features/app-store.ts';
 import { buildShareCard } from '../../features/share-card.ts';
 import { shareCardButton } from '../../ui/share-card.ts';
-import { duelOutcome, type DuelStats } from '../../core/duel-link.ts'; // v9 I
+import { challengeFromQuery, cleanDuelName, duelOutcome, type DuelStats } from '../../core/duel-link.ts'; // v9 I, v13 F4
+import { getAccountState } from '../../features/account.ts'; // v13 F4
 import { openDuelShare } from '../../features/duel.ts'; // v9 I
 import { startNewDuel } from '../duel.ts'; // v9 I
 import { xpView } from '../../features/xp.ts'; // v10 F
@@ -194,12 +195,26 @@ function showRankedResult(ctx: TrainCtx, o: { n: number; correct: number; totalM
     label: t('compete.share'), kind: 'outline', icon: 'link',
     onClick: () => {
       const r = server;
-      const line = t('compete.shareText', {
-        title: ranked.title, correct: r?.correct ?? o.correct, n: r?.n ?? o.n, points: fmt(r?.points ?? ctx.points),
-        time: fmtSeconds(r?.timeMs ?? o.totalMs),
-        rank: r?.rank !== null && r?.rank !== undefined ? t('compete.shareRank', { rank: r.rank, total: r.total }) : '',
-      });
-      void shareText(`${line.trim()}\n${publicUrl()}`).then((res) => {
+      const place = r && r.rank !== null ? { rank: r.rank, total: r.total } : null;
+      const correct = r?.correct ?? o.correct;
+      const n = r?.n ?? o.n;
+      const timeMs = r?.timeMs ?? o.totalMs;
+      // v13 F4: Die Daily geht als spielbarer Link mit dem eigenen Ergebnis raus (Name: duelName, sonst der Kontoname)
+      const st = getAccountState();
+      const name = cleanDuelName(getSettings().duelName) || (st.status === 'signed-in' ? cleanDuelName(st.user.username) : '');
+      let text: string;
+      if (ranked.mode === 'daily' && name && n > 0) {
+        const url = `${publicUrl()}#/challenge/${ranked.id}?${challengeFromQuery({ name, c: correct, n, t: timeMs })}`;
+        const rank = place ? t('compete.shareChallengeRank', place) : '';
+        text = t('compete.shareChallenge', { name, correct, n, time: fmtSeconds(timeMs), rank, url });
+      } else {
+        const line = t('compete.shareText', {
+          title: ranked.title, correct, n, points: fmt(r?.points ?? ctx.points), time: fmtSeconds(timeMs),
+          rank: place ? t('compete.shareRank', place) : '',
+        });
+        text = `${line.trim()}\n${publicUrl()}`;
+      }
+      void shareText(text).then((res) => {
         if (res === 'copied') toast(t('compete.copied'), { kind: 'success' });
       });
     },
