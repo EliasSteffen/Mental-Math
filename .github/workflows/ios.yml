@@ -178,8 +178,9 @@ jobs:
           fi
           ls -la "$RUNNER_TEMP/export"
 
-      # Passkeys der App brauchen die Associated Domain im signierten Build (sonst ASAuthorization-Fehler 1004):
-      # Entitlements ausgeben (nichts Geheimes) und ohne webcredentials nicht hochladen.
+      # Passkeys der App brauchen die Associated Domain im signierten Build (sonst ASAuthorization-Fehler 1004),
+      # Einladungslinks (Universal Links, v13 F) ebenso: Entitlements ausgeben (nichts Geheimes) und ohne
+      # webcredentials oder applinks nicht hochladen.
       - name: Entitlements der signierten App prüfen
         if: steps.release.outputs.upload == 'true'
         shell: bash
@@ -192,6 +193,10 @@ jobs:
           rm -rf "$RUNNER_TEMP/ipa"
           if ! grep -q 'webcredentials:' <<< "$ents"; then
             echo "::error::Signierte App ohne Associated Domain (webcredentials:…): App-ID in developer.apple.com → Identifiers → Capabilities „Associated Domains“ aktivieren (README → iOS-App)"
+            exit 1
+          fi
+          if ! grep -q 'applinks:' <<< "$ents"; then
+            echo "::error::Signierte App ohne Universal Links (applinks:…): ios/App/App/App.entitlements und „Associated Domains“ der App-ID prüfen (README → iOS-App)"
             exit 1
           fi
 
