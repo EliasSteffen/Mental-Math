@@ -30,3 +30,15 @@
     .nudge-card.is-closing { animation:fade-out 150ms linear forwards; }
   }
 }
+
+/* v13 E: Erinnerung – „Andere Uhrzeit“ unter dem Text bzw. das Zeitfeld aus dem Profil an seiner Stelle */
+@layer views {
+  .nudge-time { display:flex; min-width:0; }
+  /* Link bündig mit dem Text; volle Trefferfläche, optisch näher an Text und Aktionen */
+  .nudge-time > .btn.link,
+  .nudge-actions > .btn.link { margin:calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-1)); }
+  /* Link als Aktion nach settle() („Zu den Erinnerungen“): links bündig wie „Andere Uhrzeit“, nicht gestreckt */
+  .nudge-actions > .btn.link { flex:0 1 auto; }
+  .nudge-time > .control { flex:1 1 auto; }
+  .nudge-time .control-label { font-size:var(--text-sm); color:var(--muted); }
+}

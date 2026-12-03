@@ -44,7 +44,8 @@ function daysControl(days: number, onChange: (days: number) => void): HTMLElemen
   return h('div', { class: 'control' }, h('p', { class: 'control-label', id: labelId }, t('settings.remindDays')), seg);
 }
 
-function timeControl(minutes: number, onChange: (minutes: number) => void): HTMLElement {
+/** Uhrzeit-Feld (Minuten nach Mitternacht); auch in der Erinnerungs-Karte unter dem Ergebnis (v13 E). */
+export function timeControl(minutes: number, onChange: (minutes: number) => void): HTMLElement {
   const id = `prof-time-${++uid}`;
   const input: HTMLInputElement = h('input', {
     type: 'time', id, class: 'prof-input prof-time num', value: formatTime(minutes), step: 300, required: true,

@@ -15,6 +15,7 @@ import { markNavHintSeen } from './core/nav-hint.ts';
 import { showWelcome } from './ui/onboarding.ts';
 import { openAccountOnProfile } from './views/settings.ts';
 import { startPush } from './platform/reminders.ts';
+import { registerReminderNudge } from './features/reminder-nudge.ts'; // v13 E
 import { startAppUpdateCheck } from './features/app-store.ts';
 import { armAppOffer } from './features/app-offer.ts';
 import { watchKeyboardInset } from './ui/keyboard-inset.ts';
@@ -61,7 +62,7 @@ safely('challenge', () => watchPending()); // Gewertete Challenge: offene Abgabe
 safely('sync', startSync);
 safely('push', startPush);
 // v13: Hinweise unter dem Ergebnis – die Pakete melden ihre Karte an, danach die Erinnerungs-Konfiguration vorladen
-// safely('nudge-reminder', registerReminderNudge); // v13 E
+safely('nudge-reminder', registerReminderNudge); // v13 E
 // safely('nudge-account', registerAccountNudge); // v13 K
 // safely('nudge-friends', registerFriendsNudge); // v13 F
 safely('nudges', warmNudges);
