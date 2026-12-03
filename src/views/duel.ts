@@ -69,7 +69,7 @@ export function duelCard(): HTMLElement {
       h('label', { class: 'prof-field', for: selectId }, t('duel.cardCategory')), select,
       h('p', { class: 'duel-card-facts' }, t('duel.cardFacts', { n: 10, level: LEVEL_NAMES[2] }))),
     button({
-      label: t('duel.cardStart'), kind: 'primary', full: true, icon: 'play',
+      label: t('duel.cardStart'), kind: 'primary', full: true, icon: 'play', n: 'compete.duel',
       onClick: () => startNewDuel(select.value as CategoryId | 'all'),
     }),
   ]);

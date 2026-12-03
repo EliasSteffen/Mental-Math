@@ -35,6 +35,7 @@ import { maybeShowNavHint } from './ui/nav-hint.ts'; // v11 T
 import { scheduleAppOffer } from './features/app-offer.ts';
 import { onLayoutChange } from './ui/viewport.ts';
 import { renderCrash } from './ui/crash.ts';
+import { notePage, takeReminderSrc } from './features/nutzung.ts'; // v13 M
 import { recordRoute, setSwipeBackBlocked } from './core/swipe-back.ts'; // Zurück-Wisch: Verlauf der Seiten
 
 /* ---------- Cleanup-Hook (aktuelle View räumt Timer/Listener auf) ---------- */
@@ -323,7 +324,17 @@ function scheduleNavHint(focus: boolean): void {
   navHintTimer = setTimeout(() => { navHintTimer = null; try { maybeShowNavHint(focus); } catch { /* Hinweis ist nebensächlich */ } }, 900);
 }
 
+/** v13 M: `?src=reminder` (Erinnerungen) zählen und aus der Adresse entfernen, ohne neuen Verlaufseintrag. */
+function takeReminderParam(): void {
+  const clean = takeReminderSrc(location.hash);
+  if (clean === null) return;
+  try {
+    history.replaceState(history.state, '', clean);
+  } catch { /* ohne History-API bleibt der Parameter stehen; die Route stimmt trotzdem */ }
+}
+
 export function render({ keepScroll = false, replace = false }: RenderOptions = {}): void {
+  takeReminderParam();
   canonicalize();
   const route = parseRoute();
   const shell = shellFor(route);
@@ -358,6 +369,7 @@ export function render({ keepScroll = false, replace = false }: RenderOptions = 
       setPrimaryAction(null);
       renderCrash(app, e, location.hash || '#/', () => rerender());
     }
+    notePage(location.hash); // v13 M: Seitenaufruf (nur der Name, ohne IDs und Query)
     recordRoute(location.hash, replace); // meldet auch dem Zurück-Wisch (ui/edge-swipe.ts), dass die Seite steht
     // v11 N: Profil-Knopf (Liga-Emblem) in den Titel der Tab-Startseiten; nicht bei der Fehlerkarte
     if (isTabStart(route) && !app.querySelector('.crash')) mountAccountButton(app);

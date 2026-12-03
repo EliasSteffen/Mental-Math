@@ -10,6 +10,7 @@ import { t } from '../i18n/index.ts';
 import { ONBOARDING_STEPS, stepForKey, swipeStep, type OnboardingStep } from '../features/onboarding.ts';
 import { getSettings, setSettings } from '../data/storage.ts';
 import { accountEnabled, getAccountState } from '../features/account.ts';
+import { track } from '../features/nutzung.ts'; // v13 M
 
 /** Ausblenden (--dur-exit) plus Puffer, danach wird der Dialog geschlossen und entfernt. */
 const EXIT_MS = 220;
@@ -185,6 +186,7 @@ function showTourEnd(onAccount?: () => void, onPlacement?: () => void): void {
   let next: (() => void) | null = null;
   const st = getAccountState();
   const offerAccount = onAccount && accountEnabled() && st.status !== 'disabled' && st.status !== 'signed-in';
+  if (offerAccount) track('onb', { s: 'account_offer' }); // v13 M
   openModal({
     title: t('tour.endTitle'),
     body: t('tour.endText'),
@@ -219,6 +221,7 @@ export function showWelcome(onAccount?: () => void, onPlacement?: () => void): v
         m.startTour('intro', {
           onEnd: (end) => {
             remember();
+            if (end !== 'error') track('onb', { s: end === 'done' ? 'tour_done' : 'tour_skip' }); // v13 M
             if (end === 'done') showTourEnd(onAccount, onPlacement);
             else if (end === 'error') showOnboarding(onAccount, onPlacement);
           },

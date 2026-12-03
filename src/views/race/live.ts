@@ -28,6 +28,7 @@ import { playRace, type RaceOutcome } from './play.ts';
 import { showRaceResult } from './result.ts';
 import { configForm, configLine, loadConfig, saveConfig } from './setup.ts';
 import { createTrack } from './track.ts';
+import { trackShare } from '../../features/nutzung.ts'; // v13 M
 
 export const liveHref = (id: string): string => `#/rennen/${id}/live`;
 const BACK_HREF = '#/wettbewerbe';
@@ -188,7 +189,7 @@ export function renderRaceLive(raceId: string): void {
     }));
     const share = button({
       label: t('race.liveShare'), kind: 'soft', icon: 'link', full: true,
-      onClick: () => { void shareText(t('race.liveShareText', { url: `${publicUrl()}${liveHref(raceId)}` })).then((r) => { if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
+      onClick: () => { void shareText(t('race.liveShareText', { url: `${publicUrl()}${liveHref(raceId)}` })).then((r) => { trackShare('race', r); if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
     });
     let action: HTMLElement;
     if (isHost) {

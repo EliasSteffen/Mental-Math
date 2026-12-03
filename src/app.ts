@@ -24,6 +24,7 @@ import { startProgressRewards } from './features/rewards.ts'; // v9 J
 import { registerQuestHooks } from './features/quests.ts'; // v10 Q
 import { registerComebackHooks } from './features/comeback.ts'; // v10 C
 import { startLeagueSync } from './features/league-sync.ts'; // v9 K
+import { startUsage, track } from './features/nutzung.ts'; // v13 M
 
 // iOS-App: vorgemerktes Live-Update anwenden, bevor etwas gezeichnet wird (docs/PLAN-live-updates.md). Lädt die WebView
 // nicht binnen 5 s neu, geht es mit dem laufenden Bundle weiter.
@@ -51,6 +52,7 @@ safely('keyboard', () => { watchKeyboardInset(); }); // Sheets und Dialoge über
 safely('activity', startActivityTracker);
 safely('platform', startPlatform);
 safely('lang', () => setLang(detectLang(getSettings().lang)));
+safely('usage', startUsage); // v13 M: anonyme Nutzungsstatistik (Abschalter unter Profil → Hilfe)
 safely('edge-swipe', startEdgeSwipe); // vor dem Router: meldet jede gezeichnete Seite dem Plugin bzw. führt die Web-Geste
 safely('router', startRouter); // zeichnet selbst fehlertolerant (Fehlerkarte statt leerer Seite)
 safely('account', () => { void restoreAccount(); });
@@ -78,5 +80,5 @@ if (recording) {
   void import('./features/tour.ts').then((m) => { m.startTour('store', { record: true, shots: recordMode === 'shots' }); });
 } else if (firstRun) {
   // Neuinstallation: Begrüßung mit Rundgang, am Ende das Angebot des Einstufungstests
-  safely('onboarding', () => showWelcome(openAccountOnProfile, () => go('#/einstufung')));
+  safely('onboarding', () => { track('onb', { s: 'welcome' }); showWelcome(openAccountOnProfile, () => go('#/einstufung')); });
 }

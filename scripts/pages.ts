@@ -10,7 +10,10 @@ import { CONTACT, contactDisplay } from '../src/core/contact.ts';
 const DIST: string = fileURLToPath(new URL('../dist/', import.meta.url));
 
 /** Stand der Datenschutzerklärung – bei inhaltlichen Änderungen anpassen */
-export const PRIVACY_DATE = { de: '1. November 2026', en: 'November 1, 2026' };
+export const PRIVACY_DATE = { de: '3. Dezember 2026', en: 'December 3, 2026' };
+
+// TODO(PO): Datenbank-Anbieter und Region des selbst betriebenen Umami eintragen (Datenschutz §7). Bis dahin steht dort ein Platzhalter.
+export const UMAMI_DB_HOSTING = { de: '[Anbieter und Region der Umami-Datenbank – vom Betreiber einzutragen]', en: '[provider and region of the Umami database – to be filled in by the operator]' };
 const SOURCE_URL = 'https://github.com/EliasSteffen/Mental-Math';
 
 type Lang = 'de' | 'en';
@@ -156,7 +159,7 @@ export function privacyPage(): string {
     title: 'Datenschutz',
     description: 'Datenschutzerklärung von Mental Math (Website und iOS-App): welche Daten wann verarbeitet werden und wie du sie löschst.',
     de: `<h1>Datenschutzerklärung</h1>
-      <p class="lead">Für die Website mental-math.elias-steffen.de und die iOS-App „Mental Math“. Kurz gesagt: Ohne Konto bleiben deine Trainingsdaten auf deinem Gerät. Es gibt kein Tracking, keine Werbung und keine Analyse-Tools.</p>
+      <p class="lead">Für die Website mental-math.elias-steffen.de und die iOS-App „Mental Math“. Kurz gesagt: Ohne Konto bleiben deine Trainingsdaten auf deinem Gerät. Es gibt kein Tracking und keine Werbung; wir zählen nur anonym, welche Bildschirme genutzt werden (abschaltbar, siehe Abschnitt 7).</p>
       <p class="date">Stand: ${PRIVACY_DATE.de}</p>
 
       <h2>1. Verantwortlicher</h2>
@@ -192,13 +195,15 @@ export function privacyPage(): string {
       <p>Nur wenn du „KI-Erklärung“ antippst, schickt die App die Aufgabe (Aufgabentyp, Aufgabentext und Zahlen, richtiges Ergebnis, deine Antwort und die Sprache) über unseren Server an die Gemini API von Google (Google LLC). Name, Konto- oder Gerätedaten werden nicht übermittelt; Google erhält die Anfrage von unserem Server, nicht von deinem Gerät. Da die Erklärungen über das kostenlose Angebot der Gemini API laufen, kann Google die übermittelten Aufgabeninhalte nach eigenen Bedingungen auch zur Verbesserung seiner Dienste verwenden. Die Antwort speichert die App auf deinem Gerät zwischen.</p>
       <p>Um Missbrauch zu begrenzen, zählt unser Server die Anfragen je IP-Adresse; diese Zähler werden nach spätestens 24 Stunden gelöscht. Rechtsgrundlagen sind Art. 6 Abs. 1 lit. b DSGVO (du forderst die Erklärung an) und lit. f (Schutz vor Missbrauch).</p>
 
-      <h2>7. Keine Weitergabe, kein Tracking</h2>
-      <p>Wir verkaufen keine Daten, zeigen keine Werbung und setzen keine Analyse- oder Tracking-Werkzeuge ein. Daten gehen nur an die oben genannten Dienstleister und nur für die genannten Zwecke.</p>
+      <h2>7. Anonyme Nutzungsstatistik, keine Weitergabe</h2>
+      <p>Wir zählen anonym, wie die App genutzt wird, damit wir sie verbessern können: welche Bildschirme aufgerufen werden (nur der Name, etwa „Lernen“, nie Inhalte oder Adressen mit Kennungen), welche Übungsarten gespielt werden (Modus, Kategorie, Zahl der Aufgaben, Trefferquote in Vierteln), welche Einstiege angetippt werden, grobe Schritte der Einführung, ob Erinnerungen ein- oder ausgeschaltet sind und geöffnet werden, ob etwas geteilt wurde, ob ein Konto angelegt oder gelöscht wurde, sowie technische Fehlermeldungen der App (gekürzte Fehlertexte ohne persönliche Daten). Dazu kommen Plattform (iOS, Web, installierte Web-App), App-Version und Sprache. Für Wiederkehr-Auswertungen berechnet das Gerät zwei grobe Werte aus dem lokal gespeicherten Verlauf: die Kalenderwoche des ersten Nutzungstags und die Zahl der Tage seitdem. Nicht erfasst werden Namen, Konto- oder Geräte-IDs, Gruppencodes, Links, Antworten oder Trainingsinhalte.</p>
+      <p>Es gibt dafür keine Cookies und keine Kennung auf deinem Gerät. Die Ereignisse gehen gebündelt an unseren Server und von dort an eine selbst betriebene Instanz von Umami (Open Source), gehostet bei Vercel (Vercel Inc., USA); die Datenbank liegt bei ${UMAMI_DB_HOSTING.de}. Umami bildet aus IP-Adresse und Browser-Kennung einen täglich wechselnden, nicht umkehrbaren Wert für die Sitzung und speichert nach eigenen Angaben keine IP-Adresse; unser Server reicht die IP-Adresse nur dafür durch und speichert sie nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Interesse, die App zu verbessern). <strong>Du kannst das jederzeit abschalten:</strong> Profil → Hilfe &amp; Datenschutz → „Anonyme Nutzungsstatistik“. Dann wird nichts mehr gesendet und Gepuffertes gelöscht.</p>
+      <p>Wir verkaufen keine Daten und zeigen keine Werbung. Sonst gehen Daten nur an die oben genannten Dienstleister und nur für die genannten Zwecke.</p>
 
       <h2>8. Deine Rechte</h2>
       <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit (z. B. über Profil → Exportieren) und Widerspruch sowie das Recht, eine Einwilligung jederzeit zu widerrufen. Schreib dazu an die oben genannte E-Mail-Adresse. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, etwa der deines Wohnorts.</p>`,
     en: `<h1>Privacy policy</h1>
-      <p class="lead">For the website mental-math.elias-steffen.de and the iOS app “Mental Math”. In short: without an account, your training data stays on your device. There is no tracking, no advertising and no analytics.</p>
+      <p class="lead">For the website mental-math.elias-steffen.de and the iOS app “Mental Math”. In short: without an account, your training data stays on your device. There is no tracking and no advertising; we only count anonymously which screens are used (can be switched off, see section 7).</p>
       <p class="date">Last updated: ${PRIVACY_DATE.en}</p>
 
       <h2>1. Controller</h2>
@@ -234,8 +239,10 @@ export function privacyPage(): string {
       <p>Only when you tap “AI explanation” does the app send the task (task type, task text and numbers, correct result, your answer and the language) via our server to Google’s Gemini API (Google LLC). No name, account or device data is transmitted; Google receives the request from our server, not from your device. Because the explanations use the free tier of the Gemini API, Google may also use the submitted task content to improve its services under its own terms. The app caches the answer on your device.</p>
       <p>To limit abuse, our server counts requests per IP address; these counters are deleted after 24 hours at the latest. The legal bases are Art. 6(1)(b) GDPR (you request the explanation) and Art. 6(1)(f) (abuse prevention).</p>
 
-      <h2>7. No sharing, no tracking</h2>
-      <p>We do not sell data, show ads or use analytics or tracking tools. Data only goes to the service providers named above and only for the purposes stated.</p>
+      <h2>7. Anonymous usage statistics, no sharing</h2>
+      <p>We count anonymously how the app is used so we can improve it: which screens are opened (only the name, e.g. “Learn”, never content or addresses with identifiers), which kinds of practice are played (mode, category, number of tasks, accuracy in quarters), which entry points are tapped, coarse steps of the introduction, whether reminders are switched on, off or opened, whether something was shared, whether an account was created or deleted, and technical error messages from the app (shortened error texts without personal data). Platform (iOS, web, installed web app), app version and language are added. For return-rate analysis the device computes two coarse values from the locally stored history: the calendar week of the first day of use and the number of days since. Not recorded: names, account or device IDs, group codes, links, answers or training content.</p>
+      <p>This uses no cookies and no identifier on your device. The events are sent in batches to our server and from there to a self-hosted instance of Umami (open source), hosted at Vercel (Vercel Inc., USA); the database is located at ${UMAMI_DB_HOSTING.en}. Umami derives a daily-changing, irreversible session value from the IP address and browser string and, according to its own documentation, does not store the IP address; our server only passes the IP address along for that purpose and does not store it. The legal basis is Art. 6(1)(f) GDPR (interest in improving the app). <strong>You can switch this off at any time:</strong> Profile → Help &amp; privacy → “Anonymous usage statistics”. Nothing is sent afterwards and anything buffered is deleted.</p>
+      <p>We do not sell data and show no ads. Otherwise data only goes to the service providers named above and only for the purposes stated.</p>
 
       <h2>8. Your rights</h2>
       <p>You have the right of access, rectification, erasure, restriction of processing, data portability (e.g. via Profile → Export) and objection, and you can withdraw consent at any time. Write to the email address above. You can also lodge a complaint with a data protection supervisory authority, for example the one where you live.</p>`,

@@ -1,9 +1,10 @@
 // Profil (Ruhiger Fokus): Hauptseite mit Konto und Menü (je Bereich eine Zeile mit dem aktuellen Stand), die Bereiche als
 // Unterseiten (#/profil/:bereich), ab 1024 px Liste und Bereich nebeneinander. Eingaben kommen aus dem Kit, aktualisieren
 // sich lokal und speichern sofort: kein Toast (E21), kein rerender() (Fix A11). Konto-Verwaltung und Kategorien liegen in modalen Sheets.
+import { usageSettingChanged } from '../features/nutzung.ts'; // v13 M
 import { playerCard } from './profile-card.ts'; // v9 H
 import type { CategoryId, Level, Settings, ThemeSetting, TimerDisplay } from '../types.ts';
-import { getSettings, setSettings, resetAll, exportJSON, getAttempts, getSessions, getProfile, onChange } from '../data/storage.ts';
+import { getSettings, setDeviceSettings, setSettings, resetAll, exportJSON, getAttempts, getSessions, getProfile, onChange } from '../data/storage.ts';
 import { importJSON } from '../data/transfer.ts';
 import { applyTheme, THEMES, themeLabel } from '../ui/theme.ts';
 import { toast } from '../ui/toast.ts';
@@ -428,6 +429,11 @@ function aboutGroup(): HTMLElement {
   const feedback = row({ icon: 'chat', label: t('settings.feedbackSend'), chevron: true, onClick: () => mail('feedback') });
   const bug = row({ icon: 'info', label: t('settings.reportBug'), chevron: true, onClick: () => mail('bug') });
   const privacy = row({ icon: 'key', label: t('settings.privacy'), href: `${publicUrl()}datenschutz`, target: '_blank' });
+  // v13 M: anonyme Nutzungsstatistik, Standard an, nur dieses Gerät (DEVICE_LOCAL_SETTINGS)
+  const usage = switchRow({
+    label: t('settings.usageStats'), help: t('settings.usageStatsHelp'), checked: getSettings().usageStats,
+    onChange: (on) => { setDeviceSettings({ usageStats: on }); usageSettingChanged(on); },
+  });
   // App bewerten (App Store) bzw. auf der Website der Weg zur iOS-App
   const store = isNative()
     ? row({ icon: 'sparkles', label: t('settings.rateApp'), chevron: true, onClick: () => { void openStorePage(true); } })
@@ -466,7 +472,7 @@ function aboutGroup(): HTMLElement {
     });
   });
   return profGroup(
-    list([help, feedback, bug, intro, news, store, beta.el, privacy, source]),
+    list([help, feedback, bug, intro, news, store, beta.el, usage.el, privacy, source]),
     h('dl', { class: 'prof-meta' },
       buildRow,
       meta(t('settings.deviceId'), short(profile.deviceId), profile.deviceId),

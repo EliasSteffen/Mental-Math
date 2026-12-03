@@ -137,6 +137,8 @@ export const settings: Record<keyof typeof De, string> = {
   sourceCode: 'Source code',
   help: 'Help & contact',
   privacy: 'Privacy',
+  usageStats: 'Anonymous usage statistics',
+  usageStatsHelp: 'Counts roughly which screens and exercises are used and whether the app reports errors – no identifier, no names, none of your answers. Applies to this device only.',
   rateApp: 'Rate the app',
   iosApp: 'iOS app',
   build: 'Build',

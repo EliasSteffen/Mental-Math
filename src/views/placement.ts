@@ -13,6 +13,7 @@ import { app, h } from '../ui/dom.ts';
 import { dock } from '../ui/dock.ts';
 import { button, focusHead, group, insight, largeTitle, list, resultSegments, row, steps } from '../ui/kit.ts';
 import { setTitle } from '../ui/title.ts';
+import { track } from '../features/nutzung.ts'; // v13 M
 import { renderTrain } from './train/index.ts';
 import type { TrainResult } from './train/index.ts';
 
@@ -30,6 +31,7 @@ function showResult(results: readonly TrainResult[]): void {
   const before = getSettings();
   setSettings({ placement: { theta, ts: Date.now() }, difficulty: 'auto' });
   setPlacement(theta);
+  track('onb', { s: 'placement_done' }); // v13 M
   const switched = before.difficulty !== 'auto';
 
   const title = h('h1', { class: 'train-result-title', tabindex: '-1' }, t(`placement.theta${theta}`));
@@ -54,6 +56,7 @@ function showResult(results: readonly TrainResult[]): void {
 }
 
 function startTest(): void {
+  track('onb', { s: 'placement_start' }); // v13 M
   renderTrain('placement', {
     placement: {
       max: MAX_ITEMS,

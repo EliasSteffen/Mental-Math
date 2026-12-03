@@ -6,6 +6,7 @@ import type { RemoteSyncProvider, SupabaseSyncSchema } from 'offline-sync';
 import { APP_SUPABASE_SCHEMA } from '../data/remote/supabase-schema.ts';
 import { PUBLIC_CONFIG } from '../generated/public-config.ts';
 import { authOptions } from '../platform/index.ts';
+import { track } from './nutzung.ts'; // v13 M
 
 /** 'offline': Sitzung beim Start nicht prüfbar (Netz/Server) – Hint bleibt, watchAccountRestore versucht es erneut. */
 export type AccountState =
@@ -166,17 +167,19 @@ export async function support(): Promise<SupportInfo> { return (await load()).au
 export async function register(username: string): Promise<string | null> {
   const s = await (await load()).auth.register(username);
   onSession(s);
+  track('account', { a: 'created' });
   return s.recoveryCode ?? null;
 }
 /** Alle Passkeys verloren: mit dem Code einen neuen Passkey anlegen und anmelden; liefert den neuen Code. */
 export async function recover(code: string): Promise<string | null> {
   const s = await (await load()).auth.recover(code);
   onSession(s);
+  track('account', { a: 'signed_in' });
   return s.recoveryCode ?? null;
 }
 export async function createRecoveryCode(): Promise<string> { return (await load()).auth.createRecoveryCode(); }
 export async function recoveryStatus(): Promise<RecoveryStatus> { return (await load()).auth.recoveryStatus(); }
-export async function login(): Promise<void> { onSession(await (await load()).auth.login()); }
+export async function login(): Promise<void> { onSession(await (await load()).auth.login()); track('account', { a: 'signed_in' }); }
 export async function addPasskey(): Promise<void> { await (await load()).auth.addPasskey(); }
 export async function logout(): Promise<void> { await (await load()).auth.logout(); onSession(null); }
 export async function listPasskeys(): Promise<PasskeyInfo[]> { return (await load()).api.listPasskeys(); }
@@ -195,6 +198,7 @@ export async function deleteAccount(): Promise<void> {
   await api.deleteAccount();
   try { await auth.logout(); } catch { /* Konto ist ohnehin weg */ }
   onSession(null);
+  track('account', { a: 'deleted' });
 }
 
 /** Liest e.code (kein instanceof – Bundle-Kopie der Fehlerklasse). */

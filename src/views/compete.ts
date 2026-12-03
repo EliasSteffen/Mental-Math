@@ -32,6 +32,7 @@ import { raceCard } from './race/index.ts'; // v12 R1
 import { groupRacesBlock, raceSheetRow } from './race/group.ts'; // v12 R2
 import { liveRaceButton } from './race/live.ts'; // v12 R3
 import { challengeTitle, errorText, notice, participantsText, profileForm, stateValue, whenLine } from './compete-ui.ts';
+import { trackShare } from '../features/nutzung.ts'; // v13 M
 
 /** So viele Plätze zeigt die Vorschau der Tagesrangliste ab 720 px. */
 const PREVIEW_ROWS = 8;
@@ -40,7 +41,7 @@ function challengeRow(c: ChallengeInfo): HTMLElement {
   const v = stateValue(c);
   return row({
     icon: 'trophy', label: challengeTitle(c), sub: [c.groupName, whenLine(c), participantsText(c.participants)].filter(Boolean).join(' · '),
-    value: v.text, valueTone: v.accent ? 'accent' : 'muted', href: `#/challenge/${c.id}`,
+    value: v.text, valueTone: v.accent ? 'accent' : 'muted', href: `#/challenge/${c.id}`, attrs: { 'data-n': 'compete.challenge' },
   });
 }
 
@@ -52,7 +53,7 @@ function dailyHero(c: ChallengeInfo): HTMLAnchorElement {
     ? [t('compete.correctOf', { correct: done.correct, n: done.n }), t('compete.pointsTime', { points: fmt(done.points), time: fmtSeconds(done.timeMs) })]
     : [whenLine(c), t('compete.tasksCount', { n: c.count }), participantsText(c.participants)];
   const open = c.state === 'open';
-  return h('a', { class: 'card hero compete-hero press', href: `#/challenge/${c.id}` },
+  return h('a', { class: 'card hero compete-hero press', href: `#/challenge/${c.id}`, 'data-n': 'compete.daily' },
     h('span', { class: 'compete-hero-head' },
       h('span', { class: 'compete-hero-label' }, done ? challengeTitle(c) : t('home.dailyChallenge')),
       h('span', { class: 'compete-hero-title' }, title),
@@ -70,8 +71,8 @@ function boardsGroup(previewId: string | null): HTMLElement {
     void loadBoard(previewId, null).then((b) => preview.replaceChildren(boardList(b, false, PREVIEW_ROWS)), () => preview.remove());
   }
   return group(t('compete.boards'), preview, list([
-    row({ icon: 'trophy', label: t('compete.boardToday'), value: preview ? t('compete.boardAll') : undefined, href: '#/rangliste' }),
-    row({ icon: 'bars', label: t('compete.boardWeek'), href: '#/rangliste?tab=week' }),
+    row({ icon: 'trophy', label: t('compete.boardToday'), value: preview ? t('compete.boardAll') : undefined, href: '#/rangliste', attrs: { 'data-n': 'compete.board' } }),
+    row({ icon: 'bars', label: t('compete.boardWeek'), href: '#/rangliste?tab=week', attrs: { 'data-n': 'compete.boardWeek' } }),
   ]));
 }
 
@@ -245,7 +246,7 @@ function competeSheet(g: GroupInfo): void {
 function groupSheet(g: GroupInfo): void {
   const invite = button({
     label: t('compete.invite'), kind: 'soft', icon: 'link', full: true,
-    onClick: () => { void shareText(inviteText(g)).then((r) => { if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
+    onClick: () => { void shareText(inviteText(g)).then((r) => { trackShare('group', r); if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
   });
   const leave = button({
     label: g.owner ? t('compete.deleteGroup') : t('compete.leaveGroup'), kind: 'quiet', tone: 'danger',
@@ -285,7 +286,7 @@ export function renderCompete(query: URLSearchParams): void {
 
   if (!accountEnabled() || st.status === 'disabled') {
     app.replaceChildren(head, notice(t('compete.noAccountBuild')), raceCard(), duelCard(), // v9 I, v12 R1
-      group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily' })])));
+      group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily', attrs: { 'data-n': 'compete.practice' } })])));
     return;
   }
   if (st.status !== 'signed-in') {
@@ -299,7 +300,7 @@ export function renderCompete(query: URLSearchParams): void {
           button({ label: t('compete.createAccount'), kind: 'primary', full: true, cta: false, onClick: openAccountOnProfile }),
         ], { hero: true })],
       [raceCard(), duelCard(), boardsGroup(null), championsGroup(false, () => alive), // v9 I, K, v12 R1
-        group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily' })]))],
+        group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily', attrs: { 'data-n': 'compete.practice' } })]))],
     ));
     return;
   }
@@ -313,7 +314,7 @@ export function renderCompete(query: URLSearchParams): void {
     const username = st.status === 'signed-in' ? st.user.username : '';
     const comps = o.competitions;
     const groupsList = o.groups.map((g) => row({
-      icon: 'person', label: g.name, sub: g.members === 1 ? t('compete.groupSubOne', { code: g.code }) : t('compete.groupSub', { n: g.members, code: g.code }), onClick: () => groupSheet(g), chevron: true,
+      icon: 'person', label: g.name, sub: g.members === 1 ? t('compete.groupSubOne', { code: g.code }) : t('compete.groupSub', { n: g.members, code: g.code }), onClick: () => groupSheet(g), chevron: true, attrs: { 'data-n': 'compete.group' },
     }));
     const needName = (fn: () => void) => (): void => { if (o.profile) fn(); else nameSheet(null, username, fn); };
     app.replaceChildren(head, columns(
@@ -324,8 +325,8 @@ export function renderCompete(query: URLSearchParams): void {
           : notice(o.groups.some((g) => g.owner) ? t('compete.noCompetitionsOwner') : t('compete.noCompetitions'))),
         group({ title: t('compete.groups'), meta: o.groups.length ? undefined : t('compete.groupsHint') }, list([
           ...groupsList,
-          row({ icon: 'person', label: t('compete.createGroup'), onClick: needName(createGroupSheet), chevron: true }),
-          row({ icon: 'key', label: t('compete.joinGroup'), onClick: needName(() => joinSheet('')), chevron: true }),
+          row({ icon: 'person', label: t('compete.createGroup'), onClick: needName(createGroupSheet), chevron: true, attrs: { 'data-n': 'compete.createGroup' } }),
+          row({ icon: 'key', label: t('compete.joinGroup'), onClick: needName(() => joinSheet('')), chevron: true, attrs: { 'data-n': 'compete.joinGroup' } }),
         ])),
         group(t('compete.nameTitle'), list([
           row({

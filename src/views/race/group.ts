@@ -28,6 +28,7 @@ import { playRace } from './play.ts';
 import type { RaceOutcome } from './play.ts';
 import { showRaceResult } from './result.ts';
 import { configForm, configLine, loadConfig, saveConfig } from './setup.ts';
+import { trackShare } from '../../features/nutzung.ts'; // v13 M
 
 const COMPETE_HREF = '#/wettbewerbe';
 export const raceHref = (id: string): string => `#/rennen/${id}`;
@@ -237,7 +238,7 @@ export function renderRaceGroup(id: string): void {
 
   function share(race: RaceInfo): void {
     const text = t('race.shareText', { name: nameOrSomeone(race.createdByName), what: whatText(race.config), url: `${publicUrl()}${raceHref(race.id)}` });
-    void shareText(text).then((r) => { if (r === 'copied') toast(t('race.copied'), { kind: 'success' }); });
+    void shareText(text).then((r) => { trackShare('race', r); if (r === 'copied') toast(t('race.copied'), { kind: 'success' }); });
   }
 
   function shareButton(race: RaceInfo): HTMLElement {

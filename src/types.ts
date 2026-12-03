@@ -202,6 +202,8 @@ export interface Settings {
   reviewAskedAt: number;
   /** Einführung gesehen (abgeschlossen oder übersprungen); geräte-lokal */
   onboardingDone: boolean;
+  /** Anonyme Nutzungsstatistik senden (v13 M); Standard an, geräte-lokal (Abschalter unter Profil → Hilfe) */
+  usageStats: boolean;
   /** Ergebnis des Einstufungstests (0 = Grundlagen … 6 = Profi) und wann; null = keiner gemacht (src/core/placement.ts) */
   placement: { theta: number; ts: number } | null;
   // v9 B

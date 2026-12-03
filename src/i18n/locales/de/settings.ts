@@ -135,6 +135,8 @@ export const settings = {
   sourceCode: 'Quellcode',
   help: 'Hilfe & Kontakt',
   privacy: 'Datenschutz',
+  usageStats: 'Anonyme Nutzungsstatistik',
+  usageStatsHelp: 'Zählt grob, welche Bildschirme und Übungen genutzt werden und ob die App Fehler meldet – ohne Kennung, ohne Namen, ohne deine Antworten. Gilt nur für dieses Gerät.',
   rateApp: 'App bewerten',
   iosApp: 'iOS-App',
   build: 'Build',

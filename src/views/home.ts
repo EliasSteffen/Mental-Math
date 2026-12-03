@@ -85,7 +85,7 @@ function hero(rec: Recommendation, plan: HeroPlan, gap: TimeGap | null, fresh: b
     : plan.kind === 'review' ? t('home.planReview')
     : t('home.planRound', { n: plan.tasks });
   const reason = fresh && rec.kind === 'new' ? t('home.firstReason') : rec.reason;
-  return h('a', { class: 'card hero today-hero press', href: plan.href },
+  return h('a', { class: 'card hero today-hero press', href: plan.href, 'data-n': 'home.hero' },
     h('span', { class: 'today-hero-head' },
       h('span', { class: 'today-hero-top' }, h('span', { class: 'today-hero-label' }, t('home.recLabel')), goal), // v9 H
       h('span', { class: 'today-hero-title' }, title),
@@ -103,7 +103,7 @@ function hero(rec: Recommendation, plan: HeroPlan, gap: TimeGap | null, fresh: b
  * der Grund steht unter dem Titel, der Knopf führt zum Test.
  */
 function placementHero(): HTMLAnchorElement {
-  return h('a', { class: 'card hero today-hero press', href: '#/einstufung' },
+  return h('a', { class: 'card hero today-hero press', href: '#/einstufung', 'data-n': 'home.placement' },
     h('span', { class: 'today-hero-head' },
       h('span', { class: 'today-hero-top' }, h('span', { class: 'today-hero-label' }, t('home.recLabel'))),
       h('span', { class: 'today-hero-title' }, t('home.placementTitle'))),
@@ -127,6 +127,8 @@ interface TileOptions {
   onClick?: () => void;
   /** Öffnet ein Sheet, dessen Inhalt ab 720 px ohnehin auf der Seite steht */
   phoneOnly?: boolean;
+  /** Kennung für die Nutzungsstatistik (`data-n`, Katalog in core/nutzung.ts) */
+  n?: string;
 }
 
 /** Kachel im Raster: Link oder Button mit Icon, Titel und kurzer Unterzeile. */
@@ -139,8 +141,8 @@ function tile(o: TileOptions): HTMLElement {
     o.sub ? h('span', { class: 'tile-sub' }, o.sub) : null,
   ];
   const cls = `tile press${o.phoneOnly ? ' is-phone-only' : ''}`;
-  if (o.href) return h('a', { class: cls, href: o.href, onclick: o.onClick ?? null }, ...kids);
-  return h('button', { type: 'button', class: cls, 'aria-haspopup': 'dialog', onclick: () => o.onClick?.() }, ...kids);
+  if (o.href) return h('a', { class: cls, href: o.href, onclick: o.onClick ?? null, 'data-n': o.n }, ...kids);
+  return h('button', { type: 'button', class: cls, 'aria-haspopup': 'dialog', onclick: () => o.onClick?.(), 'data-n': o.n }, ...kids);
 }
 
 /** Abschnitt der Startseite ab 720 px: Überschrift und Kachel-Raster. */
@@ -179,20 +181,20 @@ export function renderHome(): void {
   const rankedRes = ranked ? cachedResult(rankedId) : null;
   const dailyTile = ranked
     ? tile({
-      icon: 'calendar', label: t('home.dailyChallenge'), sub: t('home.dailyRankedShort'), href: `#/challenge/${rankedId}`,
+      icon: 'calendar', label: t('home.dailyChallenge'), sub: t('home.dailyRankedShort'), href: `#/challenge/${rankedId}`, n: 'home.daily',
       value: rankedRes
         ? (rankedRes.rank !== null ? t('compete.rankShort', { rank: rankedRes.rank, total: rankedRes.total }) : `${rankedRes.correct}/${rankedRes.n}`)
         : pendingAttempt()?.id === rankedId ? t('compete.stateRunning') : t('home.dailyOpen'),
       accent: !rankedRes,
     })
     : tile({
-      icon: 'calendar', label: t('home.dailyChallenge'), sub: t('home.dailySub'), href: '#/train/daily',
+      icon: 'calendar', label: t('home.dailyChallenge'), sub: t('home.dailySub'), href: '#/train/daily', n: 'home.daily',
       value: daily ? `${daily.correct}/${daily.n}` : t('home.dailyOpen'), accent: !daily,
     });
   // v10 Q: Quests des Tages (3) und Wochenstand
   const qv = questsView(now);
   const questTile = tile({
-    icon: 'star', label: t('quests.tileLabel'), href: '#/quests',
+    icon: 'star', label: t('quests.tileLabel'), href: '#/quests', n: 'home.quests',
     sub: qv.doneToday >= 3 ? t('quests.tileSubDone') : t('quests.tileSub', { n: qv.stars }),
     value: qv.ready ? t('quests.chestReady') : t('quests.tileValue', { done: qv.doneToday }),
     accent: qv.ready > 0 || qv.doneToday < 3,
@@ -208,18 +210,18 @@ export function renderHome(): void {
     sheet = openSheet({ title, children: [list(rows)], onClose: () => { sheet = null; } });
   };
   addCleanup(close);
-  const modeRow = (label: string, sub: string, href: string): HTMLElement => row({ label, sub, href, onClick: close });
+  const modeRow = (id: string, label: string, sub: string, href: string): HTMLElement => row({ label, sub, href, onClick: close, attrs: { 'data-n': `sheet.${id}` } });
   const modeEntries: Record<ModeRow, () => HTMLElement> = {
-    placement: () => modeRow(t('home.placementTitle'), t('home.placementSub'), '#/einstufung'),
-    chain: () => modeRow(t('home.chainTitle'), t('home.chainSub'), '#/chain'),
-    parallel: () => modeRow(t('home.parallelTitle'), t('home.parallelSub'), '#/parallel'),
-    estimate: () => modeRow(t('home.estimateTitle'), t('home.estimateSub'), '#/train/all?est=1'),
-    custom: () => modeRow(t('home.customTitle'), t('home.customSub'), '#/custom'),
-    race: () => modeRow(t('race.title'), t('race.homeSub'), '#/rennen'), // v12 R1
+    placement: () => modeRow('placement', t('home.placementTitle'), t('home.placementSub'), '#/einstufung'),
+    chain: () => modeRow('chain', t('home.chainTitle'), t('home.chainSub'), '#/chain'),
+    parallel: () => modeRow('parallel', t('home.parallelTitle'), t('home.parallelSub'), '#/parallel'),
+    estimate: () => modeRow('estimate', t('home.estimateTitle'), t('home.estimateSub'), '#/train/all?est=1'),
+    custom: () => modeRow('custom', t('home.customTitle'), t('home.customSub'), '#/custom'),
+    race: () => modeRow('race', t('race.title'), t('race.homeSub'), '#/rennen'), // v12 R1
   };
   const openModes = (): void => open(t('home.moreModes'), modeRows({ placementRow }).map((id) => modeEntries[id]()));
   const openCategories = (): void => open(t('home.categories'), activeCategories(settings.enabledCategories).map((c) => row({
-    leading: masteryMark(masteryOf(stats[c.id]?.score)), label: c.name, href: `#/train/${c.id}`, onClick: close,
+    leading: masteryMark(masteryOf(stats[c.id]?.score)), label: c.name, href: `#/train/${c.id}`, onClick: close, attrs: { 'data-n': 'sheet.category' },
   })));
 
   // v11 H: Einstufungstest – neue Nutzer als Hero, sonst als Zeile oben im Sheet „Weitere Modi“ (solange kein Test)
@@ -229,10 +231,10 @@ export function renderHome(): void {
   const phoneTiles: Record<PhoneTile, HTMLElement> = {
     daily: dailyTile,
     quests: questTile, // v10 Q
-    case: tile({ icon: 'target', label: t('home.caseTitle'), sub: t('home.caseSub'), href: '#/case' }), // v11 H
-    mixed: tile({ icon: 'grid', label: t('home.mixedShort'), sub: t('home.mixedSub'), href: '#/train/all' }),
-    categories: tile({ icon: 'plus-minus', label: t('home.categories'), sub: t('home.categoriesSub'), onClick: openCategories, phoneOnly: true }),
-    modes: tile({ icon: 'link', label: t('home.moreModes'), sub: t('home.moreModesShort'), onClick: openModes, phoneOnly: true }),
+    case: tile({ icon: 'target', label: t('home.caseTitle'), sub: t('home.caseSub'), href: '#/case', n: 'home.case' }), // v11 H
+    mixed: tile({ icon: 'grid', label: t('home.mixedShort'), sub: t('home.mixedSub'), href: '#/train/all', n: 'home.mixed' }),
+    categories: tile({ icon: 'plus-minus', label: t('home.categories'), sub: t('home.categoriesSub'), onClick: openCategories, phoneOnly: true, n: 'home.categories' }),
+    modes: tile({ icon: 'link', label: t('home.moreModes'), sub: t('home.moreModesShort'), onClick: openModes, phoneOnly: true, n: 'home.modes' }),
   };
   const tiles: HTMLElement[] = PHONE_TILES.map((id) => phoneTiles[id]);
 
@@ -240,14 +242,14 @@ export function renderHome(): void {
   const more = h('div', { class: 'today-more' },
     tileSection(t('home.categories'), activeCategories(settings.enabledCategories).map((c) => tile({
       mark: masteryMark(masteryOf(stats[c.id]?.score)), label: c.name,
-      sub: t('lernen.skill', { n: stats[c.id]?.score ?? '–' }), href: `#/train/${c.id}`,
+      sub: t('lernen.skill', { n: stats[c.id]?.score ?? '–' }), href: `#/train/${c.id}`, n: 'home.category',
     }))),
     tileSection(t('home.moreModes'), [
-      tile({ icon: 'link', label: t('home.chainTitle'), sub: t('home.chainSub'), href: '#/chain' }),
-      tile({ icon: 'bars', label: t('home.parallelTitle'), sub: t('home.parallelSub'), href: '#/parallel' }),
-      tile({ icon: 'target', label: t('home.estimateTitle'), sub: t('home.estimateSub'), href: '#/train/all?est=1' }),
-      tile({ icon: 'gear', label: t('home.customTitle'), sub: t('home.customSub'), href: '#/custom' }),
-      tile({ icon: 'rocket', label: t('race.title'), sub: t('race.homeSub'), href: '#/rennen' }), // v12 R1
+      tile({ icon: 'link', label: t('home.chainTitle'), sub: t('home.chainSub'), href: '#/chain', n: 'home.chain' }),
+      tile({ icon: 'bars', label: t('home.parallelTitle'), sub: t('home.parallelSub'), href: '#/parallel', n: 'home.parallel' }),
+      tile({ icon: 'target', label: t('home.estimateTitle'), sub: t('home.estimateSub'), href: '#/train/all?est=1', n: 'home.estimate' }),
+      tile({ icon: 'gear', label: t('home.customTitle'), sub: t('home.customSub'), href: '#/custom', n: 'home.custom' }),
+      tile({ icon: 'rocket', label: t('race.title'), sub: t('race.homeSub'), href: '#/rennen', n: 'home.race' }), // v12 R1
     ]));
 
   // Seite passt auf einen Bildschirm (CSS: .screen.is-today, ohne Scrollen auf dem Telefon)
