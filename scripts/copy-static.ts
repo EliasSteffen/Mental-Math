@@ -1,7 +1,7 @@
 // Kopiert alle statischen Quellen aus public/ nach dist/ (rekursiv, überschreibt). Läuft nach tsc.
 // Ist die Supabase-URL gesetzt, ergänzt dist/_headers die CSP um connect-src. Mit APPLE_TEAM_ID entsteht
-// dist/.well-known/apple-app-site-association (Passkeys der iOS-App). Vorschau-Builds (DEPLOY_CHANNEL=preview)
-// bekommen „noindex“ und einen eigenen Namen auf dem Home-Bildschirm.
+// dist/.well-known/apple-app-site-association (Passkeys und Einladungslinks der iOS-App). Vorschau-Builds
+// (DEPLOY_CHANNEL=preview) bekommen „noindex“ und einen eigenen Namen auf dem Home-Bildschirm.
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,10 +52,30 @@ export function previewManifest(manifestText: string): string {
   return `${JSON.stringify(m, null, 2)}\n`;
 }
 
-/** Verknüpfung Domain ↔ iOS-App für Passkeys (Associated Domains „webcredentials“); ohne gültige Team-ID null. */
+/**
+ * v13 F: Universal Links – nur Einladungen öffnen die App: die Wurzel „/“ mit dem Hash eines Duells, Gruppen-Beitritts,
+ * einer Challenge oder eines Gruppen-Rennens (wie isInviteRoute in src/core/deep-link.ts). Die Startseite und alles andere
+ * bleiben im Browser, sonst ließe sich die Website auf dem iPhone nicht mehr öffnen. In den Mustern steht „*“ für beliebig
+ * viele Zeichen und „?“ für genau eins.
+ */
+export const APP_LINK_COMPONENTS: ReadonlyArray<{ '/': string; '#': string }> = [
+  { '/': '/', '#': '/duell*' },
+  { '/': '/', '#': '/wettbewerbe?join=*' },
+  { '/': '/', '#': '/challenge/*' },
+  { '/': '/', '#': '/rennen/*' },
+];
+
+/**
+ * Verknüpfung Domain ↔ iOS-App (Associated Domains): „webcredentials“ für Passkeys, „applinks“ für Einladungslinks (v13 F);
+ * ohne gültige Team-ID null.
+ */
 export function appleAppSiteAssociation(teamId: string, bundleId: string): string | null {
   if (!/^[A-Z0-9]{10}$/.test(teamId) || !/^[A-Za-z0-9.-]+$/.test(bundleId)) return null;
-  return `${JSON.stringify({ webcredentials: { apps: [`${teamId}.${bundleId}`] } }, null, 2)}\n`;
+  const appId = `${teamId}.${bundleId}`;
+  return `${JSON.stringify({
+    applinks: { details: [{ appIDs: [appId], components: APP_LINK_COMPONENTS }] },
+    webcredentials: { apps: [appId] },
+  }, null, 2)}\n`;
 }
 
 function writeAppleAppSiteAssociation(): void {
@@ -69,7 +89,7 @@ function writeAppleAppSiteAssociation(): void {
   }
   mkdirSync(join(DIST, '.well-known'), { recursive: true });
   writeFileSync(join(DIST, '.well-known', 'apple-app-site-association'), aasa);
-  console.log(`apple-app-site-association: webcredentials für ${cap.appId}`);
+  console.log(`apple-app-site-association: webcredentials und applinks für ${cap.appId}`);
 }
 
 function main(): void {

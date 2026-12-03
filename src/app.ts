@@ -1,8 +1,8 @@
 import { go, startRouter } from './router.ts';
 import { initTheme } from './ui/theme.ts';
 import { startActivityTracker } from './features/activity.ts';
-import { appReady, bootPlatform, startPlatform } from './platform/index.ts';
-import { getAttempts, getSettings, initStorage, onChange } from './data/storage.ts';
+import { appReady, bootPlatform, isNative, launchRoute, startPlatform } from './platform/index.ts';
+import { getAttempts, getSessions, getSettings, initStorage, onChange } from './data/storage.ts';
 import { setPlacement } from './core/adaptive.ts';
 import { detectLang, setLang } from './i18n/index.ts';
 import { restoreAccount, watchAccountRestore } from './features/account.ts';
@@ -12,7 +12,9 @@ import { watchRacePending } from './features/race-sync.ts'; // v12 R2
 import { maybeShowWhatsNew } from './features/whats-new.ts';
 import { shouldShowOnboarding } from './features/onboarding.ts';
 import { markNavHintSeen } from './core/nav-hint.ts';
-import { showWelcome } from './ui/onboarding.ts';
+import { deferWelcome, showWelcome } from './ui/onboarding.ts';
+import { appOfferReplacesWelcome, isInviteRoute } from './core/deep-link.ts'; // v13 F
+import { isAppleMobile, readAppOffer } from './core/app-offer.ts'; // v13 F
 import { openAccountOnProfile } from './views/settings.ts';
 import { startPush } from './platform/reminders.ts';
 import { startAppUpdateCheck } from './features/app-store.ts';
@@ -30,6 +32,10 @@ import { startLeagueSync } from './features/league-sync.ts'; // v9 K
 // nicht binnen 5 s neu, geht es mit dem laufenden Bundle weiter.
 if (await bootPlatform() === 'reload') await new Promise((r) => setTimeout(r, 5_000));
 
+// v13 F: App per Einladungslink gestartet (Universal Link)? Läuft neben dem Laden der Daten, in der App höchstens 300 ms
+const launchedAt = Date.now();
+const launch = launchRoute();
+
 await initStorage();
 
 // Einstufungstest: Startstufen je Aufgabentyp (auch nach Sync von einem anderen Gerät)
@@ -40,6 +46,10 @@ onChange(() => setPlacement(getSettings().placement?.theta ?? null));
 // bleibt maybeShowWhatsNew() stumm (merkt sich nur die Version).
 const { onboardingDone } = getSettings();
 const firstRun = shouldShowOnboarding({ onboardingDone, attempts: getAttempts().length });
+// v13 F: Die Route des Links steht vor dem ersten Zeichnen und vor der Entscheidung über die Begrüßung fest. Kam ein
+// Neuling über eine Einladung (Duell, Gruppe, Challenge, Rennen), wartet die Begrüßung bis zur nächsten Tab-Startseite.
+await launch;
+const inviteStart = firstRun && isInviteRoute(location.hash);
 
 /** Startschritt ausführen; ein Fehler darf die übrigen Schritte nicht verhindern (sonst bleibt die Seite leer). */
 const safely = (label: string, fn: () => unknown): void => {
@@ -72,7 +82,8 @@ safely('comeback-hooks', registerComebackHooks); // v10 C: Comeback und Serie re
 safely('rewards', startProgressRewards); // v9 J: Liga, Orden, Karten still nachholen (Bestandsnutzer: einmal Hinweis)
 safely('league', () => startLeagueSync()); // v9 K: Liga-Wertung melden, Champion-Status holen (nur mit Konto, im Hintergrund)
 safely('app-store', startAppUpdateCheck); // nur iOS: neue Version im App Store
-safely('app-offer', () => { armAppOffer({ firstRun }); }); // nur Website auf iPhone/iPad: Hinweis auf die iOS-App
+// nur Website auf iPhone/iPad: Hinweis auf die iOS-App (v13 F: nach einer Einladung darf er statt der Begrüßung kommen)
+safely('app-offer', () => { armAppOffer({ firstRun: firstRun && !inviteStart }); });
 appReady(); // nur iOS: Oberfläche läuft – bestätigt ein Live-Update, sucht nach neuen
 
 // Erst jetzt: Die Schritte oben müssen noch auf den echten Daten laufen (der Rundgang stellt auf Demo-Daten um)
@@ -84,5 +95,16 @@ if (recording) {
   void import('./features/tour.ts').then((m) => { m.startTour('store', { record: true, shots: recordMode === 'shots' }); });
 } else if (firstRun) {
   // Neuinstallation: Begrüßung mit Rundgang, am Ende das Angebot des Einstufungstests
-  safely('onboarding', () => showWelcome(openAccountOnProfile, () => go('#/einstufung')));
+  const welcome = (): void => showWelcome(openAccountOnProfile, () => go('#/einstufung'));
+  // v13 F: Nach einer Einladung erst auf der nächsten Tab-Startseite (ui/onboarding.ts). Website auf iPhone/iPad: dort
+  // stattdessen das App-Angebot, wenn es in diesem Start schon kam oder jetzt fällig ist (die App bringt ihre eigene
+  // Einführung mit); sonst doch die Begrüßung und, wie beim Erststart, in diesem Start kein App-Angebot mehr.
+  const deferred = (): void => {
+    const appleWeb = !isNative() && isAppleMobile(navigator);
+    const rounds = getSessions().filter((s) => s.n > 0).length;
+    if (appOfferReplacesWelcome({ appleWeb, state: readAppOffer(), launchedAt, now: Date.now(), rounds })) return;
+    armAppOffer({ firstRun: true });
+    welcome();
+  };
+  safely('onboarding', () => { if (inviteStart) deferWelcome(deferred); else welcome(); });
 }
