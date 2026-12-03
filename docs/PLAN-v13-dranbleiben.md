@@ -4,6 +4,8 @@ Stand: 2026-12-02 · Basis: `develop` @ `f49e1ac` (2.4.1) · Ziel-Version **2.5.
 
 Wunsch des Product Owners (2026-12-02): Von 28 Downloads in einer Woche kommen zu wenige wieder und kaum jemand legt ein Konto an. Umsetzen: **(1)** Erinnerung nach der ersten Runde anbieten, **(2)** das Konto anbieten, wenn es etwas zu sichern oder zu gewinnen gibt, **(4)** Freunde einladen und herausfordern. Nicht Teil dieses Plans: neue Texte der Einführung (3) und Messung im Client (5).
 
+Entscheidungen (2026-12-03): Erinnerung zur Uhrzeit der ersten Runde · Konto-Hinweis auch auf der Website · keine Kampagnenlinks und keine Belohnung fürs Werben · Universal Links kommen mit in 2.5.0.
+
 | Paket | Inhalt | Phase |
 |---|---|---|
 | **0** | Fundament: Hinweis-Platz auf den Ergebnis-Bildschirmen mit allen Regeln, Hinweis-Karte, Konto-Sheet als eigenes Modul, Kontext-Texte | 1 |
@@ -49,7 +51,7 @@ Geprüft: Der Sync ist nicht die Ursache. Runden von **vor** der Anmeldung komme
 - Jeder Hinweis ist eine ruhige Karte im Seitenfluss (kein Dialog, kein Toast), mit einem Tipp wegzuklicken und mit Obergrenze. Keine Verlustangst („Deine Serie stirbt!“), keine Belohnung für Konto oder Bewertung, keine vorausgefüllten Häkchen.
 - Systemdialoge (Mitteilungen, Passkey) erscheinen **nur nach einem Tipp** auf die Karte, nie von selbst.
 - Merker **geräte-lokal in localStorage** (Muster `mm.appOffer`, `mm.navHint.v11`): keine neuen Einstellungsfelder, kein Sync, kein SQL, kein Server-Code. Mitteilungs-Erlaubnis und Anmeldung gelten ohnehin je Gerät.
-- Kein Tracking, keine neuen Netzwerkziele.
+- Kein Tracking, keine Geräte-Fingerprints, keine neuen Netzwerkziele.
 - **Dateibesitz**: nur die beim Paket genannten Dateien. Gemeinsame Stellen (`src/app.ts`, i18n-Indizes, `public/css/app.css`) nur anhängen bzw. lokal einfügen, mit Kommentar `// v13 <Paket>`.
 - **Nicht anfassen** (außer Paket I bzw. wo genannt): `package.json`, `src/releases.ts`, `CHANGELOG.md`, `README.md`, `ios/`, `.github/`, `sql/`, `server/`.
 - **Tests** in neuen Dateien `tests/v13-<thema>.test.ts`, DOM-freie Logik in `src/core/…`.
@@ -379,9 +381,9 @@ Ein Vergleich „du gegen {name}“ auf dem eigenen Ergebnis ist **nicht** Teil 
 5. **Reihenfolge:** Apple lädt die AASA-Datei über sein CDN beim Installieren oder Aktualisieren. Die neue Datei muss also live sein, **bevor** jemand den TestFlight-Build testet. Für die alte App ist sie harmlos. Die Website-Änderung deshalb vorziehen: im nächsten regulären Release oder per Notfall-Deploy. Prüfen mit `curl https://app-site-association.cdn-apple.com/a/v1/mental-math.elias-steffen.de`.
 6. Grenzen (in die Release Notes für Tester): Universal Links greifen beim Tippen in Nachrichten, WhatsApp, Mail usw., nicht beim Tippen in Safari auf derselben Domain und nicht beim Eintippen der Adresse.
 
-### F6 – optional: Kampagnenlinks zum App Store
+### F6 – entfällt
 
-`APP_STORE_URL` bekommt je Herkunft `?pt=<Provider-Token>&ct=<quelle>` (`web-offer`, `duel`, `invite`). App Store Connect zeigt dann unter App Analytics → Quellen → Kampagnen die Downloads je Quelle, ohne Tracking in der App. **Braucht den Provider-Token aus App Store Connect** (siehe Offene Fragen). Ohne Token entfällt F6.
+Die Kampagnenlinks zum App Store (anonyme Download-Zahlen je Quelle) sind gestrichen (Entscheidung 2026-12-03). Sie lassen sich später unabhängig nachrüsten, wenn die Zahlen gebraucht werden.
 
 ### Prüfen
 
@@ -412,7 +414,7 @@ Ein Vergleich „du gegen {name}“ auf dem eigenen Ergebnis ist **nicht** Teil 
 |---|---|---|
 | Kommen Spieler wieder? | App Store Connect → App Analytics → Retention (Tag 1, Tag 7), Sitzungen pro aktivem Gerät | – |
 | Legen mehr ein Konto an – und bleiben? | Supabase: Konten je Woche ÷ Downloads; Anteil Konten mit ≥ 1 Runde nach der Anlage | 4 / 28; 4 von 9 |
-| Funktioniert das Einladen? | Supabase: Mitglieder je Gruppe, Gruppen-Rennen; Duell-Runden (`mode = 'duel'`); mit F6 Downloads je Kampagne | 2; 0; 1 |
+| Funktioniert das Einladen? | Supabase: Mitglieder je Gruppe, Gruppen-Rennen; Duell-Runden (`mode = 'duel'`) | 2; 0; 1 |
 
 Abfrage für die zweite Zeile:
 
@@ -422,9 +424,9 @@ select date_trunc('week', u.created_at) as woche, count(*) as konten,
 from public.users u group by 1 order by 1;
 ```
 
-## 8. Offene Fragen an den Product Owner
+## 8. Entscheidungen des Product Owners (2026-12-03)
 
-1. **Uhrzeit der Erinnerung:** wie geplant die Uhrzeit der ersten Runde (auf 15 min gerundet, nachts 18:00) – oder immer fest 18:00?
-2. **Konto-Hinweis auch auf der Website?** Geplant: ja, mit Passkey-Text statt Face ID.
-3. **F6:** Provider-Token aus App Store Connect (App Analytics → „Kampagnenlink erstellen“, Parameter `pt`) liefern – oder F6 streichen.
-4. **F5** braucht einen neuen App-Store-Build mit Review. Passt das in 2.5.0, oder soll F5 als eigenes 2.5.1 nachkommen?
+1. **Uhrzeit der Erinnerung:** die Uhrzeit der ersten Runde (auf 15 min gerundet, nachts 18:00) – wie in Paket E.
+2. **Konto-Hinweis auch auf der Website:** ja, mit Passkey-Text statt Face ID – wie in Paket K.
+3. **Kampagnenlinks (F6):** gestrichen. Eine Belohnung fürs Werben wurde erwogen und ebenfalls verworfen.
+4. **Universal Links (F5):** kommen mit in 2.5.0; der neue App-Store-Build mit Review gehört ohnehin zum Release.
