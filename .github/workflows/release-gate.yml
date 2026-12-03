@@ -10,13 +10,19 @@ on:
   pull_request:
     branches: [release]
   workflow_call:
+    outputs:
+      build:
+        description: Build-Nummer des TestFlight-Builds desselben Codes (app-store.yml reicht ihn ein)
+        value: ${{ jobs.ios-build.outputs.build }}
 
 permissions:
   contents: read
   actions: read
 
+# github.workflow ist bei workflow_call der Name des Aufrufers: Deploy und App Store rufen das Gate beim selben Push auf
+# und dürfen sich nicht gegenseitig abbrechen
 concurrency:
-  group: release-gate-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: release-gate-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,12 +30,15 @@ jobs:
     name: iOS-Build desselben Codes
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      build: ${{ steps.gate.outputs.build }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
-      - run: node scripts/release-gate.ts
+      - id: gate
+        run: node scripts/release-gate.ts
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GATE_SHA: ${{ github.sha }}

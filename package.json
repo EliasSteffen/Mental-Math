@@ -23,7 +23,8 @@
     "local:keys": "node scripts/local-release.ts keys",
     "local:preview": "node scripts/local-release.ts preview",
     "local:testflight": "node scripts/local-release.ts testflight",
-    "local:production": "node scripts/local-release.ts production"
+    "local:production": "node scripts/local-release.ts production",
+    "store:metadata": "node scripts/store-metadata.ts"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0",

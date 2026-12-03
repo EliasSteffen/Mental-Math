@@ -121,7 +121,7 @@ npx wrangler pages deploy dist --project-name=mental-math
 2. Push auf `develop`. [`ios.yml`](.github/workflows/ios.yml) lädt einen Build zu TestFlight hoch. Das passiert bei jedem Push auf `develop`, solange die Version neuer ist als auf `release`; TestFlight hat also immer den aktuellen Stand. Testen auf iPhone und iPad.
 3. Release-PR `develop` → `release` öffnen. Die Prüfung **Release-Gate** ([`release-gate.yml`](.github/workflows/release-gate.yml), [`scripts/release-gate.ts`](scripts/release-gate.ts)) sucht einen erfolgreichen TestFlight-Upload mit demselben Git-Tree. Läuft der iOS-Build noch, wartet sie bis zu 45 Minuten darauf.
 4. Mergen. `deploy.yml` prüft das Gate noch einmal und deployt die Produktion.
-5. In App Store Connect den Build der Version zuordnen und zur Prüfung einreichen.
+5. [`app-store.yml`](.github/workflows/app-store.yml) prüft das Gate ebenfalls, lädt die Store-Texte hoch, ordnet genau diesen Build der Version zu und reicht ihn zur Prüfung ein ([App-Store-Einreichung](#app-store-einreichung-fastlane)). Nach Apples Freigabe geht die Version automatisch live.
 
 Kommt nach dem iOS-Build noch ein Commit dazu, lädt `ios.yml` einen neuen Build hoch, und das Gate wartet auf ihn. Ein Commit auf `release` ohne iOS-Build hält das Deploy an.
 
@@ -147,7 +147,7 @@ Einmalig:
 - **Xcode:** *Settings → Accounts* mit der Apple-ID des Teams. Damit signiert und lädt Xcode hoch, ohne API-Schlüssel.
 - **Live-Update-Schlüssel:** `npm run local:keys` legt sie an. Die privaten liegen in `~/.config/mental-math/` (chmod 600) und gehören zusätzlich in den Passwort-Manager. Die öffentlichen stehen in [`config/live-update-keys.json`](config/live-update-keys.json) und gehen in jeden Build. Dieselben Schlüssel stehen in GitHub (Environment-Secrets `LIVE_UPDATE_SIGNING_KEY`, Variablen `LIVE_UPDATE_*PUBLIC_KEYS`), damit CI und lokale Builds zusammenpassen.
 
-Release lokal: Release-PR `develop` → `release` mergen, `git switch release && git pull`, `npm run local:testflight`, `npm run local:production`. Danach in App Store Connect den Build zuordnen und einreichen. Das Release-Gate (gleicher Code in TestFlight) prüft hier niemand automatisch: erst TestFlight, dann Produktion.
+Release lokal: Release-PR `develop` → `release` mergen, `git switch release && git pull`, `npm run local:testflight`, `npm run local:production`. Danach `npm run store:metadata` und `bundle exec fastlane release build:<Build-Nummer aus local:testflight>` ([App-Store-Einreichung](#app-store-einreichung-fastlane)). Das Release-Gate (gleicher Code in TestFlight) prüft hier niemand automatisch: erst TestFlight, dann Produktion.
 
 #### Einmalige Einrichtung der Vorschau
 
@@ -280,7 +280,7 @@ npm run ios:sync
 npm run ios:open
 ```
 
-**Pipeline** (`.github/workflows/ios.yml`, macOS-Runner – für öffentliche Repos kostenlos): Bei jedem Push und Pull Request laufen Typprüfung, Tests und ein Simulator-Build. Bei jedem Push auf `develop` oder `hotfix/*` mit einer Version in `package.json`, die neuer ist als auf `release`, wird die App signiert, archiviert und zu App Store Connect hochgeladen (Release-Kandidat; Version = `package.json`, Build-Nummer = Lauf-Nummer). `release` selbst lädt nicht hoch, das [Release-Gate](#branches-vorschau--release) verlangt den Build vorher. Vorher prüft `scripts/asc-check.ts` Schlüssel und App. Xcode signiert und exportiert nur die `.ipa`; hochgeladen wird mit `scripts/asc-upload.ts` über die App Store Connect API, denn Xcodes eigener Upload lehnt den Team-Schlüssel mit „Cannot verify client's JWT headers“ ab. Das Skript wartet, bis Apple den Build verarbeitet hat, und meldet Ablehnungsgründe im Log. Vor dem Upload gibt die Pipeline die Entitlements der signierten App aus und bricht ab, wenn die Associated Domain `webcredentials:` fehlt (ohne sie scheitern die Passkeys der App). Per Hand: *Actions → iOS → Run workflow*. Danach in App Store Connect den Build der Version zuordnen und zur Prüfung einreichen.
+**Pipeline** (`.github/workflows/ios.yml`, macOS-Runner – für öffentliche Repos kostenlos): Bei jedem Push und Pull Request laufen Typprüfung, Tests und ein Simulator-Build. Bei jedem Push auf `develop` oder `hotfix/*` mit einer Version in `package.json`, die neuer ist als auf `release`, wird die App signiert, archiviert und zu App Store Connect hochgeladen (Release-Kandidat; Version = `package.json`, Build-Nummer = Lauf-Nummer). `release` selbst lädt nicht hoch, das [Release-Gate](#branches-vorschau--release) verlangt den Build vorher. Vorher prüft `scripts/asc-check.ts` Schlüssel und App. Xcode signiert und exportiert nur die `.ipa`; hochgeladen wird mit `scripts/asc-upload.ts` über die App Store Connect API, denn Xcodes eigener Upload lehnt den Team-Schlüssel mit „Cannot verify client's JWT headers“ ab. Das Skript wartet, bis Apple den Build verarbeitet hat, und meldet Ablehnungsgründe im Log. Vor dem Upload gibt die Pipeline die Entitlements der signierten App aus und bricht ab, wenn die Associated Domain `webcredentials:` fehlt (ohne sie scheitern die Passkeys der App). Per Hand: *Actions → iOS → Run workflow*. Eingereicht wird nach dem Release automatisch ([App-Store-Einreichung](#app-store-einreichung-fastlane)).
 
 ### Einmalige Einrichtung
 
@@ -314,6 +314,46 @@ npm run ios:open
 - **Hinweise für die Prüfung:** Die App funktioniert ohne Konto; Konto (Passkey) und KI-Erklärungen sind optional; Erinnerungen unter *Profil → Erinnerungen*
 - **EU:** Händlerstatus nach dem Digital Services Act angeben
 - Exportkonformität ist im `Info.plist` erledigt (`ITSAppUsesNonExemptEncryption = NO`)
+
+### App-Store-Einreichung (fastlane)
+
+Nach jedem Merge auf `release` reicht [`app-store.yml`](.github/workflows/app-store.yml) die Version ohne Handgriff ein:
+
+1. **Release-Gate:** derselbe Code liegt als Build in TestFlight; das Gate liefert dessen Build-Nummer (= Lauf-Nummer von `ios.yml`).
+2. [`scripts/store-metadata.ts`](scripts/store-metadata.ts) schreibt „Neu in dieser Version“ aus `src/releases.ts` in jede Sprache (Deutsch für `de-*`, sonst Englisch) und prüft Pflichtfelder und Apples Höchstlängen (Name und Untertitel 30, Keywords 100, Werbetext 170, Beschreibung 4000 Zeichen).
+3. `bundle exec fastlane release` ([`fastlane/Fastfile`](fastlane/Fastfile), `deliver`) lädt die Store-Texte hoch, legt die Version an, ordnet den Build zu und reicht sie zur Prüfung ein. Nach der Freigabe geht sie automatisch live. Wartet noch eine ältere Version auf die Prüfung (mehrere Releases am Tag), zieht fastlane sie zurück und reicht die neue ein.
+
+Läuft auf `ubuntu-latest` mit denselben Secrets wie `ios.yml` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`); fehlen sie, überspringt der Lauf die Einreichung mit einer Warnung.
+
+**Store-Texte** liegen versioniert unter `fastlane/metadata/<Sprache>/`, eine Datei je Feld (`name.txt`, `subtitle.txt`, `description.txt`, `keywords.txt`, `promotional_text.txt`, URLs …) plus wenige sprachunabhängige (`copyright.txt`, Kategorien). Fehlt eine Datei, bleibt das Feld in App Store Connect, wie es ist. Ein neuer Sprachordner legt die Sprache im Store an. Nicht im Repo: `release_notes.txt` (erzeugt) und die Kontaktdaten und der Demo-Zugang für die Prüfung (`review_information/`), die nur in App Store Connect stehen. Screenshots und Vorschauvideos bleiben vorerst Handarbeit in App Store Connect.
+
+**Einmalig** (Ruby mit Bundler, z. B. `brew install ruby`):
+
+1. Gems ins Projekt installieren (`vendor/bundle`, nicht versioniert). Ohne diese Einstellung bricht `bundle install` mit Homebrew-Ruby mit „Permission denied … rdoc_plugin.rb“ ab, weil Bundler eine schreibgeschützte Datei von Homebrew überschreiben will:
+
+   ```bash
+   bundle config set --local path vendor/bundle
+   ```
+
+   ```bash
+   bundle install
+   ```
+
+2. Die aktuellen Store-Texte aus App Store Connect holen, mit dem API-Schlüssel aus Schritt 3 der [Einrichtung](#einmalige-einrichtung-1) (dieselbe `.p8`-Datei wie im Secret `ASC_KEY_P8`). `live:true` dahinter holt die Texte der Version, die gerade im Store ist.
+
+   ```bash
+   ASC_KEY_ID=<Key-ID> ASC_ISSUER_ID=<Issuer-ID> ASC_KEY_PATH=<Pfad zur AuthKey_….p8> bundle exec fastlane download_metadata
+   ```
+
+3. Prüfen, dann `fastlane/metadata` committen:
+
+   ```bash
+   npm run store:metadata
+   ```
+
+Solange `fastlane/metadata` keine Sprache hat, hält `app-store.yml` mit einem Fehler an, statt eine Version ohne Texte einzureichen. Wer Texte direkt in App Store Connect ändert, holt sie danach mit `download_metadata` ins Repo – sonst überschreibt die nächste Einreichung sie.
+
+**Per Hand:** *Actions → App Store → Run workflow* auf `release`. Mit „Zur Prüfung einreichen“ aus lädt der Lauf nur die Texte hoch, solange die Version noch nicht im Store ist. Lokal dasselbe mit `bundle exec fastlane release build:<Build-Nummer>` (`submit:false` = nur Texte), vorher `npm run store:metadata`.
 
 ### Live-Updates (ohne Store-Release)
 
