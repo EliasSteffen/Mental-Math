@@ -67,6 +67,13 @@ export function nudgeCard(o: NudgeCardOptions): NudgeCard {
     close() {
       if (closing) return;
       closing = true;
+      // Lag der Fokus in der Karte („Später“), nicht ins Leere fallen lassen: im Sheet der Kette auf „Nochmal“,
+      // sonst auf die Überschrift des Ergebnisses (tabindex -1 in Training, Mini-Case und Parallel)
+      if (el.contains(document.activeElement)) {
+        const target = el.closest('.sheet')?.querySelector<HTMLElement>('.btn.primary')
+          ?? document.querySelector<HTMLElement>('h1[tabindex="-1"]');
+        target?.focus({ preventScroll: true });
+      }
       el.classList.add('is-closing');
       const done = (): void => el.remove();
       el.addEventListener('animationend', done, { once: true });
