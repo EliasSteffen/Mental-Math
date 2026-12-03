@@ -19,6 +19,7 @@ import { startAppUpdateCheck } from './features/app-store.ts';
 import { armAppOffer } from './features/app-offer.ts';
 import { watchKeyboardInset } from './ui/keyboard-inset.ts';
 import { watchTextScale } from './ui/text-scale.ts';
+import { warmNudges } from './features/nudge.ts'; // v13
 import { startEdgeSwipe } from './ui/edge-swipe.ts'; // Zurück-Wisch in der iOS-App
 import { startProgressRewards } from './features/rewards.ts'; // v9 J
 import { registerQuestHooks } from './features/quests.ts'; // v10 Q
@@ -59,6 +60,11 @@ safely('race', () => watchRacePending()); // v12 R2: wartende Rennen-Abgabe send
 safely('challenge', () => watchPending()); // Gewertete Challenge: offene Abgabe senden, sobald angemeldet bzw. wieder online
 safely('sync', startSync);
 safely('push', startPush);
+// v13: Hinweise unter dem Ergebnis – die Pakete melden ihre Karte an, danach die Erinnerungs-Konfiguration vorladen
+// safely('nudge-reminder', registerReminderNudge); // v13 E
+// safely('nudge-account', registerAccountNudge); // v13 K
+// safely('nudge-friends', registerFriendsNudge); // v13 F
+safely('nudges', warmNudges);
 if (firstRun) markNavHintSeen(); // Neulinge bekommen die Einführung, nie den Hinweis „Neu sortiert“ (v11 T)
 safely('whats-new', maybeShowWhatsNew);
 safely('quest-hooks', registerQuestHooks); // v10 Q: Tagesquests und Wochentruhe (vor startProgressRewards)

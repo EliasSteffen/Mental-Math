@@ -186,6 +186,11 @@ export async function authOptions(): Promise<PasskeyAuthOptions> {
   return m.nativeAuthOptions();
 }
 
+/** Kann dieses Gerät Passkeys? In der App immer (Face ID/Touch ID), im Browser mit WebAuthn (v13: Konto-Hinweis). */
+export function passkeysAvailable(): boolean {
+  return isNative() || (typeof window !== 'undefined' && 'PublicKeyCredential' in window);
+}
+
 /* ---------- App Store (nur iOS) ---------- */
 
 /** Apple-ID der App im App Store */

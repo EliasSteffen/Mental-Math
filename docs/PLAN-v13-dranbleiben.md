@@ -156,7 +156,9 @@ Liefert die angemeldete Karte `null`, versucht `resultNudge` die nächste erlaub
 | `src/views/case-play.ts` | Ergebnis eines Mini-Case |
 | `src/views/parallel/result.ts` | Ergebnis |
 
-Rennen bekommen keinen Hinweis. `warmNudges()` in `src/app.ts` direkt nach `startPush`.
+Rennen bekommen keinen Hinweis. `warmNudges()` in `src/app.ts` direkt nach `startPush`, die Anmeldungen der Pakete stehen davor (sonst weiß `warmNudges` nicht, ob die Erinnerung in Frage kommt, und spart sich die Anfrage).
+
+Umgesetzt dazu: `markNudgeDone(kind)` (angenommen, abgelehnt, anderswo erledigt), Arten ohne angemeldete Karte zählen bei der Auswahl nicht. Die Karte nutzt `kind: 'soft'` für ihre Aktion, „Nochmal“ im Dock bleibt der einzige primäre Button. In der Kette steht sie im Rückmelde-Sheet (umrandet statt Karte). Tests: `tests/v13-nudge-slot.test.ts`.
 
 ### 0.4 Konto-Sheet als eigenes Modul: `src/views/account-sheet.ts`
 
@@ -177,7 +179,7 @@ export function openAccountSheet(o?: AccountSheetOptions): void;
 
 - Der Name ist mit `settings.duelName` vorausgefüllt, wenn er 2–32 Zeichen hat.
 - `showRecoveryCode(code, replaced, onClose?)` reicht `onClose` an `openModal` weiter.
-- Aufrufer außerhalb des Profils laden das Modul per `import('../views/account-sheet.ts')`, damit Trainings-Chunks klein bleiben.
+- Aufrufer außerhalb des Profils importieren das Modul ganz normal. `scripts/bundle.ts` macht aus `import()` ohnehin statische Importe (Ausnahmen nur `vendor/auth`, `vendor/native`, `native-auth`); das Auth-Modul selbst lädt `features/account.ts` weiter erst bei Bedarf.
 
 **Texte** (Namensraum `account`, Paket 0 legt alle an, damit K und F keine gemeinsame Datei ändern):
 
@@ -196,7 +198,7 @@ export function openAccountSheet(o?: AccountSheetOptions): void;
 ### 0.5 Texte und Anmeldung der Pakete
 
 - Namensraum `nudge`: `src/i18n/locales/{de,en}/nudge.ts` führt drei Dateien zusammen, die Paket 0 **leer** anlegt (`nudge-reminder.ts`, `nudge-account.ts`, `nudge-friends.ts` → Schlüssel `reminder`, `account`, `friends`). E, K und F füllen nur ihre eigene Datei. Eintrag `nudge` in beiden i18n-Indizes.
-- `src/app.ts` bekommt drei auskommentierte Zeilen nach `warmNudges()`, die E, K und F jeweils einkommentieren: `registerReminderNudge()`, `registerAccountNudge()`, `registerFriendsNudge()` (Kommentar `// v13 E|K|F`).
+- `src/app.ts` bekommt drei auskommentierte Zeilen vor `warmNudges()`, die E, K und F jeweils einkommentieren: `registerReminderNudge()`, `registerAccountNudge()`, `registerFriendsNudge()` (Kommentar `// v13 E|K|F`).
 
 ---
 

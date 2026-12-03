@@ -25,6 +25,7 @@ import { createTimer, type TaskTimer } from './train/timer.ts';
 import { t } from '../i18n/index.ts';
 import { updateProgressRewards } from '../features/rewards.ts'; // v9 J
 import { rewardBlock } from '../ui/rewards.ts'; // v9 J
+import { resultNudge } from '../features/nudge.ts'; // v13
 
 interface StepResult { step: CaseStep; task: Task; given: number | null; ev: Evaluation; timeMs: number }
 
@@ -252,6 +253,7 @@ export function renderCasePlay(templateId: string, fromRandom: boolean): void {
     // Keine Attempts: nur eine Runde, die fürs Tagesziel zählt
     addSession({ id: sessionId, ts: startedAt, mode: `case:${templateId}`, n, correct, points, avgTimeMs: Math.round(avg) });
     const rewards = rewardBlock(updateProgressRewards()); // v9 J
+    const nudge = resultNudge({ mode: `case:${templateId}`, n, correct, startedAt, newBest: false, ranked: false }); // v13
 
     const wrongRows = results.filter((r) => !r.ev.correct).map(stepRow);
     const rightRows = results.filter((r) => r.ev.correct).map(stepRow);
@@ -264,6 +266,7 @@ export function renderCasePlay(templateId: string, fromRandom: boolean): void {
           title,
           h('p', { class: 'train-result-avg num' }, t('cases.avgPerStep', { time: fmtSeconds(avg) }))),
         n ? resultSegments(results.map((r) => r.ev.correct)) : null,
+        nudge, // v13
         rewards,
         n ? group({ title: t('cases.steps'), meta: wrongRows.length ? t('train.wrongFirst') : undefined }, list([...wrongRows, ...rightRows])) : null),
       dock(

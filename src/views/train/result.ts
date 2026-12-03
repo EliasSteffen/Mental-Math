@@ -38,6 +38,7 @@ import { xpView } from '../../features/xp.ts'; // v10 F
 import { currentGoals } from '../../features/goals.ts'; // v10 F
 import { nextGoalLine } from '../../ui/goals.ts'; // v10 F
 import { leagueEmblem, tierName } from '../../ui/league-badge.ts'; // v9 J, v10 F
+import { resultNudge } from '../../features/nudge.ts'; // v13
 import { tierInfo, tierProgress } from '../../core/league.ts'; // v10 F
 import type { NextGoal } from '../../core/next-goal.ts'; // v10 F
 
@@ -345,6 +346,8 @@ export function showResult(ctx: TrainCtx): void {
   const habitNow = currentHabit(); // v10 C: nach den Belohnungen (eine Reparatur durch Runden verlängert die Serie)
   const ins = roundInsight(results);
   const tasksText = n === 1 ? t('train.tasksOne') : t('train.tasksMany', { n });
+  // v13: höchstens ein Hinweis (Erinnerung, Konto, Herausfordern) – direkt unter Segmenten bzw. Duell-Karte
+  const nudge = resultNudge({ mode: ctx.duel ? 'duel' : mode, n, correct, startedAt: ctx.startedAt, newBest: Boolean(recap.newBest), ranked: false });
 
   // Überschrift bekommt den Fokus: Screenreader lesen „8 von 10 richtig“, Enter = Nochmal, Esc = Übersicht
   const title = h('h1', { class: 'train-result-title num', tabindex: '-1' }, recap.perfect ? t('recap.perfect', { n }) : t('train.resultScore', { good: correct, n }));
@@ -363,6 +366,7 @@ export function showResult(ctx: TrainCtx): void {
         vsLastLine(recap)),
       n ? resultSegments(results.map((r) => r.ev.correct)) : null,
       duelBox, // v9 I
+      nudge, // v13
       recap.newBest ? newBestCard(recap.newBest) : null,
       ins ? insightCard(ins) : null,
       statusLine({ todayRounds: habitNow.todayRounds, goalRounds: habitNow.goalRounds, streak: habitNow.streak, freezes: habitNow.freezes }),

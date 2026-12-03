@@ -8,6 +8,7 @@ export const account = {
   syncSoon: 'bald verfügbar',
   syncSignedOut: 'mit Konto',
   intro: 'Ohne E-Mail, nur mit Passkey. Für den Notfall bekommst du einen Wiederherstellungscode – bewahre ihn sicher auf.',
+  introApp: 'Ohne E-Mail, nur mit Face ID oder Touch ID. Für den Notfall bekommst du einen Wiederherstellungscode – bewahre ihn sicher auf.', // v13
   nameLabel: 'Anzeigename',
   namePlaceholder: '2–32 Zeichen',
   nameInvalid: 'Der Name muss 2 bis 32 Zeichen lang sein.',
@@ -105,4 +106,10 @@ export const account = {
   'recovery.renewConfirm': 'Dein bisheriger Code wird sofort ungültig. Sichere danach den neuen.',
   'recovery.hint': 'Er ersetzt im Notfall alle Passkeys. Wer ihn kennt, kommt in dein Konto – gib ihn nicht weiter.',
   'recovery.missing': 'Der Wiederherstellungscode konnte nicht erstellt werden. Erstelle ihn später unter Profil → Konto.',
+
+  // v13: Kontext-Zeile im Konto-Sheet, je nachdem, woher es geöffnet wurde
+  'reason.daily': 'Danach spielst du direkt die gewertete Daily von heute.',
+  'reason.progress': 'Dein bisheriger Fortschritt kommt mit.',
+  'reason.invite': 'Danach bist du direkt in der Gruppe.',
+  'reason.challenge': 'Danach geht es direkt zur Challenge.',
 } as const;
