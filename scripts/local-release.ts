@@ -167,6 +167,10 @@ function testflight(): void {
   if (!`${ents.stdout}${ents.stderr}`.includes('webcredentials:')) {
     throw new Error('Archiv ohne Associated Domain (webcredentials:) – App-ID in developer.apple.com → Identifiers → „Associated Domains“ prüfen');
   }
+  // v13 F5: Universal Links – Einladungen öffnen die App
+  if (!`${ents.stdout}${ents.stderr}`.includes('applinks:')) {
+    throw new Error('Archiv ohne Universal Links (applinks:) – ios/App/App/App.entitlements und „Associated Domains“ der App-ID prüfen');
+  }
 
   // Hochladen mit der Apple-ID aus Xcode (destination=upload); ExportOptions wie in CI, nur mit Upload statt Export
   const plist = readFileSync(join(ROOT, 'ios', 'ExportOptions.plist'), 'utf8')
