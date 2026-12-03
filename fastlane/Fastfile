@@ -5,6 +5,8 @@
 #                      Prüfung einreichen. Nach Apples Freigabe geht die Version automatisch live.
 #                      CI: .github/workflows/app-store.yml nach jedem Push auf release (Build-Nummer vom Release-Gate).
 #                      Lokal: bundle exec fastlane release build:<Build-Nummer>   (submit:false = nur Texte hochladen)
+#                      screenshots:true ersetzt zusätzlich die Screenshots in App Store Connect durch fastlane/screenshots
+#                      (erzeugt von npm run store:screenshots); CI setzt das, wenn sie sich seit dem letzten Release geändert haben.
 #   download_metadata  Die Store-Texte, wie sie in App Store Connect stehen, nach fastlane/metadata holen: einmalig und
 #                      immer dann, wenn jemand sie direkt in App Store Connect geändert hat. Danach prüfen und committen.
 #
@@ -34,6 +36,10 @@ def metadata_dir
   File.join(fastlane_dir, 'metadata')
 end
 
+def screenshots_dir
+  File.join(fastlane_dir, 'screenshots')
+end
+
 def package_version
   JSON.parse(File.read(File.join(fastlane_dir, '..', 'package.json'))).fetch('version')
 end
@@ -58,7 +64,11 @@ platform :ios do
     UI.user_error!('Build-Nummer fehlt: fastlane release build:<Nummer> (in CI vom Release-Gate)') unless build.match?(/\A\d+\z/)
     submit = options[:submit].to_s != 'false'
     version = (options[:version] || package_version).to_s
-    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}")
+    shots = options[:screenshots].to_s == 'true'
+    if shots && Dir.glob(File.join(screenshots_dir, '*', '*.jpg')).empty?
+      UI.user_error!('fastlane/screenshots ist leer: zuerst npm run store:screenshots (README → App-Store-Einreichung)')
+    end
+    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, Screenshots ersetzen: #{shots}")
 
     key = asc_key
     app_store_connect_api_key(key_id: key[:key_id], issuer_id: key[:issuer_id], key_content: key[:key], in_house: false)
@@ -69,8 +79,11 @@ platform :ios do
       build_number: build,
       metadata_path: metadata_dir,
       skip_binary_upload: true,
-      # Screenshots und Vorschauvideos bleiben vorerst in App Store Connect (marketing/app-store, README)
-      skip_screenshots: true,
+      # Screenshots nur, wenn verlangt – dann ersetzen sie alle bisherigen der Sprachen in fastlane/screenshots.
+      # Vorschauvideos fasst deliver nicht an (die bleiben in App Store Connect, README).
+      skip_screenshots: !shots,
+      overwrite_screenshots: shots,
+      screenshots_path: screenshots_dir,
       submit_for_review: submit,
       # Nach Apples Freigabe sofort live, wie die Website nach dem Release
       automatic_release: true,

@@ -4,6 +4,8 @@
 # geht die Version automatisch live.
 # Store-Texte: fastlane/metadata/<Sprache>/*.txt (einmalig mit `bundle exec fastlane download_metadata` holen);
 # die Release Notes erzeugt scripts/store-metadata.ts aus src/releases.ts.
+# Screenshots: fastlane/screenshots/<Sprache>/ (npm run store:screenshots). Sie gehen nur hoch, wenn sie sich seit dem
+# letzten Release geändert haben, und ersetzen dann die bisherigen in App Store Connect.
 # Per Hand: Actions → App Store → Run workflow (Branch release); „Zur Prüfung einreichen“ aus = nur Texte hochladen.
 # Einrichtung: README.md → iOS-App → App-Store-Einreichung.
 name: App Store
@@ -17,6 +19,10 @@ on:
         description: Zur Prüfung einreichen (aus = nur die Store-Texte hochladen)
         type: boolean
         default: true
+      screenshots:
+        description: Screenshots aus fastlane/screenshots hochladen (ersetzt die bisherigen)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,6 +47,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -55,6 +63,27 @@ jobs:
             echo "::warning::App Store übersprungen: Secrets für App Store Connect fehlen (README → iOS-App)"
           fi
           echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
+
+      # Push: geändert seit dem vorigen Stand von release? Per Hand: Schalter „Screenshots“.
+      - name: Screenshots geändert?
+        id: shots
+        if: steps.key.outputs.ok == 'true'
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          INPUT: ${{ inputs.screenshots }}
+        run: |
+          if [ "$EVENT" != push ]; then
+            changed=$INPUT
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+            changed=true
+          else
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            if git diff --quiet "$BEFORE" HEAD -- fastlane/screenshots; then changed=false; else changed=true; fi
+          fi
+          echo "Screenshots hochladen: $changed"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       - name: Store-Texte prüfen, Release Notes erzeugen
         if: steps.key.outputs.ok == 'true'
@@ -75,14 +104,20 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUILD: ${{ needs.release-gate.outputs.build }}
           SUBMIT: ${{ github.event_name == 'push' || inputs.submit }}
+          SHOTS: ${{ steps.shots.outputs.changed == 'true' }}
           LC_ALL: en_US.UTF-8
           LANG: en_US.UTF-8
         run: |
           version=$(node -p "require('./package.json').version")
-          bundle exec fastlane release build:"$BUILD" submit:"$SUBMIT"
+          bundle exec fastlane release build:"$BUILD" submit:"$SUBMIT" screenshots:"$SHOTS"
           if [ "$SUBMIT" = true ]; then
             echo "### Eingereicht: Version $version (Build $BUILD)" >> "$GITHUB_STEP_SUMMARY"
             echo "Nach Apples Freigabe geht die Version automatisch live. Stand: App Store Connect → Apps → Vertrieb." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "### Store-Texte hochgeladen: Version $version (nicht eingereicht)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$SHOTS" = true ]; then
+            echo "Screenshots aus fastlane/screenshots ersetzt." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Screenshots unverändert gelassen." >> "$GITHUB_STEP_SUMMARY"
           fi
