@@ -25,12 +25,17 @@ import { registerQuestHooks } from './features/quests.ts'; // v10 Q
 import { registerComebackHooks } from './features/comeback.ts'; // v10 C
 import { startLeagueSync } from './features/league-sync.ts'; // v9 K
 import { startUsage, track } from './features/nutzung.ts'; // v13 M
+import { reportError, startErrorReports, startErrorReportsReady } from './features/fehlerbericht.ts'; // v13 F
+
+// v13 F: Fehlerberichte so früh wie möglich (Berichte warten, bis die Daten geladen sind und der Abschalter feststeht)
+startErrorReports();
 
 // iOS-App: vorgemerktes Live-Update anwenden, bevor etwas gezeichnet wird (docs/PLAN-live-updates.md). Lädt die WebView
 // nicht binnen 5 s neu, geht es mit dem laufenden Bundle weiter.
 if (await bootPlatform() === 'reload') await new Promise((r) => setTimeout(r, 5_000));
 
 await initStorage();
+startErrorReportsReady(); // v13 F: wartende Berichte und Startfehler des Wächters (public/js/boot-guard.js)
 
 // Einstufungstest: Startstufen je Aufgabentyp (auch nach Sync von einem anderen Gerät)
 setPlacement(getSettings().placement?.theta ?? null);
@@ -43,7 +48,7 @@ const firstRun = shouldShowOnboarding({ onboardingDone, attempts: getAttempts().
 
 /** Startschritt ausführen; ein Fehler darf die übrigen Schritte nicht verhindern (sonst bleibt die Seite leer). */
 const safely = (label: string, fn: () => unknown): void => {
-  try { fn(); } catch (e) { console.error(`start: ${label}`, e); }
+  try { fn(); } catch (e) { console.error(`start: ${label}`, e); reportError(e, 'boot'); }
 };
 
 safely('theme', () => initTheme(getSettings().theme));

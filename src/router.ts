@@ -36,6 +36,7 @@ import { scheduleAppOffer } from './features/app-offer.ts';
 import { onLayoutChange } from './ui/viewport.ts';
 import { renderCrash } from './ui/crash.ts';
 import { notePage, takeReminderSrc } from './features/nutzung.ts'; // v13 M
+import { reportError } from './features/fehlerbericht.ts'; // v13 F
 import { recordRoute, setSwipeBackBlocked } from './core/swipe-back.ts'; // Zurück-Wisch: Verlauf der Seiten
 
 /* ---------- Cleanup-Hook (aktuelle View räumt Timer/Listener auf) ---------- */
@@ -365,6 +366,7 @@ export function render({ keepScroll = false, replace = false }: RenderOptions = 
     } catch (e) {
       // Nie eine leere Seite: Fehlerkarte mit Bericht; Tab-Leiste und andere Seiten bleiben nutzbar
       console.error(e);
+      reportError(e, 'route'); // v13 F
       runCleanup();
       setPrimaryAction(null);
       renderCrash(app, e, location.hash || '#/', () => rerender());
