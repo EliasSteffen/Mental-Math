@@ -1,0 +1,107 @@
+// Store-Texte für fastlane deliver (scripts/store-metadata.ts) und die Einreichung in app-store.yml.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkTexts, LIMITS, localeFolders, notesLang, prepare, releaseNotes } from '../scripts/store-metadata.ts';
+import { RELEASES } from '../src/releases.ts';
+import type { Release } from '../src/types.ts';
+
+const release: Release = {
+  version: '9.9.0', date: '2026-12-03',
+  title: { de: 'Neuer Titel', en: 'New title' },
+  highlights: [{ de: 'Erstens', en: 'First' }, { de: 'Zweitens', en: 'Second' }],
+};
+
+function metadataDir(locales: Record<string, Record<string, string>>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'store-metadata-'));
+  for (const [locale, fields] of Object.entries(locales)) {
+    mkdirSync(join(dir, locale));
+    for (const [f, text] of Object.entries(fields)) writeFileSync(join(dir, locale, `${f}.txt`), text);
+  }
+  return dir;
+}
+const complete = { name: 'Kopfrechner', description: 'Rechnen im Kopf', keywords: 'kopfrechnen,mathe' };
+
+test('notesLang: Deutsch für de-*, sonst (vorerst) Englisch', () => {
+  assert.equal(notesLang('de-DE'), 'de');
+  assert.equal(notesLang('en-US'), 'en');
+  assert.equal(notesLang('fr-FR'), 'en');
+});
+
+test('releaseNotes: Titel, Leerzeile, Highlights als Aufzählung', () => {
+  assert.equal(releaseNotes(release, 'de'), 'Neuer Titel\n\n• Erstens\n• Zweitens');
+  assert.equal(releaseNotes(release, 'en'), 'New title\n\n• First\n• Second');
+});
+
+test('jede Version in src/releases.ts passt in Apples Grenze für „Neu in dieser Version“', () => {
+  for (const r of RELEASES) {
+    for (const lang of ['de', 'en'] as const) {
+      const n = [...releaseNotes(r, lang)].length;
+      assert.ok(n <= (LIMITS['release_notes'] ?? 0), `${r.version} (${lang}): ${n} Zeichen`);
+    }
+  }
+});
+
+test('checkTexts: Pflichtfelder, Höchstlängen, keine Sprache', () => {
+  assert.deepEqual(checkTexts([{ locale: 'de-DE', fields: { ...complete, release_notes: 'Neu' } }]), []);
+  const errors = checkTexts([{ locale: 'de-DE', fields: { name: 'K'.repeat(31), description: ' ', keywords: 'a', release_notes: 'Neu' } }]);
+  assert.ok(errors.some((e) => e.includes('de-DE/name.txt hat 31 Zeichen')));
+  assert.ok(errors.some((e) => e.includes('de-DE/description.txt fehlt')));
+  // Emoji zählt wie bei Apple als ein Zeichen
+  assert.deepEqual(checkTexts([{ locale: 'en-US', fields: { ...complete, name: '🧠'.repeat(30), release_notes: 'x' } }]), []);
+  assert.match(checkTexts([])[0] ?? '', /download_metadata/);
+});
+
+test('prepare: schreibt Release Notes in jede Sprache, ignoriert Kontaktdaten-Ordner', () => {
+  const dir = metadataDir({ 'de-DE': complete, 'en-US': complete, 'fr-FR': complete, review_information: { email_address: 'x' } });
+  try {
+    assert.deepEqual(localeFolders(dir), ['de-DE', 'en-US', 'fr-FR']);
+    const r = prepare(dir, '9.9.0', [release]);
+    assert.deepEqual(r, { locales: ['de-DE', 'en-US', 'fr-FR'], errors: [] });
+    assert.equal(readFileSync(join(dir, 'de-DE', 'release_notes.txt'), 'utf8'), releaseNotes(release, 'de'));
+    assert.equal(readFileSync(join(dir, 'fr-FR', 'release_notes.txt'), 'utf8'), releaseNotes(release, 'en'));
+    assert.match(prepare(dir, '1.0.0', [release]).errors[0] ?? '', /keine Release Notes für Version 1\.0\.0/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('prepare: fehlende Sprachordner oder Pflichtfelder halten die Einreichung an', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'store-metadata-'));
+  const partial = metadataDir({ 'de-DE': { name: 'Kopfrechner' } });
+  try {
+    assert.equal(prepare(join(empty, 'fehlt'), '9.9.0', [release]).errors.length, 1);
+    assert.ok(prepare(partial, '9.9.0', [release]).errors.some((e) => e.includes('de-DE/description.txt')));
+  } finally {
+    rmSync(empty, { recursive: true, force: true });
+    rmSync(partial, { recursive: true, force: true });
+  }
+});
+
+test('öffentliches Repo: Kontaktdaten für die Prüfung und erzeugte Release Notes sind ignoriert', () => {
+  const ignore = readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
+  assert.match(ignore, /^fastlane\/metadata\/review_information\/$/m);
+  assert.match(ignore, /^fastlane\/metadata\/trade_representative_contact_information\/$/m);
+  assert.match(ignore, /^fastlane\/metadata\/\*\/release_notes\.txt$/m);
+  const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
+  assert.match(fastfile, /PRIVATE_METADATA = %w\[review_information trade_representative_contact_information\]/);
+});
+
+test('app-store.yml: Gate → Texte prüfen → fastlane mit der Build-Nummer des Gates', () => {
+  const read = (p: string): string => readFileSync(new URL(`../.github/workflows/${p}`, import.meta.url), 'utf8');
+  const wf = read('app-store.yml');
+  assert.match(wf, /uses: \.\/\.github\/workflows\/release-gate\.yml/);
+  assert.match(wf, /BUILD: \$\{\{ needs\.release-gate\.outputs\.build \}\}/);
+  const check = wf.indexOf('node scripts/store-metadata.ts');
+  const deliver = wf.indexOf('bundle exec fastlane release build:"$BUILD"');
+  assert.ok(check > 0 && deliver > check, 'Texte vor dem Einreichen prüfen');
+  // Das Gate gibt die Build-Nummer weiter und bricht beim selben Push weder Deploy noch App Store ab
+  const gate = read('release-gate.yml');
+  assert.match(gate, /value: \$\{\{ jobs\.ios-build\.outputs\.build \}\}/);
+  assert.match(gate, /build: \$\{\{ steps\.gate\.outputs\.build \}\}/);
+  assert.match(gate, /group: release-gate-\$\{\{ github\.workflow \}\}-/);
+  // ios.yml lädt mit der Lauf-Nummer als Build-Nummer hoch – die reicht app-store.yml ein
+  assert.match(read('ios.yml'), /BUILD: \$\{\{ github\.run_number \}\}/);
+});
