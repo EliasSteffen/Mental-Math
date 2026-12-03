@@ -78,7 +78,7 @@ test('Herausfordern: nach guten Runden ab der 2. Runde', () => {
   assert.equal(pickNudge(input({ correct: 7, sessions: rounds(9, 10) })), null, '70 %');
   assert.equal(pickNudge(input({ correct: 3, newBest: true, sessions: rounds(9, 10) })), 'duel', 'Bestzeit zählt auch');
   assert.equal(pickNudge(input({ correct: 10, sessions: rounds(10) })), null, 'erste Runde');
-  for (const mode of ['duel', 'retry', 'review', 'warmup']) {
+  for (const mode of ['duel', 'retry', 'review', 'warmup', 'placement']) {
     assert.equal(pickNudge(input({ mode, correct: 10, sessions: rounds(9, 10) })), null, mode);
   }
   assert.equal(pickNudge(input({ mode: 'daily', correct: 13, sessions: rounds(9, 10) })), 'duel', 'ungewertete Daily');

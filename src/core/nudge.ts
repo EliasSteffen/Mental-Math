@@ -36,8 +36,8 @@ export const DUEL_MAX = 4;
 export const DUEL_PAUSE_MS = 2 * DAY_MS;
 export const DUEL_MIN_ROUNDS = 2;
 export const DUEL_MIN_ACCURACY = 0.8;
-/** Modi ohne Hinweis „Herausfordern“: schon ein Duell bzw. persönliche Wiederholungen */
-export const DUEL_SKIP_MODES: readonly string[] = ['duel', 'retry', 'review', 'warmup'];
+/** Modi ohne Hinweis „Herausfordern“: schon ein Duell, persönliche Wiederholungen bzw. der Einstufungstest */
+export const DUEL_SKIP_MODES: readonly string[] = ['duel', 'retry', 'review', 'warmup', 'placement'];
 
 export interface NudgeRound {
   /** Session-Modus ('all', 'daily', Kategorie, Subtyp, 'chain', 'case:…', 'parallel', 'duel', 'retry', 'review', 'warmup' …) */

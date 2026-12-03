@@ -27,11 +27,13 @@ export function warmNudges(): void {
   void pushConfig().then((c) => { pushReady = c.enabled; }, () => undefined);
 }
 
-function nudgeInput(round: NudgeRound, now: number): NudgeInput {
+/** `unsaved`: die Runde steht nicht in den Sessions (Einstufungstest) – sie zählt hier trotzdem als gespielte Runde */
+function nudgeInput(round: NudgeRound, now: number, unsaved: boolean): NudgeInput {
+  const sessions = getSessions();
   return {
     now,
     round,
-    sessions: getSessions(),
+    sessions: unsaved ? [...sessions, { ts: round.startedAt, n: round.n }] : sessions,
     demo: isDemoData(),
     reminder: {
       available: pushSupport() === 'ok' && pushReady === true,
@@ -48,12 +50,13 @@ function nudgeInput(round: NudgeRound, now: number): NudgeInput {
 }
 
 /** Karte für dieses Ergebnis oder null; merkt die Anzeige (shown + 1, lastAt = jetzt).
- *  Einer pro Ergebnis: liefert die gewählte Karte null, kommt keine andere Art zum Zug. */
-export function resultNudge(round: NudgeRound, now = Date.now()): HTMLElement | null {
+ *  Einer pro Ergebnis: liefert die gewählte Karte null, kommt keine andere Art zum Zug.
+ *  `o.unsaved`: Runde ohne Session (Einstufungstest – für Neulinge die erste Runde überhaupt). */
+export function resultNudge(round: NudgeRound, now = Date.now(), o: { unsaved?: boolean } = {}): HTMLElement | null {
   if (builders.size === 0) return null;
   try {
     // Arten ohne angemeldete Karte (Paket noch nicht da) zählen nicht
-    const kind = eligibleNudges(nudgeInput(round, now)).find((k) => builders.has(k));
+    const kind = eligibleNudges(nudgeInput(round, now, o.unsaved === true)).find((k) => builders.has(k));
     const card = kind ? builders.get(kind)?.(round) : null;
     if (!kind || !card) return null;
     writeOffer(kind, recordShown(readOffer(kind), now));

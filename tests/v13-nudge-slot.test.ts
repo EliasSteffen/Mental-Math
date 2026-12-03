@@ -82,3 +82,20 @@ test('gewertete Runden und Runden ohne Aufgaben bekommen keinen Hinweis', () => 
   assert.equal(resultNudge(round({ n: 0, correct: 0 }), NOW), null);
   assert.deepEqual(marks(), []);
 });
+
+test('Runde ohne Session (Einstufungstest) zählt als gespielte Runde', () => {
+  registerNudge('duel', () => fake('duel'));
+  resetAll();
+  addSession({ id: 'a', ts: NOW - DAY, mode: 'all', n: 10, correct: 9, points: 0, avgTimeMs: 1000 });
+  // eine gespeicherte Runde: Herausfordern braucht zwei
+  assert.equal(resultNudge(round(), NOW), null);
+  // dieselbe Runde, aber nicht gespeichert → zählt mit, also zwei Runden
+  const el = resultNudge(round(), NOW, { unsaved: true }) as unknown as { kind: string } | null;
+  assert.equal(el?.kind, 'duel');
+});
+
+test('nach dem Einstufungstest nie „Herausfordern“', () => {
+  registerNudge('duel', () => fake('duel'));
+  assert.equal(resultNudge(round({ mode: 'placement', correct: 10 }), NOW, { unsaved: true }), null);
+  assert.deepEqual(marks(), []);
+});
