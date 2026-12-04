@@ -8,3 +8,7 @@ node_modules
 dist/
 # Erzeugt von scripts/build-info.ts
 src/generated/
+
+# Screenshot-Tests: Berichte und Ergebnisse (Referenzbilder liegen in tests/visual/__screenshots__)
+/test-results/
+/playwright-report/

@@ -1,0 +1,2 @@
+/* Wird beim Bildvergleich eingeblendet (expect.toHaveScreenshot.stylePath): Was von der echten Zeit abhängt, bleibt unsichtbar. */
+.timeline-fill { visibility: hidden !important; } /* Zeitlinie im Training läuft in Echtzeit */
