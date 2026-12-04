@@ -31,6 +31,10 @@ if (await bootPlatform() === 'reload') await new Promise((r) => setTimeout(r, 5_
 
 await initStorage();
 
+// Screenshot-Tests (tests/visual): benannter Datenstand nur im Speicher, ohne Onboarding und Hinweise. Ohne Meta-Tag unverändert.
+const fixture = document.querySelector<HTMLMetaElement>('meta[name="mm-fixture"]')?.content;
+if (fixture) (await import('./features/fixture.ts')).applyFixture(fixture);
+
 // Einstufungstest: Startstufen je Aufgabentyp (auch nach Sync von einem anderen Gerät)
 setPlacement(getSettings().placement?.theta ?? null);
 onChange(() => setPlacement(getSettings().placement?.theta ?? null));

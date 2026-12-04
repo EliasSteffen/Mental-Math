@@ -1,0 +1,59 @@
+# Screenshot-Tests (docs/PLAN-v13-fundament.md §3): Bildvergleich der Bildschirme in vier Größen gegen die Referenzbilder in
+# tests/visual/__screenshots__. Läuft im Playwright-Image, dessen Tag der gepinnten Version von @playwright/test entspricht
+# (gleiche Schriften wie beim Erzeugen der Referenzbilder: `npm run test:visual:update`, nur lokal per Docker).
+#   Pull Request nach develop → Standard-Matrix (Bildvergleich, axe, Konsole, Überlauf)
+#   wöchentlich (Montag)       → zusätzlich alle 8 Themes auf dem Telefon (Prüfungen; Bilder als Artefakt, kein Vergleich)
+# Bei Abweichungen liegen Soll, Ist und Diff als Artefakt „visual-report“ bei (playwright-report/, test-results/).
+# Neue Referenzbilder nach einer gewollten Änderung: `npm run test:visual:update` und die Bilder mitcommitten.
+name: Visual
+
+on:
+  pull_request:
+    branches: [develop]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    name: Bildschirme
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Tag = Version von @playwright/test in package.json (exakt gepinnt); beim Anheben beide zusammen ändern
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Image und Paket passen zusammen
+        run: |
+          want="mcr.microsoft.com/playwright:v$(node -p "require('./package.json').devDependencies['@playwright/test']")-noble"
+          test "$want" = "mcr.microsoft.com/playwright:v1.65.2-noble" || { echo "Image-Tag in visual.yml und Version in package.json passen nicht zusammen: $want"; exit 1; }
+      - run: npm run build:visual
+      - name: Bildvergleich
+        run: npm run test:visual:ci
+        env:
+          CI: '1'
+      - name: Alle Themes (wöchentlich)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm run test:visual:ci:themes
+        env:
+          CI: '1'
+      - name: Bericht und Diff-Bilder
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
