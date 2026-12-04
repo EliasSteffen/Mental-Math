@@ -26,6 +26,7 @@ function rig(over: Partial<ReporterDeps> = {}) {
   const mem = new Map<string, string>();
   let now = Date.parse('2026-12-03T09:41:00+01:00');
   const deps: ReporterDeps = {
+    enabled: () => true,
     emit: (d) => { out.push(d); },
     now: () => now,
     load: (k) => mem.get(k) ?? null,
@@ -111,6 +112,7 @@ test('Drosselung: höchstens 30 je Tag (über Starts hinweg), am nächsten Tag w
   let emitted = 0;
   let day = 0;
   const start = (): ReturnType<typeof createReporter> => createReporter({
+    enabled: () => true,
     emit: () => { emitted++; }, now: () => Date.parse('2026-12-03T09:41:00+01:00') + day * 24 * 3_600_000, route: () => '/heute', build: () => 'x', ...shared,
   });
   for (let s = 0; s < 4; s++) {
@@ -144,4 +146,16 @@ test('Startfehler des Wächters werden übernommen (boot), Duplikate und Müll n
   assert.equal(t.out[0]?.['at'], '/js/views/home.js:12');
   assert.deepEqual(parseBootError('RangeError: zu groß\nzeile'), { name: 'RangeError', message: 'zu groß', stack: 'zeile' });
   assert.equal(parseBootError('irgendwas').message, 'irgendwas');
+});
+
+test('Ohne Einwilligung: nichts melden und auch keinen Tageszähler auf dem Gerät anlegen (§ 25 TDDDG)', () => {
+  let allowed = false;
+  const t = rig({ enabled: () => allowed });
+  assert.equal(t.reporter.report(err('Cannot read item 1 of list'), 'global'), false);
+  assert.equal(t.reporter.adoptBootErrors(['TypeError: x is undefined']), 0);
+  assert.equal(t.out.length, 0);
+  assert.equal(t.mem.size, 0);
+  allowed = true;
+  assert.equal(t.reporter.report(err('Cannot read item 1 of list'), 'global'), true);
+  assert.equal(t.out.length, 1);
 });

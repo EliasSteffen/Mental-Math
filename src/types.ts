@@ -202,8 +202,15 @@ export interface Settings {
   reviewAskedAt: number;
   /** Einführung gesehen (abgeschlossen oder übersprungen); geräte-lokal */
   onboardingDone: boolean;
-  /** Anonyme Nutzungsstatistik senden (v13 M); Standard an, geräte-lokal (Abschalter unter Profil → Hilfe) */
+  /**
+   * Anonyme Nutzungsstatistik und Fehlerberichte (v13 M/F): Antwort auf die Einwilligungsfrage bzw. Schalter unter
+   * Profil → Hilfe. Standard aus, geräte-lokal; wirksam nur zusammen mit `usageAsked` (core/nutzung.ts usageAllowed).
+   */
   usageStats: boolean;
+  /** Fassung der beantworteten Einwilligungsfrage (CONSENT_VERSION); 0 = nie gefragt. Geräte-lokal */
+  usageAsked: number;
+  /** Zeitpunkt der letzten Antwort bzw. des letzten Umschaltens im Profil (ms), als Nachweis; 0 = nie. Geräte-lokal */
+  usageAskedAt: number;
   /** Ergebnis des Einstufungstests (0 = Grundlagen … 6 = Profi) und wann; null = keiner gemacht (src/core/placement.ts) */
   placement: { theta: number; ts: number } | null;
   // v9 B

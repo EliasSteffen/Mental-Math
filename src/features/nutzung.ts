@@ -1,8 +1,9 @@
 // Anonyme Nutzungsstatistik, Client (docs/PLAN-v13-fundament.md Paket M): puffert Ereignisse in localStorage, sendet sie
 // gebündelt an /api/n (eigene Domain; der Server reicht an Umami weiter) und zählt Seitenaufrufe und Antippen von
-// Einstiegen (`data-n`). Keine Kennung, keine Inhalte. Blockiert nie und wirft nie nach außen. Abschalter: Einstellung
-// `usageStats` (Profil → Hilfe). Kern und Katalog: src/core/nutzung.ts.
-import { createTracker, normalizeRoute, PLAY_PAGES, roundData, stripReminderSrc, TAP_IDS } from '../core/nutzung.ts';
+// Einstiegen (`data-n`). Keine Kennung, keine Inhalte. Blockiert nie und wirft nie nach außen. Nur mit Einwilligung
+// (§ 25 TDDDG): Frage in ui/usage-consent.ts, Schalter unter Profil → Hilfe; ohne Ja wird nichts gepuffert oder
+// gesendet (core/nutzung.ts usageAllowed). Kern und Katalog: src/core/nutzung.ts.
+import { createTracker, normalizeRoute, PLAY_PAGES, roundData, stripReminderSrc, TAP_IDS, usageAllowed } from '../core/nutzung.ts';
 import type { Batch, EventData, RoundSource, SendResult, Tracker, TrackerDeps, UsagePlatform } from '../core/nutzung.ts';
 import { CATEGORIES, SUBTYPES } from '../core/catalog.ts';
 import { BUILD_INFO } from '../generated/build-info.ts';
@@ -54,7 +55,7 @@ const deps: TrackerDeps = {
   load: (k) => { try { return store()?.getItem(k) ?? null; } catch { return null; } },
   save: (k, v) => { try { if (v === null) store()?.removeItem(k); else store()?.setItem(k, v); } catch { /* Speicher voll */ } },
   enabled: () => {
-    try { return getSettings().usageStats && !quiet(); } catch { return false; }
+    try { return usageAllowed(getSettings()) && !quiet(); } catch { return false; }
   },
   context: () => ({ p: platform(), v: BUILD_INFO.version, l: getLang() }),
   send,
@@ -65,6 +66,9 @@ let tracker: Tracker = createTracker(deps);
 
 /** Für Tests: Tracker mit eigenen Abhängigkeiten ersetzen. */
 export function _setTracker(t: Tracker): void { tracker = t; }
+
+/** Darf jetzt gezählt und gemeldet werden (Einwilligung, kein Rundgang, keine Aufnahme)? Auch für die Fehlerberichte. */
+export function usageEnabled(): boolean { return deps.enabled(); }
 
 /** Ereignis melden (Katalog: src/core/nutzung.ts); unbekannte oder ungültige werden verworfen, nie ein Fehler. */
 export function track(name: string, data: EventData = {}): void {
@@ -177,7 +181,14 @@ export function startUsage(): void {
   } catch { /* nie nach außen */ }
 }
 
-/** Abschalter wurde umgelegt (Profil): aus → Puffer leeren. */
+/**
+ * Einwilligung gegeben oder widerrufen (Frage oder Profil, ui/usage-consent.ts): aus → Puffer leeren; an → die Seite,
+ * auf der man gerade ist, und den heutigen Tag melden (vorher war ja nichts gezählt).
+ */
 export function usageSettingChanged(on: boolean): void {
-  if (!on) tracker.clear();
+  if (!on) { tracker.clear(); return; }
+  try {
+    if (typeof location !== 'undefined') tracker.page(location.hash);
+    tracker.dayActive(firstUseTs);
+  } catch { /* nie nach außen */ }
 }

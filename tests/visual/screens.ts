@@ -29,6 +29,8 @@ export const SCREENS: readonly Screen[] = [
   { id: 'heute-neu', hash: '#/', fixture: 'neu', home: true },
   { id: 'heute-aktiv', hash: '#/', fixture: 'aktiv', home: true },
   { id: 'heute-comeback', hash: '#/', fixture: 'comeback' },
+  // v13 M: Einwilligungsfrage (ui/usage-consent.ts) – erscheint 1,2 s nach dem Zeichnen, dann Einblenden abwarten
+  { id: 'einwilligung', hash: '#/', fixture: 'neu frage', drive: async (p) => { await p.waitForSelector('dialog.modal[open] .consent'); await p.waitForTimeout(500); } },
   { id: 'training', hash: TRAIN, fixture: 'aktiv', drive: async (p) => { await p.waitForSelector('.train-q'); } },
   { id: 'feedback', hash: TRAIN, fixture: 'aktiv', drive: answer },
   {

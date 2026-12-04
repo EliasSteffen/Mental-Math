@@ -23,6 +23,8 @@ export interface FixtureSpec {
   lang: 'de' | 'en';
   /** Konto: angemeldet (Standard außer bei „neu“) oder abgemeldet */
   signedIn: boolean;
+  /** „frage“: die Einwilligungsfrage zeigen (sonst fragt die App in Screenshot-Tests nie; gesendet wird nie) */
+  ask: boolean;
 }
 
 const THEMES: readonly ThemeSetting[] = ['system', 'paper', 'night', 'oled', 'aurora', 'neon', 'sunset', 'sand', 'ocean'];
@@ -32,9 +34,10 @@ const DAY = 86_400_000;
 export function parseFixture(content: string): FixtureSpec | null {
   const [name, ...rest] = content.trim().split(/\s+/);
   if (!name || !(FIXTURE_NAMES as readonly string[]).includes(name)) return null;
-  const spec: FixtureSpec = { name: name as FixtureName, theme: 'paper', lang: 'de', signedIn: name !== 'neu' };
+  const spec: FixtureSpec = { name: name as FixtureName, theme: 'paper', lang: 'de', signedIn: name !== 'neu', ask: false };
   for (const part of rest) {
-    if (part === 'out') spec.signedIn = false;
+    if (part === 'frage') spec.ask = true;
+    else if (part === 'out') spec.signedIn = false;
     else if (part === 'in') spec.signedIn = true;
     else if (part === 'lang=en') spec.lang = 'en';
     else if (part.startsWith('theme=')) {
@@ -81,5 +84,6 @@ export function applyFixture(content: string, now: number = Date.now()): Fixture
   const account: AccountState = spec.signedIn ? { status: 'signed-in', user: { id: 'demo', username: 'Demo' } } : { status: 'signed-out' };
   setDemoAccount(account);
   setDemoChallenge(demoChallengeResponder(now));
+  if (spec.ask) document.documentElement.dataset['mmAskConsent'] = '1'; // ui/usage-consent.ts
   return spec;
 }

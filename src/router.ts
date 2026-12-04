@@ -34,6 +34,7 @@ import { LAST_TAB_KEY, lastTabHash, shellOf, type ShellState, type TabId } from 
 import { mountAccountButton, paintSidebarProfile } from './ui/account-button.ts'; // v11 N
 import { maybeShowNavHint } from './ui/nav-hint.ts'; // v11 T
 import { scheduleDeferredWelcome } from './ui/onboarding.ts'; // v13 F
+import { scheduleUsageConsent } from './ui/usage-consent.ts'; // v13 M
 import { scheduleAppOffer } from './features/app-offer.ts';
 import { onLayoutChange } from './ui/viewport.ts';
 import { renderCrash } from './ui/crash.ts';
@@ -381,6 +382,7 @@ export function render({ keepScroll = false, replace = false }: RenderOptions = 
     scheduleNavHint(tab === null && !shell.modal);
     // v13 F: Neuling kam über eine Einladung – die aufgeschobene Begrüßung auf der nächsten Tab-Startseite
     scheduleDeferredWelcome();
+    scheduleUsageConsent(); // v13 M: Bestandsnutzer einmal nach der Einwilligung fragen
     // Website auf iPhone/iPad: Hinweis auf die iOS-App – nur auf Tab-Startseiten, ein paar Sekunden nach dem Zeichnen
     scheduleAppOffer(isTabStart(route) && !app.querySelector('.crash'));
     // Für den Start-Wächter (public/js/boot-guard.js): Die App hat gezeichnet

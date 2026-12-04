@@ -61,7 +61,7 @@ test('Defaults, alte Daten werden ergänzt (In-Memory)', () => {
     autoSubmit: false, numpadLayout: 'calculator', keypadSide: 'right', estimateMode: false, ghost: true, autoFail: false,
     lang: 'auto', lastSeenVersion: '', timerDisplay: 'calm', breathe: false, confetti: false,
     lastStoreCheck: 0, updateNotifiedVersion: '', updateNotifiedAt: 0, reviewAskedVersion: '', reviewAskedAt: 0,
-    onboardingDone: false, usageStats: true, placement: null, // v13 M
+    onboardingDone: false, usageStats: false, usageAsked: 0, usageAskedAt: 0, placement: null, // v13 M: nur mit Einwilligung
     dailyGoalRounds: 3, // v9 B
     autoAdvance: true, // v9 A
     duelName: '', // v9 I

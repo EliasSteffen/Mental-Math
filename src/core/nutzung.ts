@@ -288,6 +288,48 @@ export function roundData(
 
 export type SendResult = 'ok' | 'drop' | 'retry' | 'pause';
 
+/* ---------- Einwilligung (§ 25 TDDDG, docs/PLAN-v13-fundament.md §5 D1) ---------- */
+
+/**
+ * Fassung der Einwilligungsfrage (ui/usage-consent.ts). Erhöhen, wenn sich Zweck oder Umfang wesentlich ändern: Dann
+ * gilt eine frühere Antwort nicht mehr, die Statistik ist aus, und die App fragt einmal neu.
+ */
+export const CONSENT_VERSION = 1;
+
+export interface ConsentState {
+  /** Antwort auf die Frage bzw. Schalter im Profil */
+  usageStats: boolean;
+  /** Fassung der zuletzt beantworteten Frage; 0 = nie gefragt */
+  usageAsked: number;
+}
+
+/** Darf gezählt, gepuffert und gesendet werden? Nur mit einem Ja auf die aktuelle Fassung der Frage. */
+export function usageAllowed(s: ConsentState): boolean {
+  return s.usageStats === true && s.usageAsked >= CONSENT_VERSION;
+}
+
+export interface ConsentAskInput {
+  usageAsked: number;
+  /** Begrüßung erledigt – Neulinge fragt die Begrüßung selbst (app.ts), vor allem anderen */
+  onboardingDone: boolean;
+  /** Rundgang, Demo-Daten, Store-Aufnahme oder Screenshot-Test: nicht fragen */
+  quiet: boolean;
+  /** Tab-Startseite (Heute, Lernen, Wettkampf, Profil) */
+  tabStart: boolean;
+  /** Dialog, Sheet, Toast oder Hinweis liegt darüber */
+  overlay: boolean;
+}
+
+/**
+ * Bestandsnutzer (router.ts nach jedem Zeichnen): 'show' jetzt fragen, 'retry' kurz darauf erneut prüfen, 'wait' beim
+ * nächsten Zeichnen einer Seite, 'drop' nie mehr (aktuelle Fassung schon beantwortet).
+ */
+export function consentAskStep(i: ConsentAskInput): 'show' | 'retry' | 'wait' | 'drop' {
+  if (i.usageAsked >= CONSENT_VERSION) return 'drop';
+  if (i.quiet || !i.onboardingDone || !i.tabStart) return 'wait';
+  return i.overlay ? 'retry' : 'show';
+}
+
 export interface TrackerDeps {
   now(): number;
   load(key: string): string | null;

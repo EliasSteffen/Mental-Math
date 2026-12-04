@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CONSENT_VERSION, consentAskStep, usageAllowed,
   checkEvent, createTracker, dayActiveData, isoWeekKey, KEY_BUFFER, KEY_OUT, KEY_PAUSE, MAX_BATCH, MAX_BUFFER, normalizeRoute,
   parseBatch, parseWireEvent, roundData, stripReminderSrc, TAP_IDS, URL_RE, usageDayKey, withReminderSrc,
 } from '../src/core/nutzung.ts';
@@ -236,4 +237,37 @@ test('Leitung: parseWireEvent und parseBatch prüfen streng', () => {
   assert.equal(parseBatch({ b, e: Array.from({ length: 26 }, () => ok) }), null);
   assert.equal(parseBatch({ b, e: [{ ...ok, n: 'secret' }] }), null);
   assert.equal(parseBatch(null), null);
+});
+
+test('Einwilligung: nur ein Ja auf die aktuelle Fassung der Frage erlaubt Zählen und Senden', () => {
+  assert.equal(usageAllowed({ usageStats: false, usageAsked: 0 }), false); // Standard: nie gefragt
+  assert.equal(usageAllowed({ usageStats: true, usageAsked: 0 }), false); // altes „an“ ohne Frage zählt nicht
+  assert.equal(usageAllowed({ usageStats: false, usageAsked: CONSENT_VERSION }), false); // Nein
+  assert.equal(usageAllowed({ usageStats: true, usageAsked: CONSENT_VERSION }), true); // Ja
+  assert.equal(usageAllowed({ usageStats: true, usageAsked: CONSENT_VERSION - 1 }), false); // ältere Fassung
+});
+
+test('Einwilligungsfrage für Bestandsnutzer: nur auf einer ruhigen Tab-Startseite nach der Begrüßung, einmal', () => {
+  const base = { usageAsked: 0, onboardingDone: true, quiet: false, tabStart: true, overlay: false };
+  assert.equal(consentAskStep(base), 'show');
+  assert.equal(consentAskStep({ ...base, usageAsked: CONSENT_VERSION }), 'drop');
+  assert.equal(consentAskStep({ ...base, overlay: true }), 'retry');
+  assert.equal(consentAskStep({ ...base, tabStart: false }), 'wait');
+  assert.equal(consentAskStep({ ...base, onboardingDone: false }), 'wait'); // Neulinge fragt die Begrüßung
+  assert.equal(consentAskStep({ ...base, quiet: true }), 'wait'); // Rundgang, Aufnahme, Screenshot-Test
+});
+
+test('Ohne Einwilligung schreibt der Tracker nichts auf das Gerät und sendet nichts', async () => {
+  let allowed = false;
+  const t = harness({ enabled: () => allowed });
+  const tracker = createTracker(t.deps);
+  tracker.page('#/heute');
+  tracker.track('tap', { id: TAP_IDS[0] ?? '' });
+  tracker.dayActive(() => null);
+  await tracker.flush();
+  assert.equal(t.mem.size, 0);
+  assert.equal(t.sent.length, 0);
+  allowed = true;
+  tracker.page('#/heute');
+  assert.notEqual(t.mem.get(KEY_BUFFER) ?? null, null);
 });

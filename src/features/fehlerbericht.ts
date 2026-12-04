@@ -6,7 +6,7 @@
 import { normalizeRoute } from '../core/nutzung.ts';
 import type { EventData } from '../core/nutzung.ts';
 import { BUILD_INFO } from '../generated/build-info.ts';
-import { track } from './nutzung.ts';
+import { track, usageEnabled } from './nutzung.ts';
 
 export type ErrorWhere = 'boot' | 'route' | 'global' | 'promise';
 
@@ -110,6 +110,8 @@ export function buildReport(info: ErrorInfo, where: ErrorWhere, route: string, b
 }
 
 export interface ReporterDeps {
+  /** Einwilligung in Statistik und Fehlerberichte (core/nutzung.ts usageAllowed); ohne sie weder zählen noch melden */
+  enabled(): boolean;
   /** Bericht übergeben (im Betrieb `track('error', …)`) */
   emit(data: EventData): void;
   now(): number;
@@ -156,6 +158,7 @@ export function createReporter(deps: ReporterDeps): Reporter {
   const api: Reporter = {
     report(error, where) {
       try {
+        if (!deps.enabled()) return false; // ohne Einwilligung auch keinen Tageszähler auf dem Gerät
         const info = describeError(error);
         if (isIgnored(info)) return false;
         const data = buildReport(info, where, deps.route(), deps.build());
@@ -191,6 +194,7 @@ const store = (): Storage | null => {
 };
 
 const reporter = createReporter({
+  enabled: () => usageEnabled(),
   emit: (data) => { track('error', data); },
   now: () => Date.now(),
   load: (k) => { try { return store()?.getItem(k) ?? null; } catch { return null; } },
