@@ -14,6 +14,7 @@ import { maybeShowWhatsNew } from './features/whats-new.ts';
 import { shouldShowOnboarding } from './features/onboarding.ts';
 import { markNavHintSeen } from './core/nav-hint.ts';
 import { deferWelcome, showWelcome } from './ui/onboarding.ts';
+import { askUsageConsent } from './ui/usage-consent.ts'; // v13 M
 import { appOfferReplacesWelcome, isInviteRoute } from './core/deep-link.ts'; // v13 F
 import { isAppleMobile, readAppOffer } from './core/app-offer.ts'; // v13 F
 import { openAccountOnProfile } from './views/settings.ts';
@@ -30,6 +31,11 @@ import { registerQuestHooks } from './features/quests.ts'; // v10 Q
 import { registerComebackHooks } from './features/comeback.ts'; // v10 C
 import { startLeagueSync } from './features/league-sync.ts'; // v9 K
 import { registerFriendsNudge } from './features/friends-nudge.ts'; // v13 F
+import { startUsage, track } from './features/nutzung.ts'; // v13 M
+import { reportError, startErrorReports, startErrorReportsReady } from './features/fehlerbericht.ts'; // v13 F
+
+// v13 F: Fehlerberichte so früh wie möglich (Berichte warten, bis die Daten geladen sind und der Abschalter feststeht)
+startErrorReports();
 
 // iOS-App: vorgemerktes Live-Update anwenden, bevor etwas gezeichnet wird (docs/PLAN-live-updates.md). Lädt die WebView
 // nicht binnen 5 s neu, geht es mit dem laufenden Bundle weiter.
@@ -40,6 +46,11 @@ const launchedAt = Date.now();
 const launch = launchRoute();
 
 await initStorage();
+startErrorReportsReady(); // v13 F: wartende Berichte und Startfehler des Wächters (public/js/boot-guard.js)
+
+// Screenshot-Tests (tests/visual): benannter Datenstand nur im Speicher, ohne Onboarding und Hinweise. Ohne Meta-Tag unverändert.
+const fixture = document.querySelector<HTMLMetaElement>('meta[name="mm-fixture"]')?.content;
+if (fixture) (await import('./features/fixture.ts')).applyFixture(fixture);
 
 // Einstufungstest: Startstufen je Aufgabentyp (auch nach Sync von einem anderen Gerät)
 setPlacement(getSettings().placement?.theta ?? null);
@@ -56,7 +67,7 @@ const inviteStart = firstRun && isInviteRoute(location.hash);
 
 /** Startschritt ausführen; ein Fehler darf die übrigen Schritte nicht verhindern (sonst bleibt die Seite leer). */
 const safely = (label: string, fn: () => unknown): void => {
-  try { fn(); } catch (e) { console.error(`start: ${label}`, e); }
+  try { fn(); } catch (e) { console.error(`start: ${label}`, e); reportError(e, 'boot'); }
 };
 
 safely('theme', () => initTheme(getSettings().theme));
@@ -65,6 +76,7 @@ safely('keyboard', () => { watchKeyboardInset(); }); // Sheets und Dialoge über
 safely('activity', startActivityTracker);
 safely('platform', startPlatform);
 safely('lang', () => setLang(detectLang(getSettings().lang)));
+safely('usage', startUsage); // v13 M: anonyme Nutzungsstatistik (Abschalter unter Profil → Hilfe)
 safely('edge-swipe', startEdgeSwipe); // vor dem Router: meldet jede gezeichnete Seite dem Plugin bzw. führt die Web-Geste
 safely('router', startRouter); // zeichnet selbst fehlertolerant (Fehlerkarte statt leerer Seite)
 safely('account', () => { void restoreAccount(); });
@@ -98,7 +110,11 @@ if (recording) {
   void import('./features/tour.ts').then((m) => { m.startTour('store', { record: true, shots: recordMode === 'shots' }); });
 } else if (firstRun) {
   // Neuinstallation: Begrüßung mit Rundgang, am Ende das Angebot des Einstufungstests
-  const welcome = (): void => showWelcome(openAccountOnProfile, () => go('#/einstufung'));
+  // v13 M: Neulinge zuerst nach der Einwilligung fragen (vor allem anderen, sonst fehlen die ersten Schritte), dann begrüßen
+  const welcome = (): void => askUsageConsent(() => {
+    track('onb', { s: 'welcome' });
+    showWelcome(openAccountOnProfile, () => go('#/einstufung'));
+  });
   // v13 F: Nach einer Einladung erst auf der nächsten Tab-Startseite (ui/onboarding.ts). Website auf iPhone/iPad: dort
   // stattdessen das App-Angebot, wenn es in diesem Start schon kam oder jetzt fällig ist (die App bringt ihre eigene
   // Einführung mit); sonst doch die Begrüßung und, wie beim Erststart, in diesem Start kein App-Angebot mehr.

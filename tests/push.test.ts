@@ -309,9 +309,9 @@ test('Nachrichten: Varianten, Sprache, Tipp-Auswahl, Kürzen', () => {
   assert.equal(daily.body, 'Noch 10 Minuten bis zu deinem Tagesziel.');
   const review = composeMessage('daily', { ...base, state: state({ nextReviewAt: now - 1, reviewsDue: 1 }) });
   assert.match(review.body, /1 Aufgabentyp auf Wiederholung/);
-  assert.equal(review.url, '/#/train/review');
+  assert.equal(review.url, '/#/train/review?src=reminder&k=daily'); // v13 M: Zähl-Parameter, vom Router entfernt
   const tip = composeMessage('tip', { ...base, lang: 'en', state: state({ weak: ['pct.of'] }) });
-  assert.equal(tip.url, '/#/lernen/pct.of');
+  assert.equal(tip.url, '/#/lernen/pct.of?src=reminder&k=tip');
   assert.match(tip.title, /^Math trick: /);
   assert.ok(tip.body.length <= 180);
   assert.equal(pickTipSubtype(state({ weak: ['nope.nope'] }), now) !== 'nope.nope', true, 'unbekannte Typen ignoriert');

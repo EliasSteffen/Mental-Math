@@ -1,5 +1,6 @@
 // Profil → Erinnerungen: Push-Benachrichtigungen auf diesem Gerät (täglich zur Wunschzeit, Serie retten,
 // Wiederholungen, Lern-Hinweis). Website: nur, wenn der Server Push anbietet (/api/push/config); iOS-App: lokal, immer.
+import { track } from '../features/nutzung.ts'; // v13 M
 import { formatTime, parseTime } from '../core/reminders.ts';
 import type { ReminderPrefs } from '../core/reminders.ts';
 import {
@@ -127,12 +128,12 @@ export function remindersGroup(): HTMLElement {
         master.setDisabled(true);
         const done = (): void => { busy = false; master.setDisabled(notificationPermission() === 'denied'); };
         if (!on) {
-          void disablePush().finally(() => { done(); draw(); });
+          void disablePush().finally(() => { track('reminder', { a: 'off' }); done(); draw(); }); // v13 M
           return;
         }
         void enablePush().then((r) => {
           done();
-          if (r === 'ok') { draw(); return; }
+          if (r === 'ok') { track('reminder', { a: 'on' }); draw(); return; } // v13 M
           master.set(false);
           if (r === 'denied') { draw(); return; }
           say(t(r === 'unsupported' ? 'settings.remindUnsupported' : 'settings.remindError'));

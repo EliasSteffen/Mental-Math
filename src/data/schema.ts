@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timerDisplay: 'calm', breathe: false, confetti: false,
   lastStoreCheck: 0, updateNotifiedVersion: '', updateNotifiedAt: 0, reviewAskedVersion: '', reviewAskedAt: 0,
   onboardingDone: false,
+  usageStats: false, usageAsked: 0, usageAskedAt: 0, // v13 M: nur mit Einwilligung (§ 25 TDDDG)
   placement: null,
   dailyGoalRounds: 3, // v9 B
   autoAdvance: true, // v9 A
@@ -168,6 +169,9 @@ export function normalizeSettings(raw: unknown): Settings {
     breathe: typeof s.breathe === 'boolean' ? s.breathe : DEFAULT_SETTINGS.breathe,
     confetti: typeof s.confetti === 'boolean' ? s.confetti : DEFAULT_SETTINGS.confetti,
     onboardingDone: s.onboardingDone === true,
+    usageStats: s.usageStats === true, // v13 M: nur ein ausdrückliches Ja (core/nutzung.ts usageAllowed)
+    usageAsked: typeof s.usageAsked === 'number' && Number.isInteger(s.usageAsked) && s.usageAsked >= 0 ? s.usageAsked : 0,
+    usageAskedAt: typeof s.usageAskedAt === 'number' && Number.isFinite(s.usageAskedAt) && s.usageAskedAt >= 0 ? s.usageAskedAt : 0,
     placement: normalizePlacement(s.placement),
     // v9 B: ganze Zahl 1–10
     dailyGoalRounds: typeof s.dailyGoalRounds === 'number' && Number.isInteger(s.dailyGoalRounds) && s.dailyGoalRounds >= 1 && s.dailyGoalRounds <= 10

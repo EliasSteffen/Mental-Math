@@ -18,3 +18,7 @@ fastlane/test_output/
 fastlane/metadata/*/release_notes.txt
 fastlane/metadata/review_information/
 fastlane/metadata/trade_representative_contact_information/
+
+# Screenshot-Tests: Berichte und Ergebnisse (Referenzbilder liegen in tests/visual/__screenshots__)
+/test-results/
+/playwright-report/

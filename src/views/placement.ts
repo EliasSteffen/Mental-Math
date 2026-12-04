@@ -13,6 +13,7 @@ import { app, h } from '../ui/dom.ts';
 import { dock } from '../ui/dock.ts';
 import { button, focusHead, group, insight, largeTitle, list, resultSegments, row, steps } from '../ui/kit.ts';
 import { setTitle } from '../ui/title.ts';
+import { track } from '../features/nutzung.ts'; // v13 M
 import { renderTrain } from './train/index.ts';
 import { resultNudge } from '../features/nudge.ts'; // v13
 import type { TrainResult } from './train/index.ts';
@@ -31,6 +32,7 @@ function showResult(results: readonly TrainResult[]): void {
   const before = getSettings();
   setSettings({ placement: { theta, ts: Date.now() }, difficulty: 'auto' });
   setPlacement(theta);
+  track('onb', { s: 'placement_done' }); // v13 M
   const switched = before.difficulty !== 'auto';
   // v13: Für Neulinge ist der Test die erste Runde – hier kommt das Angebot der Erinnerung (zählt als Runde, ohne Session)
   const n = results.length;
@@ -62,6 +64,7 @@ function showResult(results: readonly TrainResult[]): void {
 }
 
 function startTest(): void {
+  track('onb', { s: 'placement_start' }); // v13 M
   renderTrain('placement', {
     placement: {
       max: MAX_ITEMS,

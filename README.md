@@ -402,6 +402,24 @@ Das **Raketen-Rennen** (`#/rennen`) hat drei Spielweisen: „Reihum“ (ein Ger�
 
 **Einrichten (einmalig):** `sql/008_races.sql` im Supabase-SQL-Editor ausführen, nach `sql/006_challenges.sql` (idempotent, rein hinzufügend, nur `service_role`; legt `public.races`, `public.race_runs` und die Funktionen `race_*` an). Weitere Variablen braucht es nicht. Solange das SQL fehlt, antwortet der Server mit `503 unavailable` und die App blendet die Gruppen-Rennen aus – Vorschau und Produktion teilen dieselbe Datenbank. Beendete Rennen werden rund 120 Tage nach ihrem Ende beim Anlegen eines neuen Rennens gelöscht.
 
+## Nutzungsstatistik (Umami)
+
+Anonyme Nutzungsstatistik und Fehlerberichte (docs/PLAN-v13-fundament.md, Pakete M und F). Der Client sendet gebündelt an `POST /api/n` (`src/features/nutzung.ts`, Katalog und Prüfung in `src/core/nutzung.ts`); die Pages Function (`server/nutzung.ts`) antwortet sofort und reicht die Ereignisse im Hintergrund (`waitUntil`) an das selbst betriebene Umami weiter (`POST <UMAMI_URL>/api/send`). Kein Skript im Client, keine Cookies, keine Kennung. Nur mit Einwilligung (§ 25 TDDDG): Die App fragt einmal (`src/ui/usage-consent.ts`), ohne Ja wird nichts gepuffert oder gesendet, auch keine Fehlerberichte; ändern unter Profil → Hilfe („Anonyme Nutzungsstatistik“).
+
+**Einmalig einrichten**
+
+1. In Umami eine Website „Mental Math“ und eine eigene für die Vorschau anlegen.
+2. Cloudflare Pages → Settings → Variables (Production **und** Preview): `UMAMI_URL` (Basisadresse des Umami, ohne Pfad) und `UMAMI_WEBSITE_ID`; die Vorschau bekommt die eigene Website-ID oder keine. Ohne beide Variablen antwortet `/api/n` mit `503` und der Client pausiert 24 h.
+3. Im **Vercel-Projekt des Umami** die Umgebungsvariable `CLIENT_IP_HEADER=x-client-ip` setzen und neu deployen. Die Function reicht `CF-Connecting-IP` als `X-Client-IP` und den User-Agent des Clients durch, damit Umami Sitzungen je Besucher bildet; sie speichert nichts.
+4. Umami absichern: Standard-Zugang (`admin`) mit starkem Passwort, keine öffentlichen Freigabe-Links.
+5. Datenschutz: Zieht die Umami-Datenbank um (heute Neon, EU), `UMAMI_DB_HOSTING` in `scripts/pages.ts` anpassen; in App Store Connect „Produktinteraktion“ und „Absturzdaten“ (nicht verknüpft, kein Tracking) angeben.
+
+Rate-Limit: 30 Bündel/min je IP; ein Bündel mit derselben Id (`b`) wird 10 min lang nur einmal weitergereicht (Durable Object `RATE_LIMITER`, Instanzen `n` und `nb`).
+
+**Nach dem Release**
+
+Umami → Ereignisse → `error`, gruppiert nach `fp` (Fingerabdruck) und `v` (Version): die `fp` ansehen, die es nur in der neuen Version gibt. `msg` und `at` (Datei:Zeile unter `/js/`) zeigen die Stelle. Native Abstürze (Swift) erfasst das nicht – dafür Xcode Organizer → Crashes bzw. TestFlight-Feedback.
+
 ## Daten
 
 Fortschritt und Statistiken liegen lokal in IndexedDB. Ohne Konto bleibt alles auf dem Gerät, es gibt kein Tracking. Mit Konto (Passkey) werden die Trainingsdaten über Supabase zwischen deinen Geräten synchronisiert. In den Einstellungen lassen sich die Daten als JSON exportieren, importieren oder löschen.

@@ -190,7 +190,7 @@ function showRankedResult(ctx: TrainCtx, o: { n: number; correct: number; totalM
   const rankBox = h('div', { class: 'compete-rank', 'aria-live': 'polite' },
     insight({ icon: 'trophy', tone: 'accent', title: t('compete.submitting'), text: t('compete.submittingText') }));
   let server: ChallengeResult | null = null;
-  const boardBtn = button({ label: t('compete.toBoard'), kind: 'soft', icon: 'trophy', href: `#/rangliste?id=${encodeURIComponent(ranked.id)}` });
+  const boardBtn = button({ label: t('compete.toBoard'), kind: 'soft', icon: 'trophy', href: `#/rangliste?id=${encodeURIComponent(ranked.id)}`, n: 'result.board' });
   const share = button({
     label: t('compete.share'), kind: 'outline', icon: 'link',
     onClick: () => {
@@ -241,7 +241,7 @@ function showRankedResult(ctx: TrainCtx, o: { n: number; correct: number; totalM
       o.n ? group({ title: t('train.tasks'), meta: wrongRows.length ? t('train.wrongFirst') : undefined },
         list([...wrongRows, ...rightRows])) : null),
     dock(
-      h('div', { class: 'train-result-actions' }, button({ label: t('train.done'), href: '#/wettbewerbe' }), boardBtn, share),
+      h('div', { class: 'train-result-actions' }, button({ label: t('train.done'), href: '#/wettbewerbe', n: 'result.done' }), boardBtn, share),
       practice));
   setTitle(t('common.roundDone'));
   window.scrollTo(0, 0);
@@ -282,6 +282,7 @@ export function showResult(ctx: TrainCtx): void {
       marks: results.map((r) => r.ev.correct),
     }, publicUrl()))
     : null;
+  shareBtn?.setAttribute('data-n', 'result.share'); // v13 M
 
   // v9 I: Ergebnis dieser Runde für Herausforderungen (Vergleich, Revanche, Daily-Link)
   const mine: DuelStats = { c: correct, p: ctx.points, t: totalMs };
@@ -305,7 +306,7 @@ export function showResult(ctx: TrainCtx): void {
   const weak = results.filter((r) => !r.ev.correct || r.given === null || r.timeMs > 1.5 * r.task.targetMs).map((r) => r.task);
   const retryBtn = correct < n && weak.length > 0
     ? button({
-      label: t('train.practiceMistakes'), kind: 'soft', icon: 'refresh',
+      label: t('train.practiceMistakes'), kind: 'soft', icon: 'refresh', n: 'result.retry',
       onClick: () => {
         try { sessionStorage.setItem('mm.retry', JSON.stringify(weak)); } catch { toast(t('train.notPossible')); return; }
         go('#/train/retry');
@@ -371,7 +372,7 @@ export function showResult(ctx: TrainCtx): void {
       label: t(ctx.duel.them ? 'duel.rematch' : 'duel.send'), kind: 'primary', full: true, icon: 'link',
       onClick: () => ctx.duel && openDuelShare(ctx.duel.base, mine),
     })
-    : button({ label: t('common.again'), kind: 'primary', full: true, onClick: () => go(ctx.restart) });
+    : button({ label: t('common.again'), kind: 'primary', full: true, n: 'result.again', onClick: () => go(ctx.restart) });
   root.replaceChildren(
     h('div', { class: 'stage is-start train-result' },
       h('header', { class: 'train-result-head' },
@@ -393,7 +394,7 @@ export function showResult(ctx: TrainCtx): void {
     dock(
       h('div', { class: 'train-result-actions' },
         retryBtn,
-        button({ label: t('train.done'), href: '#/' }),
+        button({ label: t('train.done'), href: '#/', n: 'result.done' }),
         ...duelBtns, // v9 I
         shareBtn),
       again));

@@ -9,6 +9,7 @@ import { h } from '../ui/dom.ts';
 import { button } from '../ui/kit.ts';
 import { openSheet } from '../ui/sheet.ts';
 import { toast } from '../ui/toast.ts';
+import { trackShare } from './nutzung.ts'; // v13 M
 import { getAccountState } from './account.ts';
 
 const KEY = 'mm.duel';
@@ -82,6 +83,7 @@ export function openDuelShare(base: DuelBase, mine: DuelStats, o: { onShared?: (
     const params = { correct: mine.c, n: base.n, time: fmtSeconds(mine.t), url, name };
     send.disabled = true;
     void shareText(t(name ? 'duel.shareTextNamed' : 'duel.shareText', params)).then((res) => {
+      trackShare('duel', res); // v13 M
       if (res === 'copied') toast(t('duel.copied'), { kind: 'success' });
       if (res !== 'cancelled' && res !== 'failed') { // v13 F3
         markDuelShared();

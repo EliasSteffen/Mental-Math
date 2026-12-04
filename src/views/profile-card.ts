@@ -57,7 +57,7 @@ function buildPlayerCard(o: PlayerCardOptions): HTMLElement {
   const best = d.bestDaily ? `${d.bestDaily.correct}/${d.bestDaily.n}` : '–';
   // v10 P: Karte → #/erfolge (gestreckter Link), Guthaben-Zeile → Shop (eigener Link darüber, kein verschachteltes <a>)
   return h('div', { class: 'card pcard press' },
-    h('a', { class: 'pcard-top pcard-main', href: o.href ?? '#/erfolge', 'aria-label': `${t('settings.cardTitle')}: ${league}` },
+    h('a', { class: 'pcard-top pcard-main', href: o.href ?? '#/erfolge', 'data-n': o.href === '#/erfolge/liga' ? 'ach.card' : null, 'aria-label': `${t('settings.cardTitle')}: ${league}` },
       leagueEmblem({ tier: d.tier, size: 52, champion, labelled: false, frame: activeFrame() }),
       h('span', { class: 'pcard-id' },
         name ? h('span', { class: 'pcard-name' }, name) : null,

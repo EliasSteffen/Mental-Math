@@ -4,6 +4,7 @@ import { BUILD_INFO } from '../generated/build-info.ts';
 import { getSessions, getSettings, isDemoData, setDeviceSettings } from '../data/storage.ts';
 import { t } from '../i18n/index.ts';
 import { toast } from '../ui/toast.ts';
+import { track } from './nutzung.ts'; // v13 M
 import { fetchStoreVersion, isNative, onAppResume, openStorePage, requestStoreReview } from '../platform/index.ts';
 import { createStoreUpdateFlow } from './app-update.ts';
 import { REVIEW_DELAY_MS, shouldAskForReview, type ReviewRound } from './review-prompt.ts';
@@ -49,6 +50,7 @@ export function maybeAskForReview(round: ReviewRound): () => void {
     const version = BUILD_INFO.version;
     if (!shouldAskForReview({ sessions: getSessions(), now, round, askedVersion: s.reviewAskedVersion, askedAt: s.reviewAskedAt, version })) return;
     setDeviceSettings({ reviewAskedVersion: version, reviewAskedAt: now });
+    track('review_ask'); // v13 M
     void requestStoreReview();
   }, REVIEW_DELAY_MS);
   return cancel;

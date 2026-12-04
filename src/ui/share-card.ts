@@ -8,6 +8,7 @@ import { h } from './dom.ts';
 import { button, setButtonLabel } from './kit.ts';
 import { openSheet } from './sheet.ts';
 import { toast } from './toast.ts';
+import { trackShare } from '../features/nutzung.ts'; // v13 M
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
@@ -243,6 +244,7 @@ function openPreview(card: ShareCard, img: RenderedCard): void {
       void shareImage(img.blob, card.fileName, card.text).then((r) => {
         busy = false;
         share.removeAttribute('aria-disabled');
+        trackShare('card', r); // v13 M
         if (r === 'saved') toast(t('common.shareSaved'));
         else if (r === 'failed') toast(t('common.shareFailed'));
         if (r === 'shared' || r === 'saved') sheet.close();
