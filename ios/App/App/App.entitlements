@@ -5,6 +5,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:mental-math.elias-steffen.de</string>
+		<string>applinks:mental-math.elias-steffen.de</string>
 	</array>
 </dict>
 </plist>

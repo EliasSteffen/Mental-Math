@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](ht
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
+## [2.5.0] - 2026-12-03
+
+### Dranbleiben – mit Erinnerung und Freunden
+
+- Neu: Nach deiner ersten Runde bietet dir die App eine tägliche Erinnerung an – zu der Uhrzeit, zu der du gerade geübt hast. Hast du dein Tagesziel schon geschafft, bleibt sie still. Uhrzeit und Tage änderst du jederzeit unter Profil → Erinnerungen.
+- Fordere Freunde nach starken Runden heraus: Du legst zehn Aufgaben vor, dann geht der Link raus. Nach der Daily schickst du die Aufgaben von heute gleich mit deinem Ergebnis. Deine Freunde brauchen dafür kein Konto.
+- Die gewertete Daily teilst du jetzt mit einem Link, den andere direkt spielen können – dein Ergebnis steht zum Schlagen dabei.
+- Einladungen zu Gruppen, Challenges, Rennen und Duellen öffnen direkt die App. Wer neu ist, landet gleich bei der Einladung statt erst in der Begrüßung.
+- Ein Konto legst du jetzt dort an, wo du es brauchst – in der Einladung, in der Challenge oder nach der Daily. Die Einladung bleibt dabei erhalten. Nach ein paar Tagen Übung bietet dir die App ein Konto auch von selbst an, damit Serie, Liga und Statistik auf allen deinen Geräten da sind.
+
 ## [2.4.1] - 2026-11-12
 
 ### Ein ruhigerer Rundgang

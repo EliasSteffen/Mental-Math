@@ -1,0 +1,118 @@
+# App-Store-Einreichung mit fastlane deliver. Gebaut, signiert und zu TestFlight hochgeladen wird weiter von
+# .github/workflows/ios.yml (scripts/asc-upload.ts) – hier geht kein Binary hoch.
+#
+#   release            Store-Texte aus fastlane/metadata hochladen, den TestFlight-Build der Version zuordnen und zur
+#                      Prüfung einreichen. Nach Apples Freigabe geht die Version automatisch live.
+#                      CI: .github/workflows/app-store.yml nach jedem Push auf release (Build-Nummer vom Release-Gate).
+#                      Lokal: bundle exec fastlane release build:<Build-Nummer>   (submit:false = nur Texte hochladen)
+#                      screenshots:true ersetzt zusätzlich die Screenshots in App Store Connect durch fastlane/screenshots
+#                      (erzeugt von npm run store:screenshots); CI setzt das, wenn sie sich seit dem letzten Release geändert haben.
+#   download_metadata  Die Store-Texte, wie sie in App Store Connect stehen, nach fastlane/metadata holen: einmalig und
+#                      immer dann, wenn jemand sie direkt in App Store Connect geändert hat. Danach prüfen und committen.
+#
+# Anmeldung: App-Store-Connect-API-Schlüssel aus der Umgebung – ASC_KEY_ID, ASC_ISSUER_ID und ASC_KEY_P8 (Inhalt der
+# .p8-Datei, wie die GitHub-Secrets) oder ASC_KEY_PATH (Pfad zur .p8-Datei, lokal).
+# Die Release Notes (release_notes.txt) erzeugt vorher scripts/store-metadata.ts aus src/releases.ts.
+
+require 'fileutils'
+require 'json'
+require 'tmpdir'
+
+opt_out_usage
+skip_docs
+default_platform(:ios)
+
+APP_ID = 'de.eliassteffen.mentalmath'
+# Kontaktdaten und Demo-Zugang für die Prüfung gehören nicht ins öffentliche Repo. Fehlen die Ordner, lässt deliver
+# diese Angaben in App Store Connect, wie sie sind.
+PRIVATE_METADATA = %w[review_information trade_representative_contact_information].freeze
+
+# fastlane führt Lane-Code mal im Projekt-, mal im fastlane-Ordner aus – beides abfangen
+def fastlane_dir
+  File.basename(Dir.pwd) == 'fastlane' ? Dir.pwd : File.join(Dir.pwd, 'fastlane')
+end
+
+def metadata_dir
+  File.join(fastlane_dir, 'metadata')
+end
+
+def screenshots_dir
+  File.join(fastlane_dir, 'screenshots')
+end
+
+def package_version
+  JSON.parse(File.read(File.join(fastlane_dir, '..', 'package.json'))).fetch('version')
+end
+
+# Schlüssel im Format von app_store_connect_api_key / --api_key_path. Gibt nie den Schlüssel selbst aus.
+def asc_key
+  key_id = ENV['ASC_KEY_ID'].to_s.strip
+  issuer_id = ENV['ASC_ISSUER_ID'].to_s.strip
+  pem = ENV['ASC_KEY_P8'].to_s
+  path = ENV['ASC_KEY_PATH'].to_s.strip
+  pem = File.read(File.expand_path(path)) if pem.strip.empty? && !path.empty?
+  if key_id.empty? || issuer_id.empty? || pem.strip.empty?
+    UI.user_error!('App-Store-Connect-Schlüssel fehlt: ASC_KEY_ID, ASC_ISSUER_ID und ASC_KEY_P8 oder ASC_KEY_PATH setzen (README → iOS-App)')
+  end
+  { key_id: key_id, issuer_id: issuer_id, key: pem, in_house: false }
+end
+
+platform :ios do
+  desc 'Store-Texte hochladen, TestFlight-Build zuordnen und zur Prüfung einreichen'
+  lane :release do |options|
+    build = options[:build].to_s.strip
+    UI.user_error!('Build-Nummer fehlt: fastlane release build:<Nummer> (in CI vom Release-Gate)') unless build.match?(/\A\d+\z/)
+    submit = options[:submit].to_s != 'false'
+    version = (options[:version] || package_version).to_s
+    shots = options[:screenshots].to_s == 'true'
+    if shots && Dir.glob(File.join(screenshots_dir, '*', '*.jpg')).empty?
+      UI.user_error!('fastlane/screenshots ist leer: zuerst npm run store:screenshots (README → App-Store-Einreichung)')
+    end
+    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, Screenshots ersetzen: #{shots}")
+
+    key = asc_key
+    app_store_connect_api_key(key_id: key[:key_id], issuer_id: key[:issuer_id], key_content: key[:key], in_house: false)
+
+    deliver(
+      app_identifier: APP_ID,
+      app_version: version,
+      build_number: build,
+      metadata_path: metadata_dir,
+      skip_binary_upload: true,
+      # Screenshots nur, wenn verlangt – dann ersetzen sie alle bisherigen der Sprachen in fastlane/screenshots.
+      # Vorschauvideos fasst deliver nicht an (die bleiben in App Store Connect, README).
+      skip_screenshots: !shots,
+      overwrite_screenshots: shots,
+      screenshots_path: screenshots_dir,
+      submit_for_review: submit,
+      # Nach Apples Freigabe sofort live, wie die Website nach dem Release
+      automatic_release: true,
+      phased_release: false,
+      # Wartet noch eine ältere Version auf die Prüfung (mehrere Releases am Tag), ersetzt diese sie
+      reject_if_possible: true,
+      # Keine HTML-Vorschau zum Bestätigen (läuft in CI)
+      force: true,
+      run_precheck_before_submit: true,
+      precheck_default_rule_level: :warn,
+      # Mit API-Schlüssel kann precheck In-App-Käufe nicht lesen (die App hat keine)
+      precheck_include_in_app_purchases: false
+    )
+  end
+
+  desc 'Store-Texte aus App Store Connect nach fastlane/metadata holen (live:true = die Version im Store)'
+  lane :download_metadata do |options|
+    Dir.mktmpdir do |dir|
+      key_file = File.join(dir, 'asc-key.json')
+      File.write(key_file, JSON.generate(asc_key))
+      File.chmod(0o600, key_file)
+      # deliver fragt sonst, ob vorhandene Dateien überschrieben werden dürfen
+      ENV['DELIVER_FORCE_OVERWRITE'] = '1'
+      args = ['fastlane', 'deliver', 'download_metadata', '--api_key_path', key_file,
+              '--app_identifier', APP_ID, '--metadata_path', metadata_dir]
+      args += ['--use_live_version', 'true'] if options[:live].to_s == 'true'
+      sh(*args)
+    end
+    PRIVATE_METADATA.each { |name| FileUtils.rm_rf(File.join(metadata_dir, name)) }
+    UI.success('Store-Texte liegen in fastlane/metadata. Prüfen und committen (Kontaktdaten für die Prüfung bleiben nur in App Store Connect).')
+  end
+end

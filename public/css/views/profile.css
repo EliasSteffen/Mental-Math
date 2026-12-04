@@ -60,6 +60,8 @@
 
   /* ---------- Sheets (Konto, Kategorien) ---------- */
   .prof-sheet-text { font-size:var(--text-sm); line-height:1.5; color:var(--muted); }
+  /* v13: Kontext-Zeile im Konto-Sheet (Ergebnis, Einladung, Challenge) – vor der Einleitung, etwas kräftiger */
+  .prof-sheet-text.acct-reason { color:var(--text); font-weight:var(--weight-semibold); }
   .prof-subhead {
     margin-top:var(--space-3);
     font-size:var(--text-sm); font-weight:var(--weight-semibold); line-height:1.3; color:var(--muted);

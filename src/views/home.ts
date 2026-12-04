@@ -60,7 +60,8 @@ function exampleBlock(ex: HeroExample | null): HTMLElement | null {
   return h('span', { class: 'today-example' },
     h('span', { class: 'today-example-label' }, ex.kind === 'task' ? t('home.exampleLabel') : t('home.exampleNames')),
     ex.kind === 'task'
-      ? h('span', { class: 'today-example-task num' }, ex.prompt)
+      // --chars: Ab 720 px passt die Schrift die Aufgabe in eine Zeile ein (public/css/views/today.css)
+      ? h('span', { class: 'today-example-task num', style: `--chars:${[...ex.prompt].length}` }, ex.prompt)
       : h('span', { class: 'today-example-names' }, ...ex.names.map((n) => h('span', { class: 'today-example-name' }, n))));
 }
 

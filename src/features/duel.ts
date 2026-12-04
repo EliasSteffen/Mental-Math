@@ -1,5 +1,6 @@
 // Freund herausfordern (v9 I): Übergabe an #/train/duel über sessionStorage und das Teilen-Sheet mit optionalem Namen.
 import { cleanDuelName, decodeDuel, duelBase, encodeDuel, type DuelBase, type DuelPayload, type DuelStats } from '../core/duel-link.ts';
+import { readOffer, writeOffer } from '../core/nudge.ts'; // v13 F3
 import { fmtSeconds } from '../core/numbers.ts';
 import { getSettings, setSettings } from '../data/storage.ts';
 import { t } from '../i18n/index.ts';
@@ -49,8 +50,19 @@ export function duelUrl(p: DuelPayload): string {
   return `${publicUrl()}#/duell?d=${encodeDuel(p)}`;
 }
 
-/** Teilen-Sheet: optionaler Name (gemerkt in `duelName`), dann Link über das Teilen-Menü der Plattform. */
-export function openDuelShare(base: DuelBase, mine: DuelStats): void {
+/**
+ * Geteilt (v13 F3): Der Hinweis „Herausfordern“ zählt wieder von vorn – seine Obergrenze gilt für Anzeigen in Folge
+ * ohne Teilen. Abgebrochen oder fehlgeschlagen zählt nicht.
+ */
+function markDuelShared(): void {
+  writeOffer('duel', { ...readOffer('duel'), shown: 0 });
+}
+
+/**
+ * Teilen-Sheet: optionaler Name (gemerkt in `duelName`), dann Link über das Teilen-Menü der Plattform.
+ * `onShared` läuft nach erfolgreichem Teilen (v13: Hinweis-Karte schließt sich).
+ */
+export function openDuelShare(base: DuelBase, mine: DuelStats, o: { onShared?: () => void } = {}): void {
   const st = getAccountState();
   const saved = getSettings().duelName;
   const suggestion = saved || (st.status === 'signed-in' ? cleanDuelName(st.user.username) : '');
@@ -73,6 +85,10 @@ export function openDuelShare(base: DuelBase, mine: DuelStats): void {
     void shareText(t(name ? 'duel.shareTextNamed' : 'duel.shareText', params)).then((res) => {
       trackShare('duel', res); // v13 M
       if (res === 'copied') toast(t('duel.copied'), { kind: 'success' });
+      if (res !== 'cancelled' && res !== 'failed') { // v13 F3
+        markDuelShared();
+        o.onShared?.();
+      }
       if (res !== 'cancelled') sheet.close();
     }).finally(() => { send.disabled = false; });
   });

@@ -15,6 +15,7 @@ import { button, focusHead, group, insight, largeTitle, list, resultSegments, ro
 import { setTitle } from '../ui/title.ts';
 import { track } from '../features/nutzung.ts'; // v13 M
 import { renderTrain } from './train/index.ts';
+import { resultNudge } from '../features/nudge.ts'; // v13
 import type { TrainResult } from './train/index.ts';
 
 const answersOf = (results: readonly TrainResult[]): PlacementAnswer[] =>
@@ -33,6 +34,12 @@ function showResult(results: readonly TrainResult[]): void {
   setPlacement(theta);
   track('onb', { s: 'placement_done' }); // v13 M
   const switched = before.difficulty !== 'auto';
+  // v13: Für Neulinge ist der Test die erste Runde – hier kommt das Angebot der Erinnerung (zählt als Runde, ohne Session)
+  const n = results.length;
+  const startedAt = Date.now() - results.reduce((s, r) => s + r.timeMs, 0);
+  const nudge = resultNudge({
+    mode: 'placement', n, correct: results.filter((r) => r.ev.correct).length, startedAt, newBest: false, ranked: false,
+  }, Date.now(), { unsaved: true });
 
   const title = h('h1', { class: 'train-result-title', tabindex: '-1' }, t(`placement.theta${theta}`));
   app.replaceChildren(
@@ -42,6 +49,7 @@ function showResult(results: readonly TrainResult[]): void {
         title,
         h('p', { class: 'train-result-avg' }, t('placement.correctOf', { correct: results.filter((r) => r.ev.correct).length, n: results.length }))),
       results.length ? resultSegments(results.map((r) => r.ev.correct)) : null,
+      nudge, // v13
       insight({ icon: 'target', tone: 'accent', title: t('placement.whatNow'), text: t(`placement.text${theta}`) }),
       group({ title: t('placement.startLevels'), meta: t('placement.startLevelsMeta') }, list(summary(theta).map(({ subtype, step }) =>
         row({ label: SUBTYPES[subtype]?.name ?? subtype, value: stepName(subtype, step) })))),

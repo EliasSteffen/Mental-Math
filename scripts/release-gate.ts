@@ -14,6 +14,8 @@ const UPLOAD_EVENTS: readonly string[] = ['push', 'workflow_dispatch'];
 
 export interface IosRun {
   id: number;
+  /** Lauf-Nummer = Build-Nummer in TestFlight (ios.yml: BUILD = github.run_number) */
+  runNumber: number;
   headSha: string;
   event: string;
   /** queued | in_progress | completed | … */
@@ -81,7 +83,7 @@ export async function runGate(api: GateApi, sha: string, o: GateOptions): Promis
 
 /* ---------- GitHub-API ---------- */
 
-interface ApiRun { id: number; head_sha: string; event: string; status: string; conclusion: string | null; html_url: string }
+interface ApiRun { id: number; run_number: number; head_sha: string; event: string; status: string; conclusion: string | null; html_url: string }
 interface ApiJobs { jobs?: Array<{ steps?: Array<{ name: string; conclusion: string | null }> }> }
 
 export function githubApi(repo: string, token: string, fetchFn: typeof fetch = fetch): GateApi {
@@ -101,7 +103,7 @@ export function githubApi(repo: string, token: string, fetchFn: typeof fetch = f
       return lists
         .flatMap((r) => r.workflow_runs)
         .sort((a, b) => b.id - a.id)
-        .map((x) => ({ id: x.id, headSha: x.head_sha, event: x.event, status: x.status, conclusion: x.conclusion, url: x.html_url }));
+        .map((x) => ({ id: x.id, runNumber: x.run_number, headSha: x.head_sha, event: x.event, status: x.status, conclusion: x.conclusion, url: x.html_url }));
     },
     uploadConclusion: async (runId) => {
       const r = await get<ApiJobs>(`/actions/runs/${runId}/jobs?per_page=100`);
@@ -137,14 +139,18 @@ async function main(): Promise<void> {
     if (summary) appendFileSync(summary, `${text}\n`);
   };
   if (result.state === 'ok') {
-    console.log(`Release-Gate: iOS-Build für diesen Code liegt in TestFlight (${result.run.url}).`);
-    write(`### ✅ Release-Gate\niOS-Build für denselben Code: ${result.run.url}`);
+    console.log(`Release-Gate: iOS-Build ${result.run.runNumber} für diesen Code liegt in TestFlight (${result.run.url}).`);
+    write(`### ✅ Release-Gate\niOS-Build ${result.run.runNumber} für denselben Code: ${result.run.url}`);
+    // Für app-store.yml: diesen Build der Version zuordnen und einreichen
+    const output = process.env.GITHUB_OUTPUT;
+    if (output) appendFileSync(output, `build=${result.run.runNumber}\n`);
     return;
   }
   const why = result.state === 'waiting'
     ? `Der iOS-Build für diesen Code ist nach ${minutes} min noch nicht fertig (${result.runs.map((r) => r.url).join(', ')}). Danach diesen Lauf neu starten.`
-    : 'Für diesen Code gibt es keinen iOS-Build in TestFlight. Version in package.json auf develop erhöhen (dann lädt ios.yml hoch) '
-      + 'oder Actions → iOS → Run workflow (Branch des Codes, „Zu TestFlight hochladen“). Siehe README → Branches, Vorschau & Release.';
+    : 'Für diesen Code gibt es keinen iOS-Build in TestFlight. Ist die Version neuer als auf release (setzt version.yml beim ersten Push '
+      + 'auf develop), lädt ios.yml jeden Push hoch; sonst Actions → iOS → Run workflow (Branch des Codes, „Zu TestFlight hochladen“). '
+      + 'Siehe README → Branches, Vorschau & Release.';
   console.log(`::error::Release-Gate: ${why}`);
   write(`### ❌ Release-Gate\n${why}`);
   process.exit(1);

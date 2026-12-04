@@ -6,7 +6,7 @@ import { checkOnce, githubApi, runGate, UPLOAD_STEP, IOS_WORKFLOW } from '../scr
 import type { GateApi, IosRun } from '../scripts/release-gate.ts';
 
 const run = (o: Partial<IosRun> & Pick<IosRun, 'id' | 'headSha'>): IosRun => ({
-  event: 'push', status: 'completed', conclusion: 'success', url: `https://example.test/runs/${o.id}`, ...o,
+  runNumber: o.id, event: 'push', status: 'completed', conclusion: 'success', url: `https://example.test/runs/${o.id}`, ...o,
 });
 
 /** Fake-API: Commit → Tree, Läufe, Ergebnis des Upload-Schritts je Lauf */
@@ -77,15 +77,17 @@ test('githubApi: fragt push- und Run-workflow-Läufe getrennt ab, neueste zuerst
     const body = url.includes('/git/commits/abc')
       ? { tree: { sha: 'T' } }
       : url.includes('event=push')
-        ? { workflow_runs: [{ id: 5, head_sha: 'abc', event: 'push', status: 'completed', conclusion: 'success', html_url: 'u5' }] }
+        ? { workflow_runs: [{ id: 5, run_number: 105, head_sha: 'abc', event: 'push', status: 'completed', conclusion: 'success', html_url: 'u5' }] }
         : url.includes('event=workflow_dispatch')
-          ? { workflow_runs: [{ id: 9, head_sha: 'def', event: 'workflow_dispatch', status: 'completed', conclusion: 'success', html_url: 'u9' }] }
+          ? { workflow_runs: [{ id: 9, run_number: 109, head_sha: 'def', event: 'workflow_dispatch', status: 'completed', conclusion: 'success', html_url: 'u9' }] }
           : { jobs: [{ steps: [{ name: 'Tests', conclusion: 'success' }, { name: UPLOAD_STEP, conclusion: 'success' }] }] };
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
   const api = githubApi('owner/repo', 'token', fakeFetch);
   assert.equal(await api.treeOf('abc'), 'T');
   assert.deepEqual((await api.iosRuns()).map((r) => r.id), [9, 5]);
+  // Lauf-Nummer = Build-Nummer in TestFlight, die app-store.yml einreicht
+  assert.deepEqual((await api.iosRuns()).map((r) => r.runNumber), [109, 105]);
   assert.equal(await api.uploadConclusion(5), 'success');
   assert.ok(urls.every((u) => u.startsWith('https://api.github.com/repos/owner/repo/')));
   assert.ok(urls.some((u) => u.includes(`/actions/workflows/${IOS_WORKFLOW}/runs?event=push`)));

@@ -110,6 +110,11 @@
     .today-hero-sub, .today-insight-text { font-size:var(--text-md); }
     .today-example { min-height:150px; }
     .today-example-task { font-size:var(--text-display); }
+    /* Eine Zeile, so groß wie sie in die Karte passt: Mit 96 px brach z. B. „10 % von 190“ um, und die Box schnitt die
+       zweite Zeile ab (iPad). 0,62 em je Zeichen ist großzügig (Ziffern 0,6, Leerzeichen 0,25). */
+    html:not(.is-large-text) .today-example-task {
+      white-space:nowrap; font-size:min(var(--text-display), calc(100cqi / (var(--chars, 6) * 0.62)));
+    }
     .today-example-name { font-size:var(--text-lg); }
     .today-goal-dot { width:12px; height:12px; }
     .today-tiles { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:var(--space-3); }

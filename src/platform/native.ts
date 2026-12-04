@@ -1,5 +1,8 @@
 // iOS-App (Capacitor): lädt die Plugins bei Bedarf und richtet die App beim Start ein – externe Links im In-App-Browser,
-// Statusleiste passend zum Theme, kein Zoom, Antippen einer Erinnerung öffnet die passende Seite.
+// Statusleiste passend zum Theme, kein Zoom, Antippen einer Erinnerung öffnet die passende Seite, Einladungslinks
+// (Universal Links) öffnen die Einladung.
+import { appLinkRoute } from '../core/deep-link.ts'; // v13 F
+
 type NativeModule = typeof import('../vendor/native.ts');
 
 let mod: NativeModule | null = null;
@@ -155,6 +158,41 @@ function openRoute(extra: unknown): void {
   if (hash.startsWith('#/')) location.hash = hash;
 }
 
+/* ---------- v13 F: Universal Links ---------- */
+
+/**
+ * Einladungslink (Universal Link) öffnen: nur eigene Hosts und Einladungs-Routen (appLinkRoute, core/deep-link.ts), alles
+ * andere bleibt ohne Wirkung. `replace`: Kaltstart vor dem ersten Zeichnen – Route ohne Verlaufseintrag und ohne
+ * hashchange setzen; sonst wie ein Link-Tipp (der Router zeichnet bei hashchange). Liefert die gesetzte Route oder null.
+ */
+function openAppLink(url: unknown, o: { replace: boolean }): string | null {
+  const hash = appLinkRoute(url);
+  if (!hash) return null;
+  if (o.replace) {
+    try { history.replaceState(history.state, '', hash); } catch { location.hash = hash; }
+  } else if (location.hash !== hash) {
+    location.hash = hash;
+  }
+  return hash;
+}
+
+/**
+ * Kaltstart über einen Universal Link: dessen Route setzen, bevor der Router zeichnet und über die Begrüßung entschieden
+ * wird. Wartet höchstens `waitMs`; was später kommt, bringt das Ereignis appUrlOpen (startNative), das Capacitor bis zum
+ * ersten Zuhörer aufhebt.
+ */
+export function nativeLaunchRoute(waitMs: number): Promise<string | null> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (route: string | null): void => { if (!done) { done = true; resolve(route); } };
+    const timer = setTimeout(() => finish(null), waitMs);
+    void loadNative()
+      .then((m) => m.App.getLaunchUrl())
+      .then((launch) => { clearTimeout(timer); if (!done) finish(openAppLink(launch?.url, { replace: true })); })
+      .catch(() => { clearTimeout(timer); finish(null); });
+  });
+}
+
 /** Externe Links (http/https) im In-App-Browser statt in der WebView; interne Hash-Links bleiben unberührt. */
 function onLinkClick(e: MouseEvent): void {
   const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -176,5 +214,7 @@ export function startNative(): void {
     syncStatusBar(m);
     new MutationObserver(() => syncStatusBar(m)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     void m.LocalNotifications.addListener('localNotificationActionPerformed', (a) => openRoute(a.notification.extra));
+    // v13 F: Einladungslink angetippt, während die App läuft oder im Hintergrund ist (beim Kaltstart: nativeLaunchRoute)
+    void m.App.addListener('appUrlOpen', (e) => { openAppLink(e.url, { replace: false }); });
   }).catch(() => undefined);
 }
