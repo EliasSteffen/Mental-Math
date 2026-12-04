@@ -10,10 +10,10 @@ import { CONTACT, contactDisplay } from '../src/core/contact.ts';
 const DIST: string = fileURLToPath(new URL('../dist/', import.meta.url));
 
 /** Stand der Datenschutzerklärung – bei inhaltlichen Änderungen anpassen */
-export const PRIVACY_DATE = { de: '3. Dezember 2026', en: 'December 3, 2026' };
+export const PRIVACY_DATE = { de: '4. Dezember 2026', en: 'December 4, 2026' };
 
-// TODO(PO): Datenbank-Anbieter und Region des selbst betriebenen Umami eintragen (Datenschutz §7). Bis dahin steht dort ein Platzhalter.
-export const UMAMI_DB_HOSTING = { de: '[Anbieter und Region der Umami-Datenbank – vom Betreiber einzutragen]', en: '[provider and region of the Umami database – to be filled in by the operator]' };
+/** Datenbank des selbst betriebenen Umami (Datenschutz §7) – bei einem Umzug hier anpassen. */
+export const UMAMI_DB_HOSTING = { de: 'Neon (Neon, Inc., USA) auf Servern in der EU', en: 'Neon (Neon, Inc., USA) on servers in the EU' };
 const SOURCE_URL = 'https://github.com/EliasSteffen/Mental-Math';
 
 type Lang = 'de' | 'en';

@@ -364,7 +364,7 @@ Anonyme Nutzungsstatistik und Fehlerberichte (docs/PLAN-v13-fundament.md, Pakete
 2. Cloudflare Pages → Settings → Variables (Production **und** Preview): `UMAMI_URL` (Basisadresse des Umami, ohne Pfad) und `UMAMI_WEBSITE_ID`; die Vorschau bekommt die eigene Website-ID oder keine. Ohne beide Variablen antwortet `/api/n` mit `503` und der Client pausiert 24 h.
 3. Im **Vercel-Projekt des Umami** die Umgebungsvariable `CLIENT_IP_HEADER=x-client-ip` setzen und neu deployen. Die Function reicht `CF-Connecting-IP` als `X-Client-IP` und den User-Agent des Clients durch, damit Umami Sitzungen je Besucher bildet; sie speichert nichts.
 4. Umami absichern: Standard-Zugang (`admin`) mit starkem Passwort, keine öffentlichen Freigabe-Links.
-5. Datenschutz: Datenbank-Anbieter und Region des Umami in `scripts/pages.ts` (`UMAMI_DB_HOSTING`) eintragen; in App Store Connect „Produktinteraktion“ und „Absturzdaten“ (nicht verknüpft, kein Tracking) angeben.
+5. Datenschutz: Zieht die Umami-Datenbank um (heute Neon, EU), `UMAMI_DB_HOSTING` in `scripts/pages.ts` anpassen; in App Store Connect „Produktinteraktion“ und „Absturzdaten“ (nicht verknüpft, kein Tracking) angeben.
 
 Rate-Limit: 30 Bündel/min je IP; ein Bündel mit derselben Id (`b`) wird 10 min lang nur einmal weitergereicht (Durable Object `RATE_LIMITER`, Instanzen `n` und `nb`).
 
