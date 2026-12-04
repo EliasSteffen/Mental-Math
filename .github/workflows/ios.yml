@@ -28,7 +28,9 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-26
+    # Xcode 27 (iOS 27 SDK): Apple verlangt ab April 2027 das iOS-27-SDK (ITMS-90725). macos-26 hat nur Xcode 26.x
+    # (eine Xcode-Hauptversion pro Image), daher das eigene Image xcode-27 (macOS 27, Standard ist die aktuelle 27.x).
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
@@ -38,6 +40,17 @@ jobs:
       PUBLIC_LIVE_UPDATE_KEYS: ${{ vars.LIVE_UPDATE_PUBLIC_KEYS }}
       PUBLIC_LIVE_UPDATE_BETA_KEYS: ${{ vars.LIVE_UPDATE_BETA_PUBLIC_KEYS }}
     steps:
+      - name: Xcode-Version prüfen (iOS-SDK ab 27)
+        shell: bash
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS-SDK $sdk ($(xcode-select -p))"
+          echo "Xcode: $(xcodebuild -version | head -n 1), iOS-SDK $sdk" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::iOS-SDK $sdk: App Store Connect verlangt das iOS-27-SDK oder neuer (ITMS-90725), runs-on prüfen"
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
