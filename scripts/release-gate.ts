@@ -148,8 +148,9 @@ async function main(): Promise<void> {
   }
   const why = result.state === 'waiting'
     ? `Der iOS-Build für diesen Code ist nach ${minutes} min noch nicht fertig (${result.runs.map((r) => r.url).join(', ')}). Danach diesen Lauf neu starten.`
-    : 'Für diesen Code gibt es keinen iOS-Build in TestFlight. Version in package.json auf develop erhöhen (dann lädt ios.yml hoch) '
-      + 'oder Actions → iOS → Run workflow (Branch des Codes, „Zu TestFlight hochladen“). Siehe README → Branches, Vorschau & Release.';
+    : 'Für diesen Code gibt es keinen iOS-Build in TestFlight. Ist die Version neuer als auf release (setzt version.yml beim ersten Push '
+      + 'auf develop), lädt ios.yml jeden Push hoch; sonst Actions → iOS → Run workflow (Branch des Codes, „Zu TestFlight hochladen“). '
+      + 'Siehe README → Branches, Vorschau & Release.';
   console.log(`::error::Release-Gate: ${why}`);
   write(`### ❌ Release-Gate\n${why}`);
   process.exit(1);

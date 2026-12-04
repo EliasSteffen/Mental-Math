@@ -17,12 +17,14 @@ test('Releases: SemVer-Format, Datum, Texte', () => {
   }
 });
 
-test('Releases: absteigend sortiert, erste == package.json', () => {
+test('Releases: absteigend sortiert, erste ≤ package.json', () => {
   for (let i = 1; i < RELEASES.length; i++) {
     assert.ok(compareVersions(RELEASES[i - 1]!.version, RELEASES[i]!.version) > 0);
   }
   const pkg = JSON.parse(read('../package.json')) as { version: string };
-  assert.equal(RELEASES[0]!.version, pkg.version);
+  // version.yml setzt die Version beim ersten Push nach einem Release; die Release Notes dazu folgen bis zum
+  // Pull Request auf release (release-gate.yml prüft sie dort mit scripts/store-metadata.ts)
+  assert.ok(compareVersions(RELEASES[0]!.version, pkg.version) <= 0, `${RELEASES[0]!.version} > package.json ${pkg.version}`);
 });
 
 test('compareVersions / releasesSince', () => {
