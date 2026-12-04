@@ -25,7 +25,8 @@
     "local:testflight": "node scripts/local-release.ts testflight",
     "local:production": "node scripts/local-release.ts production",
     "store:metadata": "node scripts/store-metadata.ts",
-    "store:screenshots": "node scripts/store-screenshots.ts"
+    "store:screenshots": "node scripts/store-screenshots.ts",
+    "version:bump": "node scripts/version-bump.ts"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0",

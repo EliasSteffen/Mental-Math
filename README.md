@@ -117,15 +117,15 @@ npx wrangler pages deploy dist --project-name=mental-math
 
 **Release** – die Website geht erst live, wenn genau dieser Code als iOS-Build in TestFlight liegt:
 
-1. Auf `develop` die Version in `package.json` erhöhen, Release Notes in `src/releases.ts` ergänzen, `npm run changelog`.
-2. Push auf `develop`. [`ios.yml`](.github/workflows/ios.yml) lädt einen Build zu TestFlight hoch. Das passiert bei jedem Push auf `develop`, solange die Version neuer ist als auf `release`; TestFlight hat also immer den aktuellen Stand. Testen auf iPhone und iPad.
-3. Release-PR `develop` → `release` öffnen. Die Prüfung **Release-Gate** ([`release-gate.yml`](.github/workflows/release-gate.yml), [`scripts/release-gate.ts`](scripts/release-gate.ts)) sucht einen erfolgreichen TestFlight-Upload mit demselben Git-Tree. Läuft der iOS-Build noch, wartet sie bis zu 45 Minuten darauf.
+1. **Version: automatisch.** Der erste Push auf `develop` nach einem Release setzt die nächste Minor-Version (2.5.0 → 2.6.0): [`version.yml`](.github/workflows/version.yml) ([`scripts/version-bump.ts`](scripts/version-bump.ts)) committet `chore(version): …` und startet den TestFlight-Build. Weitere Merges bis zum Release behalten die Nummer. Eine Major-Version setzt man von Hand in `package.json`, die Automatik senkt nie. Sind native Teile anders als im Store, setzt sie auch `minNative` in `ios/native-version.json` (Live-Updates). Ohne GitHub Actions: `npm run version:bump`.
+2. [`ios.yml`](.github/workflows/ios.yml) lädt bei jedem Push auf `develop` einen Build zu TestFlight hoch, solange die Version neuer ist als auf `release`; TestFlight hat also immer den aktuellen Stand. Testen auf iPhone und iPad. Vor dem Release die **Release Notes** für diese Version in `src/releases.ts` ergänzen (die Nummer steht in `package.json`), `npm run changelog`.
+3. Release-PR `develop` → `release` öffnen. Die Prüfung **Release-Gate** ([`release-gate.yml`](.github/workflows/release-gate.yml), [`scripts/release-gate.ts`](scripts/release-gate.ts)) prüft die Release Notes und Store-Texte ([`scripts/store-metadata.ts`](scripts/store-metadata.ts)) und sucht einen erfolgreichen TestFlight-Upload mit demselben Git-Tree. Läuft der iOS-Build noch, wartet sie bis zu 45 Minuten darauf.
 4. Mergen. `deploy.yml` prüft das Gate noch einmal und deployt die Produktion.
 5. [`app-store.yml`](.github/workflows/app-store.yml) prüft das Gate ebenfalls, lädt die Store-Texte hoch, ordnet genau diesen Build der Version zu und reicht ihn zur Prüfung ein ([App-Store-Einreichung](#app-store-einreichung-fastlane)). Nach Apples Freigabe geht die Version automatisch live.
 
 Kommt nach dem iOS-Build noch ein Commit dazu, lädt `ios.yml` einen neuen Build hoch, und das Gate wartet auf ihn. Ein Commit auf `release` ohne iOS-Build hält das Deploy an.
 
-**Hotfix:** Branch `hotfix/<name>` von `release`, Patch-Version erhöhen, pushen (lädt zu TestFlight hoch), PR nach `release`, mergen und danach `release` in `develop` mergen. **Notfall** ohne iOS-Build: *Actions → Deploy → Run workflow* auf `release` mit „ohne iOS-Build desselben Codes deployen“.
+**Hotfix:** Branch `hotfix/<name>` von `release` und pushen: `version.yml` setzt die Patch-Version (2.6.0 → 2.6.1) und startet den TestFlight-Build. Release Notes ergänzen, PR nach `release`, mergen und danach `release` in `develop` mergen (bei einem Konflikt in `package.json` die höhere Version von `develop` behalten). **Notfall** ohne iOS-Build: *Actions → Deploy → Run workflow* auf `release` mit „ohne iOS-Build desselben Codes deployen“.
 
 #### App-Store-Videos
 
