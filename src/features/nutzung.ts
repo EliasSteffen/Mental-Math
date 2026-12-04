@@ -25,8 +25,9 @@ function platform(): UsagePlatform {
   return standalone ? 'pwa' : 'web';
 }
 
-/** Gespeicherte Seite (Statistik aus) bzw. Rundgang/Store-Aufnahme: nie senden. */
-const quiet = (): boolean => isDemoData() || document.querySelector('meta[name="mm-record"]') !== null;
+/** Demo-Daten (Rundgang), Store-Aufnahme (`mm-record`) und Screenshot-Tests (`mm-fixture`): nie senden. */
+const quiet = (): boolean =>
+  isDemoData() || document.querySelector('meta[name="mm-record"], meta[name="mm-fixture"]') !== null;
 
 function newId(): string {
   const bytes = new Uint8Array(16);
