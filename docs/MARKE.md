@@ -1,6 +1,6 @@
 # Marke: Calchead
 
-Stand: 2026-12-05 (Version 2.5.1). Dieses Dokument erzählt, woher die App kommt und wofür sie steht. Name, Logo,
+Stand: 2026-12-05 (Version 2.5.2). Dieses Dokument erzählt, woher die App kommt und wofür sie steht. Name, Logo,
 Design und Store-Texte richten sich danach: Wer etwas davon ändert, prüft es zuerst gegen diese Seite.
 
 ## Die Geschichte
@@ -16,7 +16,8 @@ rechnen wollen. Das Case-Interview ist weiterhin ein guter Grund zu üben, aber 
 
 **Der Name folgt.** Im Store hieß die App bis 2.5.0 „Mental Math“. Der Name beschreibt nur und gehört niemandem:
 In den englischen Stores war er schon an eine andere App vergeben, deshalb lehnte App Store Connect am 2026-12-04 die
-englischen Sprachen ab. Seit 2.5.1 heißt sie im Store **Calchead**.
+englischen Sprachen ab. Auch „Calchead“ allein war schon vergeben (öffentlich ist keine App mit dem Namen zu finden, er
+ist also wohl nur reserviert). Seit 2.5.2 heißt sie im Store **Calchead: Mental Math**. Die Marke bleibt Calchead.
 
 ## Das Versprechen
 
@@ -32,8 +33,11 @@ Spielautomaten. Fortschritt zeigt sie als klare Zeilen und Balken.
   „Kopfrechner“, dem Namen, mit dem das Projekt begann (das Repository heißt bis heute so).
 - Der Ton ist verschmitzt und selbstbewusst, nicht belehrend, ähnlich wie bei *egghead*, nur mit Zahlen. Das Wort ist
   kurz, im Deutschen wie im Englischen aussprechbar und an keine Zielgruppe gebunden.
-- **Der Name sagt, wer die App ist; der Untertitel sagt, was sie tut.** Der Untertitel „Mental Math“ trägt den
-  Suchbegriff in allen Sprachen.
+- **Der Store-Name sagt, wer die App ist und was sie tut:** „Calchead: Mental Math“. Im App Store muss nur der ganze
+  Name eindeutig sein. „Mental Math“ trägt den Suchbegriff in allen Sprachen. Der Untertitel ergänzt das Versprechen:
+  „Tägliches Kopfrechentraining“ bzw. „Daily arithmetic training“.
+- Erscheint die App, die „Calchead“ reserviert hat, kann es zu Verwechslungen kommen. Dann den Namen gegen diese Seite
+  neu prüfen.
 - Schreibweise: **Calchead**, ein Wort mit großem C. Nicht CalcHead und nicht Calc Head.
 
 ## Das Gesicht (Logo)
@@ -69,12 +73,12 @@ Store-Auftritt und Marketing.
 - Zahlen statt Adjektive: „zehn Aufgaben“ statt „viele Aufgaben“.
 - Kein Hype und keine Ausrufezeichen. Fehler werden benannt, nicht bewertet.
 
-## Wo der Name steht (Stand 2.5.1)
+## Wo der Name steht (Stand 2.5.2)
 
 | Ort | Stand |
 | --- | --- |
-| App Store: Name in allen Sprachen (fastlane/metadata/*/name.txt) | Calchead |
-| App Store: Untertitel (subtitle.txt) | Mental Math |
+| App Store: Name in allen Sprachen (fastlane/metadata/*/name.txt) | Calchead: Mental Math |
+| App Store: Untertitel (subtitle.txt) | Tägliches Kopfrechentraining / Daily arithmetic training |
 | App Store: Beschreibung (description.txt) | nennt Calchead, stellt aber noch das Case-Interview in den Vordergrund; auf tägliches Training erweitern |
 | Name auf dem Home-Bildschirm (CFBundleDisplayName in ios/App/App/Info.plist, capacitor.config.json) | noch „Mental Math“, wechselt mit dem nächsten nativen Release |
 | Texte in der App (i18n, z. B. „Darf Mental Math anonym mitzählen?“), Website, Web-Manifest, Datenschutzerklärung (scripts/pages.ts) | noch „Mental Math“, insgesamt rund 50 Dateien |

@@ -2,7 +2,7 @@
 
 Minimalistischer Kopfrechen-Trainer für Case Interviews (Consulting). Er ist in TypeScript geschrieben (Build per `tsc`) und speichert alle Daten lokal im Browser; mit Konto (Passkey) optional zusätzlich synchronisiert.
 
-Im App Store heißt die App **Calchead** (Untertitel „Mental Math“). Geschichte, Name, Logo und Stimme: [docs/MARKE.md](docs/MARKE.md).
+Im App Store heißt die App **Calchead: Mental Math** (Marke: Calchead). Geschichte, Name, Logo und Stimme: [docs/MARKE.md](docs/MARKE.md).
 
 - **13 Kategorien** + „Alle Kategorien“: Kleines 1×1 (Drill, nicht in gemischten Runden), Multiplikation, Division, Große Zahlen, Prozente, Brüche, Wachstum, Business (Payback, Break-even, TCO, FTE, SLA …), Überschlag, Einheiten, Größenordnungen, Rechentricks, Exhibits
 - **Exhibits**: Balken-, Säulen- und Tabellen-Schaubilder lesen und daraus rechnen (Anteil, Wachstum, gewichteter Durchschnitt, relativ vs. absolut)
@@ -327,7 +327,7 @@ Nach jedem Merge auf `release` reicht [`app-store.yml`](.github/workflows/app-st
 
 Läuft auf `ubuntu-latest` mit denselben Secrets wie `ios.yml` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`); fehlen sie, überspringt der Lauf die Einreichung mit einer Warnung.
 
-**Store-Texte** liegen versioniert unter `fastlane/metadata/<Sprache>/`, eine Datei je Feld (`name.txt`, `subtitle.txt`, `description.txt`, `keywords.txt`, `promotional_text.txt`, URLs …) plus wenige sprachunabhängige (`copyright.txt`, Kategorien). Fehlt eine Datei, bleibt das Feld in App Store Connect, wie es ist. Ein neuer Sprachordner legt die Sprache im Store an. Nicht im Repo: `release_notes.txt` (erzeugt) und die Kontaktdaten und der Demo-Zugang für die Prüfung (`review_information/`), die nur in App Store Connect stehen. Vorschauvideos bleiben Handarbeit in App Store Connect.
+**Store-Texte** liegen versioniert unter `fastlane/metadata/<Sprache>/`, eine Datei je Feld (`name.txt`, `subtitle.txt`, `description.txt`, `keywords.txt`, `promotional_text.txt`, URLs …) plus wenige sprachunabhängige (`copyright.txt`, Kategorien). Fehlt eine Datei, bleibt das Feld in App Store Connect, wie es ist. Ein neuer Sprachordner legt die Sprache im Store an, gleich mit ihrem Namen aus `name.txt` (`ensure_app_names` im Fastfile; App Store Connect gäbe ihr sonst den Namen der Hauptsprache, und ist der in diesem Land vergeben, scheitert das Anlegen). Nicht im Repo: `release_notes.txt` (erzeugt) und die Kontaktdaten und der Demo-Zugang für die Prüfung (`review_information/`), die nur in App Store Connect stehen. Vorschauvideos bleiben Handarbeit in App Store Connect.
 
 **Screenshots** liegen versioniert unter `fastlane/screenshots/<Sprache>/` (JPEG, für jede Sprache in `fastlane/metadata`): sechs für iPhone 6,9″ (1320 × 2868) mit Überschrift, iPhone-Rahmen und Formel-Chips, dazu die iPad-13″-Bilder (2064 × 2752) mit den Texten des Rundgangs. Kleinere Geräte skaliert Apple selbst. Erzeugt werden sie aus dem Store-Rundgang im Simulator:
 

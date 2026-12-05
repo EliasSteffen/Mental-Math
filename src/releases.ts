@@ -5,6 +5,15 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // Auch 2.5.1 kam nicht in den Store („Calchead“ allein war vergeben): Die Store-Notizen nehmen 2.5.1 und 2.5.0 mit
+    version: '2.5.2', date: '2026-12-05', storeSince: '2.4.1',
+    title: { de: 'Feinschliff im App Store', en: 'App Store polish' },
+    highlights: [
+      { de: 'Im App Store heißt die App jetzt „Calchead: Mental Math“, in allen Ländern gleich.', en: 'On the App Store the app is now called “Calchead: Mental Math” – the same name in every country.' },
+      { de: 'Die englischen Store-Seiten zeigen eigene Screenshots auf Englisch.', en: 'The English App Store pages now show their own English screenshots.' },
+    ],
+  },
+  {
     // 2.5.0 kam nie in den App Store (der englische Name „Mental Math“ war vergeben): storeSince nimmt 2.5.0 in
     // „Neu in dieser Version“ mit auf
     version: '2.5.1', date: '2026-12-05', storeSince: '2.4.1',
