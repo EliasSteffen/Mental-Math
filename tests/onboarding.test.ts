@@ -17,8 +17,8 @@ test('shouldShowOnboarding: bis zur Wahl, ohne Trainingsdaten', () => {
 });
 
 test('Schritte: Begrüßung, die vier Tabs in Leisten-Reihenfolge, Profil, Einstufung', () => {
-  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'learn', 'achievements', 'compete', 'profile', 'placement']);
-  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.tab), [null, 'today', 'learn', 'achievements', 'compete', null, null]);
+  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'learn', 'progress', 'compete', 'profile', 'placement']);
+  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.tab), [null, 'today', 'learn', 'progress', 'compete', null, null]);
   assert.equal(new Set(ONBOARDING_STEPS.map((s) => s.icon)).size, ONBOARDING_STEPS.length, 'Icons verschieden');
 });
 

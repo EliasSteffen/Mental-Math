@@ -85,3 +85,19 @@
   .prog-sheet-task { font-size:var(--text-lg); font-weight:var(--weight-semibold); line-height:1.35; overflow-wrap:anywhere; }
   .prog-sheet-detail { font-size:var(--text-sm); color:var(--muted); overflow-wrap:anywhere; }
 }
+
+/* v14 Papier: Startseite des Tabs Fortschritt (src/views/fortschritt.ts) */
+@layer views {
+  .prog-types { display:flex; flex-direction:column; gap:var(--space-1); min-width:0; }
+  .prog-strips { margin:0; padding:0; list-style:none; border-bottom:1px solid var(--border); }
+  .prog-strip { display:flex; flex-direction:column; gap:6px; padding:9px 0; border-top:1px solid var(--border); }
+  .prog-strip-head {
+    display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3);
+    font-size:var(--text-sm); line-height:1.35; font-weight:var(--weight-semibold);
+  }
+  .prog-strip-head .num { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+  .prog-strip.is-weak .prog-strip-head { color:var(--bad); }
+  @media (min-width: 720px) {
+    .screen[data-view="progress"]:not(:has(.cols)) { max-width:var(--content-max); }
+  }
+}

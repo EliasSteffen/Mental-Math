@@ -14,18 +14,33 @@
   }
   .learn-empty:empty { padding:0; }
 
-  /* Auf dem Telefon ohne Wirkung; ab 720 px laufen die Gruppen in zwei Spalten, jede bleibt am Stück */
-  .learn-groups { display:contents; }
+  /* ---------- v14: Abschnitte (Grundlagen, Prozente & Co, Business, Exhibits) als Zeilen mit Balken ---------- */
+  .learn-search { height:48px; border-radius:14px; }
+  .learn-rec-title { margin-top:2px; }
+  .learn-rec-idea { margin-top:var(--space-2); }
+  .learn-rec-example {
+    margin-top:var(--space-3); padding:10px 12px; border-radius:var(--radius-sm); background:var(--surface-2);
+    font-size:var(--text-md); line-height:1.45; font-weight:500; overflow-wrap:anywhere;
+  }
+  .learn-sec-title { margin-bottom:calc(-1 * var(--space-3)); }
+  .learn-sections > .learn-sec-row { min-height:62px; padding-block:10px; }
+  .learn-sec-top { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); min-width:0; }
+  .learn-sec-count { flex:none; font-size:var(--text-sm); color:var(--muted); font-weight:500; }
+  .learn-sec-count.is-weak { color:var(--bad); font-weight:var(--weight-semibold); }
+  .learn-sec-bar { display:block; height:4px; margin-top:7px; border-radius:2px; background:var(--surface-2); overflow:hidden; }
+  .learn-sec-fill { display:block; height:100%; width:calc(var(--w, 0) * 1%); border-radius:2px; background:var(--good); }
+  .learn-sec-chev { transition:transform var(--dur-state) var(--ease-out); }
+  .learn-sec-row[aria-expanded="true"] .learn-sec-chev { transform:rotate(180deg); }
+  .learn-sec-body { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; padding:var(--space-2) 0 var(--space-5); }
+  .learn-sec-body[hidden] { display:none; }
   @media (min-width: 720px) {
-    .learn-groups { display:block; columns:2; column-gap:var(--space-5); }
-    .learn-groups > .learn-group { break-inside:avoid; margin-bottom:var(--space-5); }
+    .screen[data-view="learn"]:not(:has(.split)) { max-width:var(--content-max); }
   }
 
   /* Master-Detail ab 1024 px (renderSplit, Grundgerüst .split in layout.css): kompakte Liste ohne Tipp-Zeile */
-  .learn-master .learn-groups { display:flex; flex-direction:column; gap:var(--space-4); columns:auto; }
-  .learn-master .learn-groups > .learn-group { margin-bottom:0; }
   .learn-master .row-sub { display:none; }
   .learn-master .row.has-sub { min-height:48px; }
+  .learn-master .learn-rec-idea { display:none; }
 
   /* ---------- Gestapelter Balken (Lernkarte, Kategorie): sicher · in Arbeit · offen ----------
      Anteile über --n (Anzahl); der offene Rest ist die neutrale Spur. */
@@ -35,15 +50,6 @@
   .learn-stack-seg { flex:var(--n, 0) 0 0; min-width:0; }
   .learn-stack-seg.is-full { background:var(--good); }
   .learn-stack-seg.is-half { background:var(--accent); }
-
-  /* ---------- Lernkarte oben in der Liste ---------- */
-  .learn-summary { gap:var(--space-3); }
-  .learn-card-count {
-    margin:0; font-size:var(--text-md); font-weight:var(--weight-semibold); line-height:1.35;
-    font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
-  }
-  .learn-card-bar { display:flex; height:8px; }
-  .learn-summary > :last-child { align-self:flex-start; margin-left:calc(-1 * var(--space-1)); }
 
   /* ---------- Kategorie-Kopf: Balken und „3/6 sicher“ unter dem Titel ---------- */
   .learn-cat-progress { display:flex; align-items:center; gap:var(--space-3); min-width:0; }

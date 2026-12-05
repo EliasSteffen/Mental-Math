@@ -140,7 +140,7 @@
   .train-result-head { display:flex; flex-direction:column; gap:var(--space-1); min-width:0; }
   .train-result-sub { font-size:var(--text-sm); color:var(--muted); overflow-wrap:anywhere; }
   .train-result-title {
-    font-size:var(--text-num); font-weight:var(--weight-bold); line-height:1.15; letter-spacing:-0.02em;
+    font-size:calc(40px * var(--type-scale-cap, 1)); font-weight:var(--weight-bold); line-height:1.15; letter-spacing:-0.02em;
     text-shadow:var(--text-glow);
   }
   /* Programmatischer Fokus für Screenreader – die Überschrift ist kein Bedienelement */
@@ -158,6 +158,18 @@
   .train-sheet-empty { font-size:var(--text-sm); color:var(--muted); }
   .train-result-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
   .train-result-actions > .btn { flex:1 1 calc(50% - var(--space-1)); min-height:var(--hit-min); border-radius:var(--radius-key); }
+  /* v14 Papier: Dock des Ergebnisses = Nochmal (breit) · Fertig · „…“; weitere Aktionen im Sheet */
+  .result-actions { display:flex; gap:10px; min-width:0; }
+  .result-actions > .btn { min-height:var(--hit-primary); border-radius:var(--radius-md); }
+  .result-again { flex:1 1 auto; }
+  .result-done { flex:none; width:96px; background:var(--surface); font-size:var(--text-md); font-weight:var(--weight-semibold); }
+  .result-more { flex:none; width:56px; padding:0; background:var(--surface); color:var(--text); }
+  .result-more-actions { display:flex; flex-direction:column; gap:var(--space-2); }
+  .result-more-actions > .btn { min-height:var(--hit-primary); }
+  .train-result-best { display:flex; align-items:center; gap:6px; font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--good); }
+  .result-lead { margin-top:2px; font-weight:var(--weight-semibold); }
+  .result-card > .fk-chart { margin-top:var(--space-4); }
+  .result-total { margin-top:var(--space-2); }
 
   /* ---------- Methoden-Intro ---------- */
   .train-intro { padding-top:var(--space-2); }

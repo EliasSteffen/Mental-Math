@@ -15,8 +15,8 @@ export const onboarding = {
   todayText: 'Hier startest du die tägliche Challenge und dein Training. Nach den ersten Runden richtet sich die Empfehlung nach dir.',
   learnTitle: 'Lernen',
   learnText: 'Methoden und Rechentricks zum Nachschlagen – mit Vorgehen und typischen Fehlern.',
-  achievementsTitle: 'Erfolge',
-  achievementsText: 'Quests, Liga, Orden, Trick-Karten und der Shop – dazu deine Statistik mit Schwächen und fälligen Wiederholungen.',
+  progressTitle: 'Fortschritt', // v14
+  progressText: 'Was du schon sicher kannst und was noch offen ist, deine Fehlermuster und alle Statistiken. Darunter Erfolge: Liga, Orden und Shop.',
   competeTitle: 'Wettkampf',
   competeText: 'Tritt in der täglichen Challenge gegen andere an, mit Ranglisten und Gruppen.',
   profileTitle: 'Profil',

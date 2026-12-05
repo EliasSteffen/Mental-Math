@@ -32,7 +32,7 @@ export const common = {
   tabToday: 'Heute',
   tabLearn: 'Lernen',
   tabCompete: 'Wettkampf',
-  tabAchievements: 'Erfolge',
+  tabProgress: 'Fortschritt', // v14: dritter Tab (Statistik, darunter Erfolge)
   profileButton: 'Profil und Einstellungen',
   profileEntry: 'Profil',
   profileClose: 'Schließen',
