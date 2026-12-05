@@ -5,6 +5,16 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // 2.5.0 kam nie in den App Store (der englische Name „Mental Math“ war vergeben): storeSince nimmt 2.5.0 in
+    // „Neu in dieser Version“ mit auf
+    version: '2.5.1', date: '2026-12-05', storeSince: '2.4.1',
+    title: { de: 'Neuer Name: Calchead', en: 'A new name: Calchead' },
+    highlights: [
+      { de: 'Im App Store heißt die App jetzt Calchead – ein Kopf, der rechnet. Angefangen hat sie als Training fürs Case-Interview, heute ist sie dein tägliches Kopfrechentraining.', en: 'On the App Store the app is now called Calchead – a head that calculates. It started as practice for case interviews; today it is your daily mental math workout.' },
+      { de: 'Die App-Store-Seite gibt es jetzt auch auf Englisch – für Australien, Großbritannien, Kanada und die USA.', en: 'The App Store page is now available in English too – for Australia, Canada, the UK and the US.' },
+    ],
+  },
+  {
     version: '2.5.0', date: '2026-12-03',
     title: { de: 'Dranbleiben – mit Erinnerung und Freunden', en: 'Keep going – with reminders and friends' },
     highlights: [
@@ -13,6 +23,7 @@ export const RELEASES: Release[] = [
       { de: 'Die gewertete Daily teilst du jetzt mit einem Link, den andere direkt spielen können – dein Ergebnis steht zum Schlagen dabei.', en: 'You now share the ranked Daily with a link others can play right away – with your score to beat.' },
       { de: 'Einladungen zu Gruppen, Challenges, Rennen und Duellen öffnen direkt die App. Wer neu ist, landet gleich bei der Einladung statt erst in der Begrüßung.', en: 'Invites to groups, challenges, races and duels open the app directly. Newcomers go straight to the invite instead of the welcome screen first.' },
       { de: 'Ein Konto legst du jetzt dort an, wo du es brauchst – in der Einladung, in der Challenge oder nach der Daily. Die Einladung bleibt dabei erhalten. Nach ein paar Tagen Übung bietet dir die App ein Konto auch von selbst an, damit Serie, Liga und Statistik auf allen deinen Geräten da sind.', en: 'You can now create an account right where you need it – in an invite, in a challenge or after the Daily. The invite stays where it was. After a few days of practice the app also offers an account on its own, so your streak, league and stats are on all your devices.' },
+      { de: 'Die App fragt jetzt einmal, ob sie anonym mitzählen darf, welche Bildschirme und Übungen genutzt werden und wo sie hakt. Ohne dein Ja wird dafür nichts gespeichert oder gesendet. Ändern kannst du das jederzeit unter Profil → Hilfe & Datenschutz.', en: 'The app now asks once whether it may count anonymously which screens and exercises are used and where it gets stuck. Without your yes, nothing is stored or sent for this. You can change it any time under Profile → Help & privacy.' },
     ],
   },
   {

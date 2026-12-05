@@ -35,6 +35,18 @@ test('releaseNotes: Titel, Leerzeile, Highlights als Aufzählung', () => {
   assert.equal(releaseNotes(release, 'en'), 'New title\n\n• First\n• Second');
 });
 
+test('releaseNotes mit storeSince: nimmt Versionen mit, die nie im Store waren', () => {
+  const hl = [{ de: 'a', en: 'a' }, { de: 'b', en: 'b' }];
+  const r = (version: string, storeSince?: string): Release => ({ version, date: '2026-12-05', title: { de: `T${version}`, en: `T${version}` }, highlights: hl, ...(storeSince ? { storeSince } : {}) });
+  const list = [r('3.1.1', '3.0.0'), r('3.1.0'), r('3.0.1'), r('3.0.0'), r('2.9.0')];
+  assert.equal(releaseNotes(list[0]!, 'de', list), ['T3.1.1', 'T3.1.0', 'T3.0.1'].map((t) => `${t}\n\n• a\n• b`).join('\n\n'));
+  assert.equal(releaseNotes(list[1]!, 'de', list), 'T3.1.0\n\n• a\n• b');
+  // Echte Daten: 2.5.0 kam nie in den Store, 2.5.1 trägt ihre Neuerungen mit
+  const v251 = RELEASES.find((x) => x.version === '2.5.1')!;
+  const v250 = RELEASES.find((x) => x.version === '2.5.0')!;
+  assert.ok(releaseNotes(v251, 'en').includes(v250.highlights[0]!.en));
+});
+
 test('jede Version in src/releases.ts passt in Apples Grenze für „Neu in dieser Version“', () => {
   for (const r of RELEASES) {
     for (const lang of ['de', 'en'] as const) {

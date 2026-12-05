@@ -2,6 +2,8 @@
 
 Minimalistischer Kopfrechen-Trainer für Case Interviews (Consulting). Er ist in TypeScript geschrieben (Build per `tsc`) und speichert alle Daten lokal im Browser; mit Konto (Passkey) optional zusätzlich synchronisiert.
 
+Im App Store heißt die App **Calchead** (Untertitel „Mental Math“). Geschichte, Name, Logo und Stimme: [docs/MARKE.md](docs/MARKE.md).
+
 - **13 Kategorien** + „Alle Kategorien“: Kleines 1×1 (Drill, nicht in gemischten Runden), Multiplikation, Division, Große Zahlen, Prozente, Brüche, Wachstum, Business (Payback, Break-even, TCO, FTE, SLA …), Überschlag, Einheiten, Größenordnungen, Rechentricks, Exhibits
 - **Exhibits**: Balken-, Säulen- und Tabellen-Schaubilder lesen und daraus rechnen (Anteil, Wachstum, gewichteter Durchschnitt, relativ vs. absolut)
 - **Deutsch und Englisch** – auch Lernbereich, Lösungswege und KI-Erklärungen
