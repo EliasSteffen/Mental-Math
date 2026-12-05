@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](ht
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
+## [2.5.3] - 2026-12-05
+
+### Hinter den Kulissen
+
+- Die Einreichung im App Store legt neue Sprachen jetzt gleich mit ihrem Namen an – so kommt die Version auch in allen englischsprachigen Ländern an.
+- Kleine Verbesserungen und Vorbereitung auf die nächste Version.
+
 ## [2.5.2] - 2026-12-05
 
 ### Feinschliff im App Store
