@@ -36,7 +36,8 @@ export function releaseNotes(release: Release, lang: NotesLang, releases: readon
   const since = release.storeSince;
   if (!since) return block(release);
   const covered = releases.filter((r) => compareVersions(r.version, since) > 0 && compareVersions(r.version, release.version) < 0);
-  return [release, ...covered].map(block).join('\n\n');
+  // Versionen mit storeNotes: false (nur Store- oder Technikänderungen) bleiben in der Zusammenfassung weg
+  return [release, ...covered].filter((r) => r.storeNotes !== false).map(block).join('\n\n');
 }
 
 /** Zeichen so gezählt wie bei Apple (Emoji = 1), ohne Leerraum am Anfang und Ende */
