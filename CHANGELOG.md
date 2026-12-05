@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](ht
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
+## [2.5.2] - 2026-12-05
+
+### Feinschliff im App Store
+
+- Im App Store heißt die App jetzt „Calchead: Mental Math“, in allen Ländern gleich.
+- Die englischen Store-Seiten zeigen eigene Screenshots auf Englisch.
+
 ## [2.5.1] - 2026-12-05
 
 ### Neuer Name: Calchead

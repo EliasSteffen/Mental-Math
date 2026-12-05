@@ -101,6 +101,19 @@ test('öffentliches Repo: Kontaktdaten für die Prüfung und erzeugte Release No
   assert.match(fastfile, /PRIVATE_METADATA = %w\[review_information trade_representative_contact_information\]/);
 });
 
+test('Fastfile: setzt die App-Namen aus name.txt vor deliver – neue Sprachen erben sonst den der Hauptsprache', () => {
+  const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
+  assert.match(fastfile, /def ensure_app_names\n/);
+  assert.match(fastfile, /Dir\.glob\(File\.join\(metadata_dir, '\*', 'name\.txt'\)\)/);
+  assert.match(fastfile, /loc\.update\(attributes: \{ name: name \}\)/);
+  assert.match(fastfile, /info\.create_app_info_localization\(attributes: \{ locale: locale, name: name \}\)/);
+  // Nach der Anmeldung, vor deliver (das legt sonst zuerst die Sprachen an)
+  const login = fastfile.indexOf('app_store_connect_api_key(key_id:');
+  const names = fastfile.indexOf('\n    ensure_app_names\n');
+  const deliver = fastfile.indexOf('\n    deliver(');
+  assert.ok(login > 0 && names > login && deliver > names, 'ensure_app_names zwischen Anmeldung und deliver');
+});
+
 test('app-store.yml: Gate → Texte prüfen → fastlane mit der Build-Nummer des Gates', () => {
   const read = (p: string): string => readFileSync(new URL(`../.github/workflows/${p}`, import.meta.url), 'utf8');
   const wf = read('app-store.yml');
