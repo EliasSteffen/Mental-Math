@@ -321,11 +321,22 @@ Nach jedem Merge auf `release` reicht [`app-store.yml`](.github/workflows/app-st
 
 1. **Release-Gate:** derselbe Code liegt als Build in TestFlight; das Gate liefert dessen Build-Nummer (= Lauf-Nummer von `ios.yml`).
 2. [`scripts/store-metadata.ts`](scripts/store-metadata.ts) schreibt „Neu in dieser Version“ aus `src/releases.ts` in jede Sprache (Deutsch für `de-*`, sonst Englisch) und prüft Pflichtfelder und Apples Höchstlängen (Name und Untertitel 30, Keywords 100, Werbetext 170, Beschreibung 4000 Zeichen).
-3. `bundle exec fastlane release` ([`fastlane/Fastfile`](fastlane/Fastfile), `deliver`) lädt die Store-Texte hoch, legt die Version an, ordnet den Build zu und reicht sie zur Prüfung ein. Nach der Freigabe geht sie automatisch live. Wartet noch eine ältere Version auf die Prüfung (mehrere Releases am Tag), zieht fastlane sie zurück und reicht die neue ein.
+3. `bundle exec fastlane release` ([`fastlane/Fastfile`](fastlane/Fastfile), `deliver`) lädt die Store-Texte hoch, legt die Version an, ordnet den Build zu, beantwortet die Prüfungsfragen aus dem Repo (siehe unten) und reicht sie zur Prüfung ein. Nach der Freigabe geht sie automatisch live. Wartet noch eine ältere Version auf die Prüfung (mehrere Releases am Tag), zieht fastlane sie zurück und reicht die neue ein.
 
 Läuft auf `ubuntu-latest` mit denselben Secrets wie `ios.yml` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`); fehlen sie, überspringt der Lauf die Einreichung mit einer Warnung.
 
 **Store-Texte** liegen versioniert unter `fastlane/metadata/<Sprache>/`, eine Datei je Feld (`name.txt`, `subtitle.txt`, `description.txt`, `keywords.txt`, `promotional_text.txt`, URLs …) plus wenige sprachunabhängige (`copyright.txt`, Kategorien). Fehlt eine Datei, bleibt das Feld in App Store Connect, wie es ist. Ein neuer Sprachordner legt die Sprache im Store an. Nicht im Repo: `release_notes.txt` (erzeugt) und die Kontaktdaten und der Demo-Zugang für die Prüfung (`review_information/`), die nur in App Store Connect stehen. Vorschauvideos bleiben Handarbeit in App Store Connect.
+
+**Prüfungsfragen** stehen im Repo, damit keine Einreichung an einer offenen Frage in App Store Connect hängen bleibt:
+
+| Datei | Inhalt | Geht an |
+|---|---|---|
+| [`fastlane/age_rating.json`](fastlane/age_rating.json) | Apples Fragebogen zur Altersfreigabe, Schlüssel wie in der App Store Connect API (`NONE` … `FREQUENT_OR_INTENSE`, `true`/`false`) | `deliver` `app_rating_config_path` |
+| [`fastlane/submission.json`](fastlane/submission.json) | Exportkonformität (`export_compliance_uses_encryption`, muss zu `ITSAppUsesNonExemptEncryption` im `Info.plist` passen) und Rechte an Inhalten (`content_rights_contains_third_party_content`: `true`, weil die KI-Erklärungen von Google Gemini kommen) | `deliver` `submission_information` |
+
+`npm run store:metadata` (und damit `app-store.yml` vor jeder Einreichung) prüft beide: jede Frage beantwortet, nur bekannte Schlüssel und Werte, Verschlüsselung wie im `Info.plist`. Fehlt eine Datei, bleibt die Angabe in App Store Connect, wie sie ist. Die Werbe-ID (IDFA) fragt Apple beim Einreichen nicht mehr ab, sie gehört zum App-Datenschutz. `download_metadata` holt Altersfreigabe und Rechte an Inhalten mit, wie sie in App Store Connect stehen. Wer dort etwas ändert, holt es danach ins Repo, sonst setzt die nächste Einreichung die Werte aus dem Repo zurück.
+
+**Werbetext sofort live:** Den Werbetext (`fastlane/metadata/<Sprache>/promotional_text.txt`, höchstens 170 Zeichen) darf man laut Apple jederzeit ändern, ohne neue Version und ohne Prüfung. Ändert er sich auf `develop` oder `release`, setzt [`store-promo.yml`](.github/workflows/store-promo.yml) mit `bundle exec fastlane promo` ihn sofort auf die Version im Store und auf eine Version in Vorbereitung. Die Lane ändert nur den Werbetext; alle anderen Store-Texte gehen weiter erst mit dem Release hoch. Per Hand: *Actions → App Store Werbetext → Run workflow*, lokal `npm run store:metadata -- --promo` und `bundle exec fastlane promo`.
 
 **Screenshots** liegen versioniert unter `fastlane/screenshots/<Sprache>/` (JPEG, für jede Sprache in `fastlane/metadata`): sechs für iPhone 6,9″ (1320 × 2868) mit Überschrift, iPhone-Rahmen und Formel-Chips, dazu die iPad-13″-Bilder (2064 × 2752) mit den Texten des Rundgangs. Kleinere Geräte skaliert Apple selbst. Erzeugt werden sie aus dem Store-Rundgang im Simulator:
 
@@ -347,13 +358,13 @@ Das baut die App, spielt den Rundgang auf iPhone 17 Pro Max und iPad Pro 13″ j
    bundle install
    ```
 
-2. Die aktuellen Store-Texte aus App Store Connect holen, mit dem API-Schlüssel aus Schritt 3 der [Einrichtung](#einmalige-einrichtung-1) (dieselbe `.p8`-Datei wie im Secret `ASC_KEY_P8`). `live:true` dahinter holt die Texte der Version, die gerade im Store ist.
+2. Die aktuellen Store-Texte, die Altersfreigabe und die Rechte an Inhalten aus App Store Connect holen, mit dem API-Schlüssel aus Schritt 3 der [Einrichtung](#einmalige-einrichtung-1) (dieselbe `.p8`-Datei wie im Secret `ASC_KEY_P8`). `live:true` dahinter holt die Texte der Version, die gerade im Store ist.
 
    ```bash
    ASC_KEY_ID=<Key-ID> ASC_ISSUER_ID=<Issuer-ID> ASC_KEY_PATH=<Pfad zur AuthKey_….p8> bundle exec fastlane download_metadata
    ```
 
-3. Prüfen, dann `fastlane/metadata` committen:
+3. Prüfen, dann `fastlane/metadata`, `fastlane/age_rating.json` und `fastlane/submission.json` committen:
 
    ```bash
    npm run store:metadata

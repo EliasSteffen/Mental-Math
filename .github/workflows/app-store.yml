@@ -3,6 +3,8 @@
 # hochgeladen hat ihn vorher ios.yml; das Release-Gate findet ihn und liefert seine Build-Nummer. Nach Apples Freigabe
 # geht die Version automatisch live.
 # Store-Texte: fastlane/metadata/<Sprache>/*.txt (einmalig mit `bundle exec fastlane download_metadata` holen);
+# Prüfungsfragen: fastlane/age_rating.json (Altersfreigabe) und fastlane/submission.json (Exportkonformität, Rechte);
+# der Werbetext geht schon vorher live (store-promo.yml);
 # die Release Notes erzeugt scripts/store-metadata.ts aus src/releases.ts.
 # Screenshots: fastlane/screenshots/<Sprache>/ (npm run store:screenshots). Sie gehen nur hoch, wenn sie sich seit dem
 # letzten Release geändert haben, und ersetzen dann die bisherigen in App Store Connect.
