@@ -46,13 +46,14 @@ def package_version
 end
 
 # App Store Connect gibt einer neu angelegten Sprache den Namen der Hauptsprache. Ist der in diesem Land vergeben,
-# scheitert schon das Anlegen, bevor deliver den eigenen Namen hochladen kann (2.5.0: „Mental Math“ in en-CA). Deshalb
+# scheitert schon das Anlegen, bevor deliver den eigenen Namen hochladen kann (2.5.0: 'Mental Math' in en-CA). Deshalb
 # vor deliver die Namen aus fastlane/metadata/<Sprache>/name.txt setzen und fehlende Sprachen gleich mit Namen anlegen.
+# Keine typografischen Anführungszeichen in dieser Datei: fastlane ersetzt sie vor dem Einlesen durch gerade.
 def ensure_app_names
   app = Spaceship::ConnectAPI::App.find(APP_ID)
   UI.user_error!("App #{APP_ID} nicht in App Store Connect gefunden") unless app
   info = app.fetch_edit_app_info
-  UI.user_error!('Keine bearbeitbare App-Information – gibt es eine Version „Bereit zur Einreichung“?') unless info
+  UI.user_error!('Keine bearbeitbare App-Information – gibt es eine Version im Status Bereit zur Einreichung?') unless info
   existing = info.get_app_info_localizations.to_h { |l| [l.locale, l] }
   Dir.glob(File.join(metadata_dir, '*', 'name.txt')).sort.each do |path|
     locale = File.basename(File.dirname(path))
@@ -60,10 +61,10 @@ def ensure_app_names
     next if name.empty?
     if (loc = existing[locale])
       next if loc.name == name
-      UI.message("App-Name #{locale}: „#{loc.name}“ → „#{name}“")
+      UI.message("App-Name #{locale}: '#{loc.name}' -> '#{name}'")
       loc.update(attributes: { name: name })
     else
-      UI.message("Sprache #{locale} mit Namen „#{name}“ anlegen")
+      UI.message("Sprache #{locale} mit Namen '#{name}' anlegen")
       info.create_app_info_localization(attributes: { locale: locale, name: name })
     end
   end

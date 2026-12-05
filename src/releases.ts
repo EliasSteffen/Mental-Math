@@ -5,8 +5,18 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // 2.5.2 scheiterte an typografischen Anführungszeichen im Fastfile. Im Store stehen 2.5.1 (neuer Name) und 2.5.0;
+    // 2.5.3 und 2.5.2 sind dort nur Technik bzw. doppelt (storeNotes: false)
+    version: '2.5.3', date: '2026-12-05', storeSince: '2.4.1', storeNotes: false,
+    title: { de: 'Hinter den Kulissen', en: 'Behind the scenes' },
+    highlights: [
+      { de: 'Die Einreichung im App Store legt neue Sprachen jetzt gleich mit ihrem Namen an – so kommt die Version auch in allen englischsprachigen Ländern an.', en: 'App Store submissions now create new languages with their own name right away – so the version reaches every English-speaking country too.' },
+      { de: 'Kleine Verbesserungen und Vorbereitung auf die nächste Version.', en: 'Small improvements and groundwork for the next version.' },
+    ],
+  },
+  {
     // Auch 2.5.1 kam nicht in den Store („Calchead“ allein war vergeben): Die Store-Notizen nehmen 2.5.1 und 2.5.0 mit
-    version: '2.5.2', date: '2026-12-05', storeSince: '2.4.1',
+    version: '2.5.2', date: '2026-12-05', storeSince: '2.4.1', storeNotes: false,
     title: { de: 'Feinschliff im App Store', en: 'App Store polish' },
     highlights: [
       { de: 'Im App Store heißt die App jetzt „Calchead: Mental Math“, in allen Ländern gleich.', en: 'On the App Store the app is now called “Calchead: Mental Math” – the same name in every country.' },

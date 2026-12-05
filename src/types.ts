@@ -415,6 +415,8 @@ export interface Release {
   /** Letzte Version, die im App Store erschienen ist, falls dazwischen Versionen nie dort ankamen: „Neu in dieser
    *  Version“ (scripts/store-metadata.ts) fasst dann alle Versionen danach zusammen */
   storeSince?: string;
+  /** false: fehlt in dieser Zusammenfassung (nur Store- oder Technikänderungen); „Was ist neu?“ zeigt die Version weiter */
+  storeNotes?: false;
 }
 /** Produktion (mental-math.elias-steffen.de, App Store) oder Vorschau (Pull Requests, develop) */
 export type BuildChannel = 'production' | 'preview';

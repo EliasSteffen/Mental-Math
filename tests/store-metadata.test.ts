@@ -114,6 +114,26 @@ test('Fastfile: setzt die App-Namen aus name.txt vor deliver – neue Sprachen e
   assert.ok(login > 0 && names > login && deliver > names, 'ensure_app_names zwischen Anmeldung und deliver');
 });
 
+test('releaseNotes: Versionen mit storeNotes: false fehlen in der Zusammenfassung', () => {
+  const hl = [{ de: 'a', en: 'a' }, { de: 'b', en: 'b' }];
+  const r = (version: string, extra: Partial<Release> = {}): Release => ({ version, date: '2026-12-05', title: { de: `T${version}`, en: `T${version}` }, highlights: hl, ...extra });
+  const list = [r('3.1.2', { storeSince: '3.0.0', storeNotes: false }), r('3.1.1', { storeNotes: false }), r('3.1.0'), r('3.0.0')];
+  assert.equal(releaseNotes(list[0]!, 'en', list), 'T3.1.0\n\n• a\n• b');
+  // Echte Daten: Im Store stehen für 2.5.3 nur 2.5.1 (neuer Name) und 2.5.0
+  const v = (x: string): Release => RELEASES.find((y) => y.version === x)!;
+  const notes = releaseNotes(v('2.5.3'), 'de');
+  assert.ok(notes.startsWith(`${v('2.5.1').title.de}\n\n`), notes.slice(0, 80));
+  assert.ok(notes.includes(`\n\n${v('2.5.0').title.de}\n\n`));
+  assert.ok(!notes.includes(v('2.5.3').title.de) && !notes.includes(v('2.5.2').title.de));
+});
+
+test('Fastfile: keine typografischen Anführungszeichen – fastlane ersetzt sie vor dem Einlesen durch gerade', () => {
+  // fastlane/lib/fastlane/fast_file.rb: content.tr!('“”‘’‛', …) – in einem String in "…" bricht das die Syntax (2.5.2)
+  const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
+  const lines = fastfile.split('\n').map((l, i) => `${i + 1}: ${l}`).filter((l) => /[“”‘’‛]/.test(l));
+  assert.deepEqual(lines, []);
+});
+
 test('app-store.yml: Gate → Texte prüfen → fastlane mit der Build-Nummer des Gates', () => {
   const read = (p: string): string => readFileSync(new URL(`../.github/workflows/${p}`, import.meta.url), 'utf8');
   const wf = read('app-store.yml');
