@@ -1,6 +1,7 @@
 // Texte der Erinnerungen (de/en) aus Art + Lernstand. DOM-frei: Server (Web Push) und iOS-App (lokale Benachrichtigungen).
 import { SUBTYPES, CATEGORIES } from './catalog.ts';
 import { getMethod } from './methods.ts';
+import { withReminderSrc } from './nutzung.ts';
 import { getLang, setLang } from '../i18n/index.ts';
 import type { Lang } from '../i18n/index.ts';
 import { localDay, reviewsDueAt, streakAtRisk } from './reminders.ts';
@@ -107,7 +108,13 @@ function subtypeName(id: string, lang: Lang): string {
   }
 }
 
+/** Text und Ziel einer Erinnerung. Das Ziel trägt `?src=reminder&k=<Art>` (v13 M): Der Router zählt das Öffnen und entfernt es wieder. */
 export function composeMessage(kind: MessageKind, c: MessageContext): PushMessage {
+  const m = compose(kind, c);
+  return kind === 'test' ? m : { ...m, url: withReminderSrc(m.url, kind) };
+}
+
+function compose(kind: MessageKind, c: MessageContext): PushMessage {
   const T = TEXT[c.lang];
   const today = localDay(c.now, c.tz);
   const s = c.state;

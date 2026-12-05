@@ -219,6 +219,18 @@ export function addSession(session: Session): void {
   const rp = r();
   rp.upsert<SessionStats>('sessions', { ...session, ...createMeta(Date.now(), rp.deviceId, session.id) });
   rp.trim('sessions', MAX_SESSIONS);
+  if (demo) return; // Rundgang: Demo-Daten melden nichts
+  for (const cb of [...sessionListeners]) {
+    try { cb(session); } catch { /* ein Hörer darf das Speichern nie stören */ }
+  }
+}
+
+const sessionListeners = new Set<(session: Session) => void>();
+
+/** Meldet jede neu gespeicherte Runde (alle Modi laufen über `addSession`); Rückgabe: Abmelden. */
+export function onSessionAdded(cb: (session: Session) => void): () => void {
+  sessionListeners.add(cb);
+  return () => { sessionListeners.delete(cb); };
 }
 
 // ---------- Settings ----------

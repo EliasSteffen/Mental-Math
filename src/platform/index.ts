@@ -2,7 +2,7 @@
 // Feature-Code ruft nur diese Funktionen auf; tests/platform-guard.test.ts verbietet Web-only-APIs außerhalb von src/platform/.
 import { PUBLIC_CONFIG } from '../generated/public-config.ts';
 import type { PasskeyAuthOptions } from '../vendor/auth.ts';
-import { appStorePlugin, loadNative, nativeIfLoaded, onNativeResume, startNative, swipeBackPlugin } from './native.ts';
+import { appStorePlugin, loadNative, nativeIfLoaded, nativeLaunchRoute, onNativeResume, startNative, swipeBackPlugin } from './native.ts';
 import { storeVersionOf } from '../features/app-update.ts';
 import { registerSW, webHaptic, webResetAppCache, webSaveFile, webShareImage, webShareText } from './web.ts';
 import type { ShareResult } from './web.ts';
@@ -111,6 +111,18 @@ export function resetAppCache(): Promise<void> {
   return webResetAppCache();
 }
 
+/** v13 F: So lange wartet der Start der App höchstens auf den Link, mit dem sie geöffnet wurde (ms). */
+const LAUNCH_ROUTE_WAIT_MS = 300;
+
+/**
+ * v13 F: App per Einladungslink gestartet (Universal Link)? Setzt dann dessen Route (vor dem ersten Zeichnen) und liefert
+ * sie; in der App höchstens 300 ms Wartezeit. Website: null – der Link steht dort schon in der Adresse.
+ */
+export function launchRoute(): Promise<string | null> {
+  if (!isNative()) return Promise.resolve(null);
+  return nativeLaunchRoute(LAUNCH_ROUTE_WAIT_MS);
+}
+
 /** Einmal beim Start: Service Worker auf der Website, App-Einrichtung in iOS. */
 export function startPlatform(): void {
   if (isNative()) startNative();
@@ -184,6 +196,11 @@ export async function authOptions(): Promise<PasskeyAuthOptions> {
   if (!isNative()) return {};
   const m = await import('./native-auth.ts');
   return m.nativeAuthOptions();
+}
+
+/** Kann dieses Gerät Passkeys? In der App immer (Face ID/Touch ID), im Browser mit WebAuthn (v13: Konto-Hinweis). */
+export function passkeysAvailable(): boolean {
+  return isNative() || (typeof window !== 'undefined' && 'PublicKeyCredential' in window);
 }
 
 /* ---------- App Store (nur iOS) ---------- */

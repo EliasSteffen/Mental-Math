@@ -188,4 +188,16 @@ export const compete = {
   championsYouNot: 'Du bist Meister, zählst aber noch nicht: Spiele mindestens {min} gewertete Dailys in {days} Tagen.',
   championsYouBelow: 'Du bist Platz {rank} unter den Meistern – die besten {n} werden Champion.',
   championsRating: '{n} LP',
+  // v13 F2: Einladung ohne Konto
+  invitedTitle: 'Du bist eingeladen',
+  invitedText: 'Mit dem Code {code} trittst du einer Gruppe bei – mit Ranglisten, Wettbewerben und Raketen-Rennen. Dafür brauchst du ein Konto: in Sekunden, ohne E-Mail.',
+  invitedCreate: 'Konto anlegen und beitreten',
+  invitedSignIn: 'Ich habe schon ein Konto',
+  // v13 F4: Gewertete Daily mit Ergebnis teilen, Ergebnis aus dem Link
+  shareChallenge: '{name} hat die Daily von heute mit {correct}/{n} in {time} geschafft{rank}. Schaffst du mehr?\n{url}',
+  shareChallengeRank: ' – Platz {rank} von {total}',
+  fromTitle: '{name}: {correct}/{n} in {time} – schaffst du mehr?',
+  fromOverTitle: 'Diese Daily ist vorbei',
+  fromOverText: '{name} hat {correct}/{n} in {time} geschafft. Heute gibt es eine neue Daily.',
+  playToday: 'Heutige Daily spielen',
 };

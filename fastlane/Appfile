@@ -1,0 +1,2 @@
+# Welche App in App Store Connect (fastlane/Fastfile). Angemeldet wird mit dem API-Schlüssel, ohne Apple-ID.
+app_identifier('de.eliassteffen.mentalmath')

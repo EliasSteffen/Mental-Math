@@ -33,7 +33,7 @@ export function raceCard(o: { groups?: readonly GroupInfo[] } = {}): HTMLElement
   return card([
     h('p', { class: 'race-card-title' }, icon('rocket', 20), h('span', null, t('race.title'))),
     h('p', { class: 'race-card-text' }, t('race.cardText')),
-    button({ label: t('race.reihum'), kind: 'primary', full: true, icon: 'play', href: REIHUM_HREF }),
+    button({ label: t('race.reihum'), kind: 'primary', full: true, icon: 'play', href: REIHUM_HREF, n: 'compete.race' }),
     h('p', { class: 'race-card-note' }, t('race.reihumSub')),
     groups && groups.length > 0
       ? button({ label: t('race.groupGo'), kind: 'soft', full: true, icon: 'person', onClick: () => openGroupPicker(groups) })

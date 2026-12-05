@@ -610,6 +610,8 @@ export interface ButtonOptions {
   disabled?: boolean;
   /** Nur Buttons: 'submit' in Formularen */
   type?: 'button' | 'submit';
+  /** Kennung für die Nutzungsstatistik (`data-n`, Katalog in core/nutzung.ts) */
+  n?: string;
 }
 
 /** Button oder Link-Button (.btn + Art). Primär: 56 px, --cta-bg, --cta-shadow. Mit href ein <a>, sonst ein <button>. */
@@ -626,8 +628,8 @@ export function button(o: ButtonOptions): HTMLAnchorElement | HTMLButtonElement 
     o.meta ? h('span', { class: 'btn-meta' }, `· ${o.meta}`) : null,
   ];
   const onclick = o.onClick ? (): void => o.onClick?.() : null;
-  if (o.href) return h('a', { class: cls, href: o.href, ...linkAttrs(o.target), onclick }, ...kids);
-  return h('button', { type: o.type ?? 'button', class: cls, disabled: o.disabled === true, onclick }, ...kids);
+  if (o.href) return h('a', { class: cls, href: o.href, ...linkAttrs(o.target), onclick, 'data-n': o.n }, ...kids);
+  return h('button', { type: o.type ?? 'button', class: cls, disabled: o.disabled === true, onclick, 'data-n': o.n }, ...kids);
 }
 
 /** Beschriftung eines Kit-Buttons ändern (Icon und Zusatz bleiben stehen). */

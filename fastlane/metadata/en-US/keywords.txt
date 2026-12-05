@@ -1,0 +1,1 @@
+case interview,consulting,arithmetic,percentage,estimation,calculation,numbers,training,mba,brain

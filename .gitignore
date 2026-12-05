@@ -8,3 +8,17 @@ node_modules
 dist/
 # Erzeugt von scripts/build-info.ts
 src/generated/
+# fastlane (fastlane/Fastfile): Gems lokal, Berichte. Die Release Notes erzeugt scripts/store-metadata.ts aus
+# src/releases.ts. Kontaktdaten und Demo-Zugang für die App-Prüfung gehören nicht ins öffentliche Repo.
+vendor/bundle/
+.bundle/
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/
+fastlane/metadata/*/release_notes.txt
+fastlane/metadata/review_information/
+fastlane/metadata/trade_representative_contact_information/
+
+# Screenshot-Tests: Berichte und Ergebnisse (Referenzbilder liegen in tests/visual/__screenshots__)
+/test-results/
+/playwright-report/

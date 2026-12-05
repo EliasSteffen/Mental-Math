@@ -17,6 +17,7 @@
 @import "views/race.css"; /* v12 R1, R3 */
 @import "views/quests.css"; /* v10 Q */
 @import "views/comeback.css"; /* v10 C */
+@import "views/nudge.css"; /* v13 */
 @import "views/tour.css";
 @import "views/goals.css"; /* v10 F */
 @import "exhibit.css";

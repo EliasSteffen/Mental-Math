@@ -6,7 +6,7 @@ import { RACE_OPEN_CHOICES, RACE_OPEN_DEFAULT, raceIsOpen, stepsOfRow, timeLeft 
 import type { RaceAnswerIn, RaceBoardRow, RaceInfo, RaceListItem, RaceOpen, RunStatus } from '../../core/race-api.ts';
 import { opponentsFromRuns, raceDurationMs, raceTasks, type RaceConfig, type RaceRun } from '../../core/race.ts';
 import { addSession } from '../../data/storage.ts';
-import { getAccountState } from '../../features/account.ts';
+import { getAccountState, onAccountChange } from '../../features/account.ts';
 import { challengeErrorCode } from '../../features/challenge.ts';
 import type { GroupInfo } from '../../core/challenge.ts';
 import { abandonRun, createRace, finishRun, getRace, listRaces, startRun } from '../../features/race-sync.ts';
@@ -14,7 +14,7 @@ import type { RaceDetail } from '../../features/race-sync.ts';
 import { updateProgressRewards } from '../../features/rewards.ts';
 import { t } from '../../i18n/index.ts';
 import { publicUrl, shareText } from '../../platform/index.ts';
-import { go, setCleanup } from '../../router.ts';
+import { addCleanup, go, setCleanup } from '../../router.ts';
 import { app, h } from '../../ui/dom.ts';
 import { dock } from '../../ui/dock.ts';
 import { button, focusHead, group, list, row, segmented } from '../../ui/kit.ts';
@@ -24,10 +24,12 @@ import type { SheetHandle } from '../../ui/sheet.ts';
 import { setTitle } from '../../ui/title.ts';
 import { toast } from '../../ui/toast.ts';
 import { notice } from '../compete-ui.ts';
+import { openAccountSheet } from '../account-sheet.ts'; // v13 F2
 import { playRace } from './play.ts';
 import type { RaceOutcome } from './play.ts';
 import { showRaceResult } from './result.ts';
 import { configForm, configLine, loadConfig, saveConfig } from './setup.ts';
+import { trackShare } from '../../features/nutzung.ts'; // v13 M
 
 const COMPETE_HREF = '#/wettbewerbe';
 export const raceHref = (id: string): string => `#/rennen/${id}`;
@@ -221,11 +223,29 @@ export function renderRaceGroup(id: string): void {
     setTitle(t('race.title'));
   }
 
+  /** v13 F2: Ohne Konto – Konto-Sheet über der Seite (der Link bleibt); nach der Anmeldung lädt das Rennen neu. */
+  let waitsForAccount = false;
+  function accountButton(): HTMLElement | null {
+    if (getAccountState().status !== 'signed-out') return null;
+    if (!waitsForAccount) {
+      waitsForAccount = true;
+      const stop = onAccountChange((s) => {
+        if (s.status !== 'signed-in') return;
+        stop();
+        waitsForAccount = false;
+        if (alive) load();
+      });
+      addCleanup(stop);
+    }
+    return button({ label: t('compete.createAccount'), kind: 'primary', full: true, cta: false, onClick: () => openAccountSheet() });
+  }
+
   function showError(e: unknown): void {
     const code = challengeErrorCode(e);
     const retry = code === 'network' || code === 'server_error' || code === 'rate_limited';
     root.replaceChildren(head(), stage(
       notice(raceErrorText(e), retry ? { label: t('race.retry'), onClick: load } : undefined),
+      code === 'unauthorized' ? accountButton() : null, // v13 F2
       button({ label: t('race.toGroups'), kind: 'soft', full: true, href: COMPETE_HREF })));
     setTitle(t('race.title'));
   }
@@ -237,7 +257,7 @@ export function renderRaceGroup(id: string): void {
 
   function share(race: RaceInfo): void {
     const text = t('race.shareText', { name: nameOrSomeone(race.createdByName), what: whatText(race.config), url: `${publicUrl()}${raceHref(race.id)}` });
-    void shareText(text).then((r) => { if (r === 'copied') toast(t('race.copied'), { kind: 'success' }); });
+    void shareText(text).then((r) => { trackShare('race', r); if (r === 'copied') toast(t('race.copied'), { kind: 'success' }); });
   }
 
   function shareButton(race: RaceInfo): HTMLElement {

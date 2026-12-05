@@ -25,6 +25,7 @@ import { renderChallenge } from './views/challenge.ts';
 import { renderPlacement } from './views/placement.ts';
 import { parseBoardQuery, renderLeaderboard, type BoardRoute } from './views/leaderboard.ts';
 import { isChallengeId } from './core/challenge.ts';
+import { parseChallengeFrom, type ChallengeFrom } from './core/duel-link.ts'; // v13 F4
 import { onLangChange, t } from './i18n/index.ts';
 import { setTitle } from './ui/title.ts';
 import { modeName } from './core/modes.ts';
@@ -32,9 +33,13 @@ import { initShell, setPrimaryAction, setShell } from './ui/shell.ts';
 import { LAST_TAB_KEY, lastTabHash, shellOf, type ShellState, type TabId } from './core/nav.ts'; // v11 N
 import { mountAccountButton, paintSidebarProfile } from './ui/account-button.ts'; // v11 N
 import { maybeShowNavHint } from './ui/nav-hint.ts'; // v11 T
+import { scheduleDeferredWelcome } from './ui/onboarding.ts'; // v13 F
+import { scheduleUsageConsent } from './ui/usage-consent.ts'; // v13 M
 import { scheduleAppOffer } from './features/app-offer.ts';
 import { onLayoutChange } from './ui/viewport.ts';
 import { renderCrash } from './ui/crash.ts';
+import { notePage, takeReminderSrc } from './features/nutzung.ts'; // v13 M
+import { reportError } from './features/fehlerbericht.ts'; // v13 F
 import { recordRoute, setSwipeBackBlocked } from './core/swipe-back.ts'; // Zurück-Wisch: Verlauf der Seiten
 
 /* ---------- Cleanup-Hook (aktuelle View räumt Timer/Listener auf) ---------- */
@@ -87,7 +92,7 @@ type Route =
   | { name: 'custom' }
   | { name: 'compete'; query: URLSearchParams }
   | { name: 'board'; board: BoardRoute }
-  | { name: 'challenge'; id: string }
+  | { name: 'challenge'; id: string; from: ChallengeFrom | null } // v13 F4: Ergebnis aus einem geteilten Link
   | { name: 'placement' }
   | { name: 'duel'; d: string | null } // v9 I
   | { name: 'quests' } // v10 Q
@@ -173,7 +178,7 @@ function parseRoute(): Route {
   }
   if (p0 === 'duell') return { name: 'duel', d: query.get('d') }; // v9 I
   if (p0 === 'rangliste') return { name: 'board', board: parseBoardQuery(query) };
-  if (p0 === 'challenge' && isChallengeId(p1)) return { name: 'challenge', id: p1 };
+  if (p0 === 'challenge' && isChallengeId(p1)) return { name: 'challenge', id: p1, from: parseChallengeFrom(query) }; // v13 F4
   if (p0 === 'train' && p1 && isValidMode(p1)) {
     const n = parseInt(query.get('n') ?? '', 10);
     const custom = p1 === 'custom' ? parseCustom(query) : null;
@@ -261,7 +266,7 @@ function draw(route: Route): void {
   else if (route.name === 'custom') renderCustom();
   else if (route.name === 'compete') renderCompete(route.query);
   else if (route.name === 'board') renderLeaderboard(route.board);
-  else if (route.name === 'challenge') renderChallenge(route.id);
+  else if (route.name === 'challenge') renderChallenge(route.id, route.from); // v13 F4
   else if (route.name === 'placement') renderPlacement();
   else if (route.name === 'duel') renderDuel(route.d); // v9 I
   else if (route.name === 'quests') renderQuests(); // v10 Q
@@ -323,7 +328,17 @@ function scheduleNavHint(focus: boolean): void {
   navHintTimer = setTimeout(() => { navHintTimer = null; try { maybeShowNavHint(focus); } catch { /* Hinweis ist nebensächlich */ } }, 900);
 }
 
+/** v13 M: `?src=reminder` (Erinnerungen) zählen und aus der Adresse entfernen, ohne neuen Verlaufseintrag. */
+function takeReminderParam(): void {
+  const clean = takeReminderSrc(location.hash);
+  if (clean === null) return;
+  try {
+    history.replaceState(history.state, '', clean);
+  } catch { /* ohne History-API bleibt der Parameter stehen; die Route stimmt trotzdem */ }
+}
+
 export function render({ keepScroll = false, replace = false }: RenderOptions = {}): void {
+  takeReminderParam();
   canonicalize();
   const route = parseRoute();
   const shell = shellFor(route);
@@ -354,15 +369,20 @@ export function render({ keepScroll = false, replace = false }: RenderOptions = 
     } catch (e) {
       // Nie eine leere Seite: Fehlerkarte mit Bericht; Tab-Leiste und andere Seiten bleiben nutzbar
       console.error(e);
+      reportError(e, 'route'); // v13 F
       runCleanup();
       setPrimaryAction(null);
       renderCrash(app, e, location.hash || '#/', () => rerender());
     }
+    notePage(location.hash); // v13 M: Seitenaufruf (nur der Name, ohne IDs und Query)
     recordRoute(location.hash, replace); // meldet auch dem Zurück-Wisch (ui/edge-swipe.ts), dass die Seite steht
     // v11 N: Profil-Knopf (Liga-Emblem) in den Titel der Tab-Startseiten; nicht bei der Fehlerkarte
     if (isTabStart(route) && !app.querySelector('.crash')) mountAccountButton(app);
     // v11 T: einmaliger Hinweis nach dem Update – erst kurz nach dem Zeichnen (Dialoge/Rundgang-Ende haben dann ihren Stand)
     scheduleNavHint(tab === null && !shell.modal);
+    // v13 F: Neuling kam über eine Einladung – die aufgeschobene Begrüßung auf der nächsten Tab-Startseite
+    scheduleDeferredWelcome();
+    scheduleUsageConsent(); // v13 M: Bestandsnutzer einmal nach der Einwilligung fragen
     // Website auf iPhone/iPad: Hinweis auf die iOS-App – nur auf Tab-Startseiten, ein paar Sekunden nach dem Zeichnen
     scheduleAppOffer(isTabStart(route) && !app.querySelector('.crash'));
     // Für den Start-Wächter (public/js/boot-guard.js): Die App hat gezeichnet

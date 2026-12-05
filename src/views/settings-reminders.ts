@@ -1,5 +1,6 @@
 // Profil → Erinnerungen: Push-Benachrichtigungen auf diesem Gerät (täglich zur Wunschzeit, Serie retten,
 // Wiederholungen, Lern-Hinweis). Website: nur, wenn der Server Push anbietet (/api/push/config); iOS-App: lokal, immer.
+import { track } from '../features/nutzung.ts'; // v13 M
 import { formatTime, parseTime } from '../core/reminders.ts';
 import type { ReminderPrefs } from '../core/reminders.ts';
 import {
@@ -44,7 +45,8 @@ function daysControl(days: number, onChange: (days: number) => void): HTMLElemen
   return h('div', { class: 'control' }, h('p', { class: 'control-label', id: labelId }, t('settings.remindDays')), seg);
 }
 
-function timeControl(minutes: number, onChange: (minutes: number) => void): HTMLElement {
+/** Uhrzeit-Feld (Minuten nach Mitternacht); auch in der Erinnerungs-Karte unter dem Ergebnis (v13 E). */
+export function timeControl(minutes: number, onChange: (minutes: number) => void): HTMLElement {
   const id = `prof-time-${++uid}`;
   const input: HTMLInputElement = h('input', {
     type: 'time', id, class: 'prof-input prof-time num', value: formatTime(minutes), step: 300, required: true,
@@ -126,12 +128,12 @@ export function remindersGroup(): HTMLElement {
         master.setDisabled(true);
         const done = (): void => { busy = false; master.setDisabled(notificationPermission() === 'denied'); };
         if (!on) {
-          void disablePush().finally(() => { done(); draw(); });
+          void disablePush().finally(() => { track('reminder', { a: 'off' }); done(); draw(); }); // v13 M
           return;
         }
         void enablePush().then((r) => {
           done();
-          if (r === 'ok') { draw(); return; }
+          if (r === 'ok') { track('reminder', { a: 'on' }); draw(); return; } // v13 M
           master.set(false);
           if (r === 'denied') { draw(); return; }
           say(t(r === 'unsupported' ? 'settings.remindUnsupported' : 'settings.remindError'));

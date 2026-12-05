@@ -19,6 +19,7 @@ import { buildShareCard } from '../../features/share-card.ts';
 import { shareCardButton } from '../../ui/share-card.ts';
 import { updateProgressRewards } from '../../features/rewards.ts'; // v9 J
 import { rewardBlock } from '../../ui/rewards.ts'; // v9 J
+import { resultNudge } from '../../features/nudge.ts'; // v13
 
 export interface ParallelSession {
   /** aufeinanderfolgende fehlerfreie Runden in diesem Besuch */
@@ -64,6 +65,9 @@ export function renderResult(
   });
   const newBest = result.allCorrect && stats.bestChains > before.bestChains;
   const rewards = rewardBlock(updateProgressRewards()); // v9 J
+  const nudge = resultNudge({ // v13
+    mode: 'parallel', n: result.total, correct: result.correct, startedAt: Date.now() - state.elapsedMs, newBest, ranked: false,
+  });
   const again = (): void => onAgain(stats.nextStart);
 
   const title = h('h1', { class: 'play-result-title num', tabindex: '-1' },
@@ -89,6 +93,7 @@ export function renderResult(
         title,
         h('p', { class: 'play-result-meta num' }, `${fmt(result.points)} ${t('common.points')}`)),
       resultSegments(result.chains.map((c) => c.correct)),
+      nudge, // v13
       newBest ? insight({
         icon: 'trophy', tone: 'good', title: t('parallel.newBest'), text: t('parallel.newBestText', { n: stats.bestChains }),
       }) : null,

@@ -1,6 +1,7 @@
 // Tab „Wettkampf“ (#/wettbewerbe): gewertete Daily als große Karte, Ranglisten, laufende Wettbewerbe, Gruppen und der
 // eigene Name. Ab 720 px zweispaltig mit den Top-Plätzen von heute direkt auf der Seite.
 // ?join=CODE öffnet „Gruppe beitreten“ mit dem Code (Einladungslink), ?name=1 die Namens-Einstellung.
+// v13 F2: Ohne Konto zeigt ?join= eine Einladungs-Karte; das Konto-Sheet geht über der Seite auf, der Link bleibt.
 import { COUNT_CHOICES, DURATION_DAYS, GROUP_NAME_MAX, normalizeGroupCode, normalizeGroupName } from '../core/challenge.ts';
 import type { ChallengeInfo, GroupInfo, PublicProfile } from '../core/challenge.ts';
 import { LEVEL_NAMES, mixCategories } from '../core/catalog.ts';
@@ -19,19 +20,21 @@ import { t } from '../i18n/index.ts';
 import { addCleanup, go, rerender } from '../router.ts';
 import { app, h } from '../ui/dom.ts';
 import { button, card, columns, group, icon, largeTitle, list, row, segmented } from '../ui/kit.ts';
-import { confirmDialog } from '../ui/modal.ts';
+import { confirmDialog, isModalOpen } from '../ui/modal.ts';
 import { openSheet } from '../ui/sheet.ts';
 import type { SheetHandle } from '../ui/sheet.ts';
 import { toast } from '../ui/toast.ts';
 import { isTablet } from '../ui/viewport.ts';
 import { publicUrl, shareText } from '../platform/index.ts';
 import { openAccountOnProfile } from './settings.ts';
+import { openAccountSheet } from './account-sheet.ts'; // v13 F2
 import { boardList } from './leaderboard.ts';
 import { duelCard } from './duel.ts'; // v9 I
 import { raceCard } from './race/index.ts'; // v12 R1
 import { groupRacesBlock, raceSheetRow } from './race/group.ts'; // v12 R2
 import { liveRaceButton } from './race/live.ts'; // v12 R3
 import { challengeTitle, errorText, notice, participantsText, profileForm, stateValue, whenLine } from './compete-ui.ts';
+import { trackShare } from '../features/nutzung.ts'; // v13 M
 
 /** So viele Plätze zeigt die Vorschau der Tagesrangliste ab 720 px. */
 const PREVIEW_ROWS = 8;
@@ -40,7 +43,7 @@ function challengeRow(c: ChallengeInfo): HTMLElement {
   const v = stateValue(c);
   return row({
     icon: 'trophy', label: challengeTitle(c), sub: [c.groupName, whenLine(c), participantsText(c.participants)].filter(Boolean).join(' · '),
-    value: v.text, valueTone: v.accent ? 'accent' : 'muted', href: `#/challenge/${c.id}`,
+    value: v.text, valueTone: v.accent ? 'accent' : 'muted', href: `#/challenge/${c.id}`, attrs: { 'data-n': 'compete.challenge' },
   });
 }
 
@@ -52,7 +55,7 @@ function dailyHero(c: ChallengeInfo): HTMLAnchorElement {
     ? [t('compete.correctOf', { correct: done.correct, n: done.n }), t('compete.pointsTime', { points: fmt(done.points), time: fmtSeconds(done.timeMs) })]
     : [whenLine(c), t('compete.tasksCount', { n: c.count }), participantsText(c.participants)];
   const open = c.state === 'open';
-  return h('a', { class: 'card hero compete-hero press', href: `#/challenge/${c.id}` },
+  return h('a', { class: 'card hero compete-hero press', href: `#/challenge/${c.id}`, 'data-n': 'compete.daily' },
     h('span', { class: 'compete-hero-head' },
       h('span', { class: 'compete-hero-label' }, done ? challengeTitle(c) : t('home.dailyChallenge')),
       h('span', { class: 'compete-hero-title' }, title),
@@ -70,8 +73,8 @@ function boardsGroup(previewId: string | null): HTMLElement {
     void loadBoard(previewId, null).then((b) => preview.replaceChildren(boardList(b, false, PREVIEW_ROWS)), () => preview.remove());
   }
   return group(t('compete.boards'), preview, list([
-    row({ icon: 'trophy', label: t('compete.boardToday'), value: preview ? t('compete.boardAll') : undefined, href: '#/rangliste' }),
-    row({ icon: 'bars', label: t('compete.boardWeek'), href: '#/rangliste?tab=week' }),
+    row({ icon: 'trophy', label: t('compete.boardToday'), value: preview ? t('compete.boardAll') : undefined, href: '#/rangliste', attrs: { 'data-n': 'compete.board' } }),
+    row({ icon: 'bars', label: t('compete.boardWeek'), href: '#/rangliste?tab=week', attrs: { 'data-n': 'compete.boardWeek' } }),
   ]));
 }
 
@@ -245,7 +248,7 @@ function competeSheet(g: GroupInfo): void {
 function groupSheet(g: GroupInfo): void {
   const invite = button({
     label: t('compete.invite'), kind: 'soft', icon: 'link', full: true,
-    onClick: () => { void shareText(inviteText(g)).then((r) => { if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
+    onClick: () => { void shareText(inviteText(g)).then((r) => { trackShare('group', r); if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
   });
   const leave = button({
     label: g.owner ? t('compete.deleteGroup') : t('compete.leaveGroup'), kind: 'quiet', tone: 'danger',
@@ -275,6 +278,24 @@ function groupSheet(g: GroupInfo): void {
   ]);
 }
 
+/* ---------- Einladung ohne Konto (v13 F2) ---------- */
+
+/**
+ * Konto-Sheet aus der Einladung offen: Nach einer Registrierung liegt der Dialog mit dem Wiederherstellungscode über der
+ * Seite, dann wartet der Beitritt auf onSignedIn (sonst verdeckte das Beitritts-Sheet den Code bzw. umgekehrt).
+ */
+let joinWaitsForAccount = false;
+
+/** „Du bist eingeladen“: beide Knöpfe öffnen dasselbe Konto-Sheet (Anmelden steht dort schon). */
+function inviteCard(code: string, signIn: () => void): HTMLElement {
+  return card([
+    h('h2', { class: 'compete-invite-title' }, icon('person', 22), h('span', null, t('compete.invitedTitle'))),
+    h('p', { class: 'compete-text' }, t('compete.invitedText', { code })),
+    button({ label: t('compete.invitedCreate'), kind: 'primary', full: true, cta: false, onClick: signIn }),
+    button({ label: t('compete.invitedSignIn'), kind: 'link', onClick: signIn }),
+  ], { hero: true, class: 'compete-invite' });
+}
+
 /* ---------- Seite ---------- */
 
 export function renderCompete(query: URLSearchParams): void {
@@ -285,21 +306,39 @@ export function renderCompete(query: URLSearchParams): void {
 
   if (!accountEnabled() || st.status === 'disabled') {
     app.replaceChildren(head, notice(t('compete.noAccountBuild')), raceCard(), duelCard(), // v9 I, v12 R1
-      group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily' })])));
+      group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily', attrs: { 'data-n': 'compete.practice' } })])));
     return;
   }
   if (st.status !== 'signed-in') {
     const unsub = onAccountChange(() => { if (alive) rerender(); });
     addCleanup(unsub);
+    // v13 F2: Konto-Sheet über der Seite statt Sprung ins Profil – der Hash (?join=CODE) bleibt. Nach der Anmeldung zeichnet
+    // onAccountChange die Seite neu und der Beitritt startet; offline (Konto vorhanden, Netz fehlt) wie bisher übers Profil.
+    const join = normalizeGroupCode(query.get('join') ?? '');
+    const here = location.hash;
+    joinWaitsForAccount = false;
+    const signIn = st.status !== 'signed-out' ? openAccountOnProfile : (): void => {
+      if (!join) { openAccountSheet(); return; }
+      joinWaitsForAccount = true;
+      openAccountSheet({
+        reason: 'invite',
+        onSignedIn: () => {
+          joinWaitsForAccount = false;
+          if (location.hash === here) rerender({ keepScroll: true });
+        },
+      });
+    };
     app.replaceChildren(head, columns(
       [st.status === 'loading'
         ? notice(t('compete.loading'))
-        : card([
-          h('p', { class: 'compete-text' }, t('compete.needAccount')),
-          button({ label: t('compete.createAccount'), kind: 'primary', full: true, cta: false, onClick: openAccountOnProfile }),
-        ], { hero: true })],
+        : join && st.status === 'signed-out'
+          ? inviteCard(join, signIn)
+          : card([
+            h('p', { class: 'compete-text' }, t('compete.needAccount')),
+            button({ label: t('compete.createAccount'), kind: 'primary', full: true, cta: false, onClick: signIn }),
+          ], { hero: true })],
       [raceCard(), duelCard(), boardsGroup(null), championsGroup(false, () => alive), // v9 I, K, v12 R1
-        group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily' })]))],
+        group(t('compete.unrankedTitle'), list([row({ icon: 'calendar', label: t('compete.practiceUnranked'), href: '#/train/daily', attrs: { 'data-n': 'compete.practice' } })]))],
     ));
     return;
   }
@@ -313,7 +352,7 @@ export function renderCompete(query: URLSearchParams): void {
     const username = st.status === 'signed-in' ? st.user.username : '';
     const comps = o.competitions;
     const groupsList = o.groups.map((g) => row({
-      icon: 'person', label: g.name, sub: g.members === 1 ? t('compete.groupSubOne', { code: g.code }) : t('compete.groupSub', { n: g.members, code: g.code }), onClick: () => groupSheet(g), chevron: true,
+      icon: 'person', label: g.name, sub: g.members === 1 ? t('compete.groupSubOne', { code: g.code }) : t('compete.groupSub', { n: g.members, code: g.code }), onClick: () => groupSheet(g), chevron: true, attrs: { 'data-n': 'compete.group' },
     }));
     const needName = (fn: () => void) => (): void => { if (o.profile) fn(); else nameSheet(null, username, fn); };
     app.replaceChildren(head, columns(
@@ -324,8 +363,8 @@ export function renderCompete(query: URLSearchParams): void {
           : notice(o.groups.some((g) => g.owner) ? t('compete.noCompetitionsOwner') : t('compete.noCompetitions'))),
         group({ title: t('compete.groups'), meta: o.groups.length ? undefined : t('compete.groupsHint') }, list([
           ...groupsList,
-          row({ icon: 'person', label: t('compete.createGroup'), onClick: needName(createGroupSheet), chevron: true }),
-          row({ icon: 'key', label: t('compete.joinGroup'), onClick: needName(() => joinSheet('')), chevron: true }),
+          row({ icon: 'person', label: t('compete.createGroup'), onClick: needName(createGroupSheet), chevron: true, attrs: { 'data-n': 'compete.createGroup' } }),
+          row({ icon: 'key', label: t('compete.joinGroup'), onClick: needName(() => joinSheet('')), chevron: true, attrs: { 'data-n': 'compete.joinGroup' } }),
         ])),
         group(t('compete.nameTitle'), list([
           row({
@@ -339,7 +378,9 @@ export function renderCompete(query: URLSearchParams): void {
     ));
 
     const join = normalizeGroupCode(query.get('join') ?? '');
-    if (join) needName(() => joinSheet(join))();
-    else if (query.get('name') === '1') nameSheet(o.profile, username);
+    if (join) {
+      // v13 F2: Registrierung aus der Einladung – erst den Wiederherstellungscode lesen lassen, onSignedIn öffnet dann
+      if (!(joinWaitsForAccount && isModalOpen())) needName(() => joinSheet(join))();
+    } else if (query.get('name') === '1') nameSheet(o.profile, username);
   }
 }

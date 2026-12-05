@@ -1,6 +1,6 @@
 {
   "name": "mental-math",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -13,6 +13,13 @@
     "build": "npm run build:pkg && node scripts/build-info.ts && node scripts/clean.ts && tsc -p tsconfig.json && tsc -p tsconfig.sw.json && node scripts/copy-static.ts && node scripts/pages.ts && node scripts/bundle.ts && node scripts/precache.ts",
     "typecheck": "npm run build:pkg && node scripts/build-info.ts && tsc -p tsconfig.check.json",
     "test": "npm run build:pkg && node scripts/build-info.ts && node --test tests/*.test.ts && npm test --workspaces",
+    "build:visual": "PUBLIC_SUPABASE_URL=https://visualtest.supabase.co PUBLIC_SUPABASE_ANON_KEY=sb_publishable_visualtest npm run build",
+    "test:visual": "npm run build:visual && sh tests/visual/docker.sh",
+    "test:visual:update": "npm run build:visual && sh tests/visual/docker.sh --update-snapshots",
+    "test:visual:themes": "npm run build:visual && VISUAL_SET=themes sh tests/visual/docker.sh",
+    "test:visual:appstore": "npm run build:visual && VISUAL_SET=appstore sh tests/visual/docker.sh",
+    "test:visual:ci": "playwright test",
+    "test:visual:ci:themes": "VISUAL_SET=themes playwright test",
     "dev": "npm run build && python3 -m http.server 8080 -d dist",
     "dev:ai": "npm run build && npx wrangler pages dev dist --port 8788",
     "ios:sync": "npm run build && cap sync ios",
@@ -23,10 +30,15 @@
     "local:keys": "node scripts/local-release.ts keys",
     "local:preview": "node scripts/local-release.ts preview",
     "local:testflight": "node scripts/local-release.ts testflight",
-    "local:production": "node scripts/local-release.ts production"
+    "local:production": "node scripts/local-release.ts production",
+    "store:metadata": "node scripts/store-metadata.ts",
+    "store:screenshots": "node scripts/store-screenshots.ts",
+    "version:bump": "node scripts/version-bump.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@capacitor/cli": "8.6.0",
+    "@playwright/test": "1.65.2",
     "@supabase/supabase-js": "2.118.0",
     "@types/node": "^24.19.2",
     "esbuild": "0.28.2",

@@ -8,6 +8,7 @@ import {
 import { perfAt, type ClientMsg, type LobbyPlayer, type RaceBoardRow, type RaceInfo, type RoomPhase, type ServerMsg } from '../../core/race-room.ts';
 import { addSession } from '../../data/storage.ts';
 import { rankedAvailable, ChallengeError, challengeErrorCode } from '../../features/challenge.ts';
+import { getAccountState, onAccountChange } from '../../features/account.ts'; // v13 F2
 import {
   createLiveRace, getRaceInfo, goLive, liveAvailable, liveOpponents, openLive, runsFromBoard, submitAnswers, submittedCount, toSubmitted,
   type LiveHandle, type LiveOpponents, type LiveStatus,
@@ -15,7 +16,7 @@ import {
 import { updateProgressRewards } from '../../features/rewards.ts';
 import { t } from '../../i18n/index.ts';
 import { publicUrl, shareText } from '../../platform/index.ts';
-import { go, setCleanup } from '../../router.ts';
+import { addCleanup, go, rerender, setCleanup } from '../../router.ts';
 import { app, h } from '../../ui/dom.ts';
 import { button, focusHead, group, list, row } from '../../ui/kit.ts';
 import { dock } from '../../ui/dock.ts';
@@ -24,10 +25,12 @@ import { rewardBlock } from '../../ui/rewards.ts';
 import { setTitle } from '../../ui/title.ts';
 import { toast } from '../../ui/toast.ts';
 import { errorText } from '../compete-ui.ts';
+import { openAccountSheet } from '../account-sheet.ts'; // v13 F2
 import { playRace, type RaceOutcome } from './play.ts';
 import { showRaceResult } from './result.ts';
 import { configForm, configLine, loadConfig, saveConfig } from './setup.ts';
 import { createTrack } from './track.ts';
+import { trackShare } from '../../features/nutzung.ts'; // v13 M
 
 export const liveHref = (id: string): string => `#/rennen/${id}/live`;
 const BACK_HREF = '#/wettbewerbe';
@@ -145,13 +148,14 @@ export function renderRaceLive(raceId: string): void {
 
   /* ---------- einfache Bildschirme ---------- */
 
-  function showGone(text: string, title: string = t('race.liveTitle')): void {
+  /** `extra`: Zusatz unter dem Text (v13 F2: „Konto anlegen oder anmelden“, wenn abgemeldet) */
+  function showGone(text: string, title: string = t('race.liveTitle'), extra: Node | null = null): void {
     mode = 'gone';
     live?.stop();
     playing?.stop();
     root.replaceChildren(
       focusHead({ closeLabel: t('race.close'), href: BACK_HREF, title }),
-      h('div', { class: 'stage is-start race-live-gone' }, h('p', { class: 'race-live-gone-text', role: 'status' }, text)),
+      h('div', { class: 'stage is-start race-live-gone' }, h('p', { class: 'race-live-gone-text', role: 'status' }, text), extra),
       dock(button({ label: t('race.liveBack'), kind: 'primary', full: true, href: BACK_HREF })));
     setTitle(t('race.liveTitle'));
     window.scrollTo(0, 0);
@@ -188,7 +192,7 @@ export function renderRaceLive(raceId: string): void {
     }));
     const share = button({
       label: t('race.liveShare'), kind: 'soft', icon: 'link', full: true,
-      onClick: () => { void shareText(t('race.liveShareText', { url: `${publicUrl()}${liveHref(raceId)}` })).then((r) => { if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
+      onClick: () => { void shareText(t('race.liveShareText', { url: `${publicUrl()}${liveHref(raceId)}` })).then((r) => { trackShare('race', r); if (r === 'copied') toast(t('compete.copied'), { kind: 'success' }); }); },
     });
     let action: HTMLElement;
     if (isHost) {
@@ -401,7 +405,22 @@ export function renderRaceLive(raceId: string): void {
 
   /* ---------- Start ---------- */
 
-  if (!rankedAvailable()) { showGone(t('race.liveNeedAccount')); return; }
+  if (!rankedAvailable()) {
+    // v13 F2: abgemeldet – Konto-Sheet über der Seite (der Link bleibt); nach der Anmeldung startet die Seite neu
+    const signedOut = getAccountState().status === 'signed-out';
+    showGone(t('race.liveNeedAccount'), undefined, signedOut
+      ? button({ label: t('compete.createAccount'), kind: 'soft', full: true, onClick: () => openAccountSheet() })
+      : null);
+    if (signedOut) {
+      const stop = onAccountChange((s) => {
+        if (s.status !== 'signed-in') return;
+        stop();
+        if (!dead) rerender();
+      });
+      addCleanup(stop);
+    }
+    return;
+  }
   showLoading(t('race.liveConnecting'));
   void getRaceInfo(raceId).then((d) => {
     if (dead) return;

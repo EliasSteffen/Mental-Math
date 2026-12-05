@@ -25,10 +25,15 @@ import { playerCard } from './profile-card.ts';
 
 type View = ReturnType<typeof rewardView>;
 
+/** Kennung der Abschnitte für die Nutzungsstatistik (v13 M), nach Ziel */
+const SECTION_TAP: Readonly<Record<string, string>> = {
+  '#/quests': 'ach.quests', '#/erfolge/liga': 'ach.league', '#/erfolge/orden': 'ach.badges', '#/erfolge/karten': 'ach.cards', '#/erfolge/shop': 'ach.shop',
+};
+
 /** Abschnitt: Titel + eine antippbare Karte (ganzer Block ist der Link) mit Pfeil. */
 function section(title: string, href: string, body: Child[], cls = ''): HTMLElement {
   return group(title,
-    h('a', { class: `card ach-sec press${cls ? ` ${cls}` : ''}`, href },
+    h('a', { class: `card ach-sec press${cls ? ` ${cls}` : ''}`, href, 'data-n': SECTION_TAP[href] },
       h('div', { class: 'ach-sec-body' }, ...body),
       h('span', { class: 'ach-sec-chevron', 'aria-hidden': 'true' }, icon('chevron-right', 18))));
 }
@@ -121,7 +126,7 @@ function shopSection(): HTMLElement {
 
 function statsSection(): HTMLElement {
   return group(null, list([row({
-    icon: 'bars', label: t('rewards.secStats'), sub: t('rewards.statsRowSub'), href: '#/fortschritt', class: 'ach-stats-row',
+    icon: 'bars', label: t('rewards.secStats'), sub: t('rewards.statsRowSub'), href: '#/fortschritt', class: 'ach-stats-row', attrs: { 'data-n': 'ach.stats' },
   })]));
 }
 

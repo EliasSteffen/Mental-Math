@@ -9,6 +9,8 @@ import { t } from '../i18n/index.ts';
 
 export interface ModalAction {
   label: string; onClick?: () => void; primary?: boolean; danger?: boolean; closes?: boolean;
+  /** Gleichwertige Wahl (z. B. Einwilligung: Ja und Nein gleich deutlich) statt eines leisen Nebenknopfs */
+  soft?: boolean;
   /** Externer Link statt Knopf: neuer Tab, in der iOS-App der In-App-Browser */
   href?: string;
 }
@@ -73,7 +75,7 @@ export function openModal(o: ModalOptions): { close(): void } {
   if (actions.length > 0) {
     el.append(h('div', { class: 'modal-actions' }, actions.map((a) => button({
       label: a.label,
-      kind: a.danger ? 'soft' : a.primary ? 'primary' : 'quiet',
+      kind: a.danger || a.soft ? 'soft' : a.primary ? 'primary' : 'quiet',
       tone: a.danger ? 'danger' : undefined,
       cta: false,
       ...(a.href ? { href: a.href, target: '_blank' } : {}),

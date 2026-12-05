@@ -2,14 +2,17 @@
 // Fokusfalle liefert der Browser, Esc bzw. die Zurück-Geste überspringen, ←/→ blättern, Wisch auf Touch.
 // Zählt bei isModalOpen() mit und sperrt den Seiten-Scroll. Die Höhe richtet sich nach dem längsten Schritt
 // (unsichtbare Platzhalter im selben Grid-Feld), damit Knöpfe beim Blättern nicht springen.
-import { h } from './dom.ts';
+import { app, h } from './dom.ts';
 import { button, icon, setButtonLabel, type IconName } from './kit.ts';
 import { lockScroll } from './scroll-lock.ts';
-import { openModal, trackModal } from './modal.ts';
+import { isModalOpen, openModal, trackModal } from './modal.ts';
+import { isSheetOpen } from './sheet.ts'; // v13 F
 import { t } from '../i18n/index.ts';
 import { ONBOARDING_STEPS, stepForKey, swipeStep, type OnboardingStep } from '../features/onboarding.ts';
-import { getSettings, setSettings } from '../data/storage.ts';
+import { getSettings, isDemoData, setSettings } from '../data/storage.ts';
 import { accountEnabled, getAccountState } from '../features/account.ts';
+import { deferredWelcomeStep, isTabStart } from '../core/deep-link.ts'; // v13 F
+import { track } from '../features/nutzung.ts'; // v13 M
 
 /** Ausblenden (--dur-exit) plus Puffer, danach wird der Dialog geschlossen und entfernt. */
 const EXIT_MS = 220;
@@ -185,6 +188,7 @@ function showTourEnd(onAccount?: () => void, onPlacement?: () => void): void {
   let next: (() => void) | null = null;
   const st = getAccountState();
   const offerAccount = onAccount && accountEnabled() && st.status !== 'disabled' && st.status !== 'signed-in';
+  if (offerAccount) track('onb', { s: 'account_offer' }); // v13 M
   openModal({
     title: t('tour.endTitle'),
     body: t('tour.endText'),
@@ -219,6 +223,7 @@ export function showWelcome(onAccount?: () => void, onPlacement?: () => void): v
         m.startTour('intro', {
           onEnd: (end) => {
             remember();
+            if (end !== 'error') track('onb', { s: end === 'done' ? 'tour_done' : 'tour_skip' }); // v13 M
             if (end === 'done') showTourEnd(onAccount, onPlacement);
             else if (end === 'error') showOnboarding(onAccount, onPlacement);
           },
@@ -243,4 +248,53 @@ export function showOnboarding(onAccount?: () => void, onPlacement?: () => void)
     placement: onPlacement ? { onStart: onPlacement } : null,
     onClose: () => { if (!getSettings().onboardingDone) setSettings({ onboardingDone: true }); },
   });
+}
+
+/* ---------- v13 F: Begrüßung nach einer Einladung aufschieben ---------- */
+
+/** Erst die Seite zeigen, dann begrüßen (ms) – wie der Hinweis „Neu sortiert“ (router.ts) */
+const DEFERRED_DELAY_MS = 900;
+/** Liegt etwas darüber (Toast nach der Runde, Dialog), so oft erneut prüfen, solange die Seite steht */
+const DEFERRED_RETRIES = 8;
+
+let deferred: (() => void) | null = null;
+let deferredTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Neuling kam über einen Einladungslink (app.ts): erst die Einladung; `show` (die Begrüßung) läuft einmal auf der nächsten
+ * Tab-Startseite dieser Sitzung (scheduleDeferredWelcome).
+ */
+export function deferWelcome(show: () => void): void {
+  deferred = show;
+  scheduleDeferredWelcome(); // die erste Seite ist schon gezeichnet
+}
+
+/**
+ * Nach jedem Zeichnen einer Seite (router.ts, neben maybeShowNavHint): auf einer Tab-Startseite kurz danach die
+ * aufgeschobene Begrüßung. Nie über einem Dialog, Sheet, Toast oder Hinweis und nie im Rundgang – dann etwas später
+ * erneut, solange die Seite steht, sonst beim nächsten Zeichnen.
+ */
+export function scheduleDeferredWelcome(): void {
+  if (deferredTimer !== null) clearTimeout(deferredTimer);
+  deferredTimer = null;
+  if (deferred) checkDeferredWelcome(DEFERRED_RETRIES);
+}
+
+function checkDeferredWelcome(retries: number): void {
+  deferredTimer = setTimeout(() => {
+    deferredTimer = null;
+    const show = deferred;
+    if (!show) return;
+    const step = deferredWelcomeStep({
+      onboardingDone: getSettings().onboardingDone,
+      tabStart: isTabStart(location.hash) && !app.querySelector('.crash'),
+      overlay: isModalOpen() || isSheetOpen()
+        || document.querySelector('dialog[open], .sheet, .tour-ui, .toast:not(.is-leaving), .nav-hint') !== null,
+      tourRunning: isDemoData() || document.documentElement.dataset['tour'] !== undefined,
+    });
+    if (step === 'retry' && retries > 0) checkDeferredWelcome(retries - 1);
+    if (step !== 'show' && step !== 'drop') return;
+    deferred = null;
+    if (step === 'show') show();
+  }, DEFERRED_DELAY_MS);
 }

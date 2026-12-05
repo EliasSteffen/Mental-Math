@@ -31,13 +31,15 @@ import type { ChallengeResult } from '../../core/challenge.ts';
 import { maybeAskForReview } from '../../features/app-store.ts';
 import { buildShareCard } from '../../features/share-card.ts';
 import { shareCardButton } from '../../ui/share-card.ts';
-import { duelOutcome, type DuelStats } from '../../core/duel-link.ts'; // v9 I
+import { challengeFromQuery, cleanDuelName, duelOutcome, type DuelStats } from '../../core/duel-link.ts'; // v9 I, v13 F4
+import { getAccountState } from '../../features/account.ts'; // v13 F4
 import { openDuelShare } from '../../features/duel.ts'; // v9 I
 import { startNewDuel } from '../duel.ts'; // v9 I
 import { xpView } from '../../features/xp.ts'; // v10 F
 import { currentGoals } from '../../features/goals.ts'; // v10 F
 import { nextGoalLine } from '../../ui/goals.ts'; // v10 F
 import { leagueEmblem, tierName } from '../../ui/league-badge.ts'; // v9 J, v10 F
+import { resultNudge } from '../../features/nudge.ts'; // v13
 import { tierInfo, tierProgress } from '../../core/league.ts'; // v10 F
 import type { NextGoal } from '../../core/next-goal.ts'; // v10 F
 
@@ -188,17 +190,31 @@ function showRankedResult(ctx: TrainCtx, o: { n: number; correct: number; totalM
   const rankBox = h('div', { class: 'compete-rank', 'aria-live': 'polite' },
     insight({ icon: 'trophy', tone: 'accent', title: t('compete.submitting'), text: t('compete.submittingText') }));
   let server: ChallengeResult | null = null;
-  const boardBtn = button({ label: t('compete.toBoard'), kind: 'soft', icon: 'trophy', href: `#/rangliste?id=${encodeURIComponent(ranked.id)}` });
+  const boardBtn = button({ label: t('compete.toBoard'), kind: 'soft', icon: 'trophy', href: `#/rangliste?id=${encodeURIComponent(ranked.id)}`, n: 'result.board' });
   const share = button({
     label: t('compete.share'), kind: 'outline', icon: 'link',
     onClick: () => {
       const r = server;
-      const line = t('compete.shareText', {
-        title: ranked.title, correct: r?.correct ?? o.correct, n: r?.n ?? o.n, points: fmt(r?.points ?? ctx.points),
-        time: fmtSeconds(r?.timeMs ?? o.totalMs),
-        rank: r?.rank !== null && r?.rank !== undefined ? t('compete.shareRank', { rank: r.rank, total: r.total }) : '',
-      });
-      void shareText(`${line.trim()}\n${publicUrl()}`).then((res) => {
+      const place = r && r.rank !== null ? { rank: r.rank, total: r.total } : null;
+      const correct = r?.correct ?? o.correct;
+      const n = r?.n ?? o.n;
+      const timeMs = r?.timeMs ?? o.totalMs;
+      // v13 F4: Die Daily geht als spielbarer Link mit dem eigenen Ergebnis raus (Name: duelName, sonst der Kontoname)
+      const st = getAccountState();
+      const name = cleanDuelName(getSettings().duelName) || (st.status === 'signed-in' ? cleanDuelName(st.user.username) : '');
+      let text: string;
+      if (ranked.mode === 'daily' && name && n > 0) {
+        const url = `${publicUrl()}#/challenge/${ranked.id}?${challengeFromQuery({ name, c: correct, n, t: timeMs })}`;
+        const rank = place ? t('compete.shareChallengeRank', place) : '';
+        text = t('compete.shareChallenge', { name, correct, n, time: fmtSeconds(timeMs), rank, url });
+      } else {
+        const line = t('compete.shareText', {
+          title: ranked.title, correct, n, points: fmt(r?.points ?? ctx.points), time: fmtSeconds(timeMs),
+          rank: place ? t('compete.shareRank', place) : '',
+        });
+        text = `${line.trim()}\n${publicUrl()}`;
+      }
+      void shareText(text).then((res) => {
         if (res === 'copied') toast(t('compete.copied'), { kind: 'success' });
       });
     },
@@ -225,7 +241,7 @@ function showRankedResult(ctx: TrainCtx, o: { n: number; correct: number; totalM
       o.n ? group({ title: t('train.tasks'), meta: wrongRows.length ? t('train.wrongFirst') : undefined },
         list([...wrongRows, ...rightRows])) : null),
     dock(
-      h('div', { class: 'train-result-actions' }, button({ label: t('train.done'), href: '#/wettbewerbe' }), boardBtn, share),
+      h('div', { class: 'train-result-actions' }, button({ label: t('train.done'), href: '#/wettbewerbe', n: 'result.done' }), boardBtn, share),
       practice));
   setTitle(t('common.roundDone'));
   window.scrollTo(0, 0);
@@ -266,6 +282,7 @@ export function showResult(ctx: TrainCtx): void {
       marks: results.map((r) => r.ev.correct),
     }, publicUrl()))
     : null;
+  shareBtn?.setAttribute('data-n', 'result.share'); // v13 M
 
   // v9 I: Ergebnis dieser Runde für Herausforderungen (Vergleich, Revanche, Daily-Link)
   const mine: DuelStats = { c: correct, p: ctx.points, t: totalMs };
@@ -289,7 +306,7 @@ export function showResult(ctx: TrainCtx): void {
   const weak = results.filter((r) => !r.ev.correct || r.given === null || r.timeMs > 1.5 * r.task.targetMs).map((r) => r.task);
   const retryBtn = correct < n && weak.length > 0
     ? button({
-      label: t('train.practiceMistakes'), kind: 'soft', icon: 'refresh',
+      label: t('train.practiceMistakes'), kind: 'soft', icon: 'refresh', n: 'result.retry',
       onClick: () => {
         try { sessionStorage.setItem('mm.retry', JSON.stringify(weak)); } catch { toast(t('train.notPossible')); return; }
         go('#/train/retry');
@@ -345,6 +362,8 @@ export function showResult(ctx: TrainCtx): void {
   const habitNow = currentHabit(); // v10 C: nach den Belohnungen (eine Reparatur durch Runden verlängert die Serie)
   const ins = roundInsight(results);
   const tasksText = n === 1 ? t('train.tasksOne') : t('train.tasksMany', { n });
+  // v13: höchstens ein Hinweis (Erinnerung, Konto, Herausfordern) – direkt unter Segmenten bzw. Duell-Karte
+  const nudge = resultNudge({ mode: ctx.duel ? 'duel' : mode, n, correct, startedAt: ctx.startedAt, newBest: Boolean(recap.newBest), ranked: false });
 
   // Überschrift bekommt den Fokus: Screenreader lesen „8 von 10 richtig“, Enter = Nochmal, Esc = Übersicht
   const title = h('h1', { class: 'train-result-title num', tabindex: '-1' }, recap.perfect ? t('recap.perfect', { n }) : t('train.resultScore', { good: correct, n }));
@@ -353,7 +372,7 @@ export function showResult(ctx: TrainCtx): void {
       label: t(ctx.duel.them ? 'duel.rematch' : 'duel.send'), kind: 'primary', full: true, icon: 'link',
       onClick: () => ctx.duel && openDuelShare(ctx.duel.base, mine),
     })
-    : button({ label: t('common.again'), kind: 'primary', full: true, onClick: () => go(ctx.restart) });
+    : button({ label: t('common.again'), kind: 'primary', full: true, n: 'result.again', onClick: () => go(ctx.restart) });
   root.replaceChildren(
     h('div', { class: 'stage is-start train-result' },
       h('header', { class: 'train-result-head' },
@@ -363,6 +382,7 @@ export function showResult(ctx: TrainCtx): void {
         vsLastLine(recap)),
       n ? resultSegments(results.map((r) => r.ev.correct)) : null,
       duelBox, // v9 I
+      nudge, // v13
       recap.newBest ? newBestCard(recap.newBest) : null,
       ins ? insightCard(ins) : null,
       statusLine({ todayRounds: habitNow.todayRounds, goalRounds: habitNow.goalRounds, streak: habitNow.streak, freezes: habitNow.freezes }),
@@ -374,7 +394,7 @@ export function showResult(ctx: TrainCtx): void {
     dock(
       h('div', { class: 'train-result-actions' },
         retryBtn,
-        button({ label: t('train.done'), href: '#/' }),
+        button({ label: t('train.done'), href: '#/', n: 'result.done' }),
         ...duelBtns, // v9 I
         shareBtn),
       again));

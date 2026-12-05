@@ -17,12 +17,14 @@ test('Releases: SemVer-Format, Datum, Texte', () => {
   }
 });
 
-test('Releases: absteigend sortiert, erste == package.json', () => {
+test('Releases: absteigend sortiert, erste ≤ package.json', () => {
   for (let i = 1; i < RELEASES.length; i++) {
     assert.ok(compareVersions(RELEASES[i - 1]!.version, RELEASES[i]!.version) > 0);
   }
   const pkg = JSON.parse(read('../package.json')) as { version: string };
-  assert.equal(RELEASES[0]!.version, pkg.version);
+  // version.yml setzt die Version beim ersten Push nach einem Release; die Release Notes dazu folgen bis zum
+  // Pull Request auf release (release-gate.yml prüft sie dort mit scripts/store-metadata.ts)
+  assert.ok(compareVersions(RELEASES[0]!.version, pkg.version) <= 0, `${RELEASES[0]!.version} > package.json ${pkg.version}`);
 });
 
 test('compareVersions / releasesSince', () => {
@@ -30,7 +32,7 @@ test('compareVersions / releasesSince', () => {
   assert.equal(compareVersions('1.2.3', '1.2.3'), 0);
   assert.ok(compareVersions('1.2.3', '2.0.0') < 0);
   assert.deepEqual(releasesSince('').map((r) => r.version), [RELEASES[0]!.version]);
-  assert.deepEqual(releasesSince('1.6.0').map((r) => r.version), ['2.4.1', '2.4.0', '2.3.0', '2.2.0', '2.1.0', '2.0.1', '2.0.0', '1.17.2', '1.17.1', '1.17.0', '1.16.2', '1.16.1', '1.16.0', '1.15.0', '1.14.0', '1.13.0', '1.12.0', '1.11.0', '1.10.0', '1.9.0', '1.8.0', '1.7.0']);
+  assert.deepEqual(releasesSince('1.6.0').map((r) => r.version), ['2.5.0', '2.4.1', '2.4.0', '2.3.0', '2.2.0', '2.1.0', '2.0.1', '2.0.0', '1.17.2', '1.17.1', '1.17.0', '1.16.2', '1.16.1', '1.16.0', '1.15.0', '1.14.0', '1.13.0', '1.12.0', '1.11.0', '1.10.0', '1.9.0', '1.8.0', '1.7.0']);
   assert.deepEqual(releasesSince(RELEASES[0]!.version), []);
 });
 

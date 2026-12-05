@@ -1,0 +1,63 @@
+# Versionsnummer automatisch (scripts/version-bump.ts): Der erste Push auf develop nach einem Release setzt die nächste
+# Minor-Version (2.5.0 → 2.6.0), der erste auf hotfix/* die nächste Patch-Version. Der Workflow committet sie auf den
+# Branch und startet dann den TestFlight-Build (ios.yml) für diesen Stand: Commits mit dem GITHUB_TOKEN lösen selbst
+# keine Workflows aus, Run workflow schon – und das Release-Gate zählt solche Läufe.
+# Major-Version: von Hand in package.json setzen, die Automatik senkt nie. README → Branches, Vorschau & Release.
+name: Version
+
+on:
+  push:
+    branches: [develop, 'hotfix/**']
+
+permissions:
+  contents: write
+  actions: write
+
+# Nacheinander: Ein zweiter Lauf sieht die schon gesetzte Version und lässt sie stehen
+concurrency:
+  group: version-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Version setzen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      # Vom neuesten Stand des Branches aus, nicht vom auslösenden Commit (inzwischen kann mehr gepusht worden sein)
+      - name: Nächste Version
+        id: bump
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git checkout -q "origin/$BRANCH"
+          node scripts/version-bump.ts
+
+      - name: Committen und pushen
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ github.ref_name }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -am "chore(version): $VERSION"
+          git push -q origin "HEAD:$BRANCH" || { git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH"; }
+          {
+            echo "### Version $VERSION"
+            echo "Release Notes für $VERSION in src/releases.ts ergänzen, bevor der Pull Request auf release gemergt wird."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: TestFlight-Build starten (ios.yml)
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: gh workflow run ios.yml --ref "$BRANCH" -f upload=true
