@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RELEASES } from '../src/releases.ts';
+import { compareVersions, RELEASES } from '../src/releases.ts';
 import type { Release } from '../src/types.ts';
 
 const ROOT: string = fileURLToPath(new URL('..', import.meta.url));
@@ -29,9 +29,14 @@ export function notesLang(locale: string): NotesLang {
   return locale.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
-/** „Neu in dieser Version“: Titel, Leerzeile, Highlights als Aufzählung */
-export function releaseNotes(release: Release, lang: NotesLang): string {
-  return [release.title[lang], '', ...release.highlights.map((h) => `• ${h[lang]}`)].join('\n');
+/** „Neu in dieser Version“: Titel, Leerzeile, Highlights als Aufzählung. Mit `storeSince` (Versionen dazwischen kamen
+ *  nie in den Store) folgen alle Versionen nach `storeSince` bis zu dieser, neueste zuerst, durch Leerzeilen getrennt */
+export function releaseNotes(release: Release, lang: NotesLang, releases: readonly Release[] = RELEASES): string {
+  const block = (r: Release): string => [r.title[lang], '', ...r.highlights.map((h) => `• ${h[lang]}`)].join('\n');
+  const since = release.storeSince;
+  if (!since) return block(release);
+  const covered = releases.filter((r) => compareVersions(r.version, since) > 0 && compareVersions(r.version, release.version) < 0);
+  return [release, ...covered].map(block).join('\n\n');
 }
 
 /** Zeichen so gezählt wie bei Apple (Emoji = 1), ohne Leerraum am Anfang und Ende */
@@ -68,7 +73,7 @@ export function prepare(dir: string, version: string, releases: readonly Release
   const release = releases.find((r) => r.version === version);
   if (!release) return { locales: [], errors: [`src/releases.ts hat keine Release Notes für Version ${version}`] };
   const locales = localeFolders(dir);
-  for (const l of locales) writeFileSync(join(dir, l, 'release_notes.txt'), releaseNotes(release, notesLang(l)));
+  for (const l of locales) writeFileSync(join(dir, l, 'release_notes.txt'), releaseNotes(release, notesLang(l), releases));
   return { locales, errors: checkTexts(locales.map((locale) => ({ locale, fields: readTexts(join(dir, locale)) }))) };
 }
 

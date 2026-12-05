@@ -1,6 +1,6 @@
 Kopfrechnen, das im Case sitzt.
 
-Im Consulting-Interview zählt jede Sekunde: 15 % von 2,4 Mio., Wachstum über drei Jahre, die Break-even-Menge – ohne Taschenrechner und unter Druck. Mental Math trainiert genau diese Rechnungen, jeden Tag ein paar Minuten, bis sie sitzen.
+Im Consulting-Interview zählt jede Sekunde: 15 % von 2,4 Mio., Wachstum über drei Jahre, die Break-even-Menge – ohne Taschenrechner und unter Druck. Calchead trainiert genau diese Rechnungen, jeden Tag ein paar Minuten, bis sie sitzen.
 
 AUFGABEN WIE IM CASE
 • 13 Kategorien: Multiplikation, Division, große Zahlen, Prozente, Brüche, Wachstum, Business (Payback, Break-even, TCO, FTE, SLA …), Überschlag, Einheiten, Größenordnungen, Rechentricks, Exhibits und das kleine 1×1 als Drill

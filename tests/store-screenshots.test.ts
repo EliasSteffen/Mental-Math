@@ -100,7 +100,7 @@ test('fastlane/screenshots: jede Sprache der Store-Texte hat alle Screenshots', 
   }
 });
 
-test('Upload: fastlane ersetzt Screenshots nur auf Wunsch, CI wünscht es bei Änderungen seit dem letzten Release', () => {
+test('Upload: fastlane ersetzt Screenshots nur auf Wunsch, CI wünscht es bei Änderungen seit der letzten erfolgreichen Einreichung', () => {
   const fastfile = read('fastlane/Fastfile');
   assert.match(fastfile, /shots = options\[:screenshots\]\.to_s == 'true'/);
   assert.match(fastfile, /skip_screenshots: !shots,/);
@@ -108,8 +108,13 @@ test('Upload: fastlane ersetzt Screenshots nur auf Wunsch, CI wünscht es bei Ä
   assert.match(fastfile, /screenshots_path: screenshots_dir,/);
   const wf = read('.github/workflows/app-store.yml');
   assert.match(wf, /fetch-depth: 2/);
-  assert.match(wf, /BEFORE: \$\{\{ github\.event\.before \}\}/);
-  assert.match(wf, /git diff --quiet "\$BEFORE" HEAD -- fastlane\/screenshots/);
+  // Basis ist die letzte erfolgreiche Einreichung, nicht der vorige Stand von release: Ein gescheiterter Lauf (2.5.0)
+  // lud nie Screenshots hoch, der nächste muss sie nachholen
+  assert.match(wf, /gh run list -R "\$REPO" --workflow app-store\.yml --branch release --event push --status success --limit 1/);
+  assert.match(wf, /if \[ -z "\$BASE" \]; then\n\s+changed=true/);
+  assert.match(wf, /git diff --quiet "\$BASE" HEAD -- fastlane\/screenshots/);
+  assert.match(wf, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+  assert.match(wf, /actions: read/);
   assert.match(wf, /SHOTS: \$\{\{ steps\.shots\.outputs\.changed == 'true' \}\}/);
   assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:"\$SUBMIT" screenshots:"\$SHOTS"/);
   assert.match(wf, /screenshots:\n\s+description: .+\n\s+type: boolean\n\s+default: false/);

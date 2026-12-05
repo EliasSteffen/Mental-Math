@@ -2,6 +2,8 @@
 
 Minimalistischer Kopfrechen-Trainer für Case Interviews (Consulting). Er ist in TypeScript geschrieben (Build per `tsc`) und speichert alle Daten lokal im Browser; mit Konto (Passkey) optional zusätzlich synchronisiert.
 
+Im App Store heißt die App **Calchead** (Untertitel „Mental Math“). Geschichte, Name, Logo und Stimme: [docs/MARKE.md](docs/MARKE.md).
+
 - **13 Kategorien** + „Alle Kategorien“: Kleines 1×1 (Drill, nicht in gemischten Runden), Multiplikation, Division, Große Zahlen, Prozente, Brüche, Wachstum, Business (Payback, Break-even, TCO, FTE, SLA …), Überschlag, Einheiten, Größenordnungen, Rechentricks, Exhibits
 - **Exhibits**: Balken-, Säulen- und Tabellen-Schaubilder lesen und daraus rechnen (Anteil, Wachstum, gewichteter Durchschnitt, relativ vs. absolut)
 - **Deutsch und Englisch** – auch Lernbereich, Lösungswege und KI-Erklärungen
@@ -333,7 +335,7 @@ Läuft auf `ubuntu-latest` mit denselben Secrets wie `ios.yml` (`ASC_KEY_ID`, `A
 npm run store:screenshots
 ```
 
-Das baut die App, spielt den Rundgang auf iPhone 17 Pro Max und iPad Pro 13″ je Sprache ab (`scripts/record-preview.ts --shots`) und gestaltet die Bilder mit Google Chrome ([`scripts/store-screenshots.ts`](scripts/store-screenshots.ts): Überschriften und Chips je Sprache in `SLIDES`; Englisch ohne „math“/„maths“, damit es für alle englischen Stores passt). Nur Texte oder Layout geändert: `npm run store:screenshots -- --no-capture`. Danach die Bilder ansehen und committen. `app-store.yml` lädt sie beim nächsten Release hoch, wenn sich `fastlane/screenshots` seit dem vorigen Stand von `release` geändert hat, und ersetzt dann alle bisherigen Screenshots dieser Sprachen; sonst bleiben die in App Store Connect unangetastet. Per Hand: *Actions → App Store → Run workflow* mit „Screenshots“. Neue Sprache in `fastlane/metadata` → Screenshots neu erzeugen (der Test `tests/store-screenshots.test.ts` erinnert daran).
+Das baut die App, spielt den Rundgang auf iPhone 17 Pro Max und iPad Pro 13″ je Sprache ab (`scripts/record-preview.ts --shots`) und gestaltet die Bilder mit Google Chrome ([`scripts/store-screenshots.ts`](scripts/store-screenshots.ts): Überschriften und Chips je Sprache in `SLIDES`; Englisch ohne „math“/„maths“, damit es für alle englischen Stores passt). Nur Texte oder Layout geändert: `npm run store:screenshots -- --no-capture`. Danach die Bilder ansehen und committen. `app-store.yml` lädt sie beim nächsten Release hoch, wenn sich `fastlane/screenshots` seit der letzten erfolgreichen Einreichung geändert hat (ein gescheiterter Lauf holt sie also beim nächsten nach), und ersetzt dann alle bisherigen Screenshots dieser Sprachen; sonst bleiben die in App Store Connect unangetastet. Per Hand: *Actions → App Store → Run workflow* mit „Screenshots“. Neue Sprache in `fastlane/metadata` → Screenshots neu erzeugen (der Test `tests/store-screenshots.test.ts` erinnert daran).
 
 **Einmalig** (Ruby mit Bundler, z. B. `brew install ruby`):
 

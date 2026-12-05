@@ -4,8 +4,8 @@
 # geht die Version automatisch live.
 # Store-Texte: fastlane/metadata/<Sprache>/*.txt (einmalig mit `bundle exec fastlane download_metadata` holen);
 # die Release Notes erzeugt scripts/store-metadata.ts aus src/releases.ts.
-# Screenshots: fastlane/screenshots/<Sprache>/ (npm run store:screenshots). Sie gehen nur hoch, wenn sie sich seit dem
-# letzten Release geändert haben, und ersetzen dann die bisherigen in App Store Connect.
+# Screenshots: fastlane/screenshots/<Sprache>/ (npm run store:screenshots). Sie gehen nur hoch, wenn sie sich seit der
+# letzten erfolgreichen Einreichung geändert haben, und ersetzen dann die bisherigen in App Store Connect.
 # Per Hand: Actions → App Store → Run workflow (Branch release); „Zur Prüfung einreichen“ aus = nur Texte hochladen.
 # Einrichtung: README.md → iOS-App → App-Store-Einreichung.
 name: App Store
@@ -64,23 +64,28 @@ jobs:
           fi
           echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
 
-      # Push: geändert seit dem vorigen Stand von release? Per Hand: Schalter „Screenshots“.
+      # Push: geändert seit der letzten erfolgreichen Einreichung? Scheitert ein Lauf, holt der nächste die Screenshots
+      # nach; gab es noch keine, gehen sie hoch. Per Hand: Schalter „Screenshots“.
       - name: Screenshots geändert?
         id: shots
         if: steps.key.outputs.ok == 'true'
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
           INPUT: ${{ inputs.screenshots }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           if [ "$EVENT" != push ]; then
             changed=$INPUT
-          elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
-            changed=true
           else
-            git fetch --no-tags --depth=1 origin "$BEFORE"
-            if git diff --quiet "$BEFORE" HEAD -- fastlane/screenshots; then changed=false; else changed=true; fi
+            BASE=$(gh run list -R "$REPO" --workflow app-store.yml --branch release --event push --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+            if [ -z "$BASE" ]; then
+              changed=true
+            else
+              git fetch --no-tags --depth=1 origin "$BASE"
+              if git diff --quiet "$BASE" HEAD -- fastlane/screenshots; then changed=false; else changed=true; fi
+            fi
           fi
           echo "Screenshots hochladen: $changed"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
