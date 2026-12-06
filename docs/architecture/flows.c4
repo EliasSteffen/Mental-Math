@@ -30,7 +30,7 @@ views "Abläufe" {
     calchead.passkeyAuth.client -> calchead.api.auth 'POST /api/auth/refresh' {
       notes 'Ohne Netz bleibt der Status „offline“; sobald das Netz zurück ist, versucht es die App erneut.'
     }
-    calchead.web.start -> calchead.web.features.rundgang 'nur beim ersten Start: Einwilligung, Begrüßung, Rundgang'
+    calchead.web.start -> calchead.web.features.rundgang 'nur beim ersten Start: Einwilligung, Begrüßung, Einstufungstest'
 
     // Container als Rahmen
     include calchead.web, calchead.offlineSync, calchead.passkeyAuth, calchead.api
@@ -39,11 +39,11 @@ views "Abläufe" {
   dynamic view ablauf-runde {
     title 'Eine Trainingsrunde'
     description '''
-      Von „Training starten“ bis zum Ergebnis. Alles passiert lokal; mit Konto synchronisiert der Hintergrund-Sync
+      Von „Jetzt üben“ bis zum Ergebnis. Alles passiert lokal; mit Konto synchronisiert der Hintergrund-Sync
       danach die neuen Versuche.
     '''
 
-    lernende -> calchead.web.seiten.heute 'tippt „Training starten“'
+    lernende -> calchead.web.seiten.heute 'tippt „Jetzt üben“'
     calchead.web.seiten.heute -> calchead.web.router 'go(#/train/<modus>)'
     calchead.web.router -> calchead.web.seiten.training 'renderTrain()'
     loop 'je Aufgabe' {
@@ -57,7 +57,7 @@ views "Abläufe" {
     calchead.web.seiten.training -> calchead.web.daten 'addSession()'
     calchead.web.daten -> calchead.offlineSync.repository 'Datensätze + Outbox'
     calchead.web.seiten.training -> calchead.web.features.motivation 'Belohnungen nach der Runde'
-    calchead.web.features.motivation -> calchead.core.motivation 'XP, Liga, Orden, Quests, Serie'
+    calchead.web.features.motivation -> calchead.core.motivation 'XP, Liga, Orden, Serie'
     calchead.offlineSync.manager -> calchead.offlineSync.engine 'nur mit Konto: Sync nach dem Schreiben' {
       navigateTo ablauf-sync
     }
@@ -276,8 +276,9 @@ views "Abläufe" {
   dynamic view ablauf-release {
     title 'Vom Commit in den Store'
     description '''
-      develop ist die nächste Version (Vorschau, TestFlight), release ist live. Die Website geht erst live, wenn
-      derselbe Code als iOS-Build in TestFlight liegt.
+      develop ist die nächste Version (Vorschau, TestFlight), release ist live. Ein Release geht erst zu Apple, dann
+      nach release: Website, Live-Update und App-Store-Version gehen nach Apples Freigabe gemeinsam live.
+      Mit Label `live-update` am Release-PR geht nichts zu Apple, und der Merge geht sofort.
     '''
 
     entwickler -> lieferung.repo 'PR nach develop mergen'
@@ -286,16 +287,27 @@ views "Abläufe" {
     lieferung.repo -> lieferung.ci.version 'erster Push nach einem Release'
     lieferung.ci.version -> lieferung.ci.ios 'neue Version, TestFlight-Build starten'
     lieferung.ci.ios -> apple.asc 'Upload zu TestFlight'
-    entwickler -> lieferung.repo 'Release-PR develop → release mergen'
-    lieferung.repo -> lieferung.ci.gate 'Release-Gate'
+    entwickler -> lieferung.repo 'Release-PR develop → release öffnen'
+    lieferung.repo -> lieferung.ci.appstore 'PR auf release'
+    lieferung.ci.appstore -> lieferung.ci.gate 'wartet auf das Release-Gate'
     lieferung.ci.gate -> apple.asc 'gleicher Git-Tree in TestFlight?'
+    lieferung.ci.appstore -> lieferung.fastlane 'Store-Texte, Build zuordnen'
+    lieferung.fastlane -> apple.asc 'zur Prüfung einreichen (manuelle Veröffentlichung)'
+    lieferung.ci.appstore -> lieferung.ci.pruefung 'stündliche Abfrage einschalten'
+    loop 'stündlich, bis Apple entschieden hat' {
+      lieferung.ci.pruefung -> apple.asc 'Stand der Prüfung?'
+    }
+    lieferung.ci.pruefung -> lieferung.repo 'freigegeben: Release-PR mergen' {
+      notes 'Abgelehnt: Prüfung „Apple-Prüfung“ rot und ein Kommentar am PR; ein neuer Commit wird neu eingereicht.'
+    }
+    lieferung.ci.pruefung -> lieferung.ci.deploy 'Deploy von release starten'
     parallel {
       lieferung.ci.deploy -> cloudflare 'Produktion deployen'
       lieferung.ci.deploy -> calchead.ota 'Live-Update production'
-      lieferung.ci.appstore -> lieferung.fastlane 'Store-Texte, Build zuordnen'
+      lieferung.ci.pruefung -> apple.asc 'Version im App Store freigeben'
     }
-    lieferung.fastlane -> apple.asc 'zur Prüfung einreichen'
-    apple.asc -> apple.appstore 'nach Freigabe live'
+    apple.asc -> apple.appstore 'Version live'
+    lieferung.ci.deploy -> lieferung.repo 'Tag v<Version> und GitHub-Release'
 
     // Container als Rahmen
     include lieferung, apple

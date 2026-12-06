@@ -6,7 +6,9 @@ model {
   lieferung = system 'Build & Release' {
     summary 'Repository, GitHub Actions, Build-Skripte, Tests und fastlane.'
     description '''
-      Die Website geht erst live, wenn genau dieser Code als iOS-Build in TestFlight liegt (Release-Gate).
+      Ein Release geht erst zu Apple, dann nach `release`: Der Release-PR wird eingereicht, sobald genau dieser Code
+      als iOS-Build in TestFlight liegt (Release-Gate). Nach Apples Freigabe wird er automatisch gemergt, und Website,
+      Live-Update und App-Store-Version gehen gemeinsam live. Label `live-update` am PR: nichts geht zu Apple.
       Ohne GitHub Actions laufen dieselben Schritte lokal: `npm run local:preview | local:testflight | local:production`.
     '''
     icon tech:github
@@ -26,12 +28,12 @@ model {
 
       deploy = workflow 'Deploy' {
         technology 'deploy.yml'
-        summary 'Tests, Build und Deploy: PR-Vorschau, develop → Vorschau, release → Produktion; dazu das Live-Update.'
+        summary 'Tests, Build und Deploy: PR-Vorschau, develop → Vorschau, release → Produktion samt Live-Update, Tag und GitHub-Release.'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/deploy.yml 'deploy.yml'
       }
       ios = workflow 'iOS' {
         technology 'ios.yml (Xcode-Runner)'
-        summary 'Baut die App und lädt sie zu TestFlight hoch, solange die Version neuer ist als auf release.'
+        summary 'Simulator-Build für PRs; lädt bei Pushes auf develop oder hotfix/* die App zu TestFlight hoch, solange die Version neuer ist als auf release.'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/ios.yml 'ios.yml'
       }
       gate = workflow 'Release-Gate' {
@@ -45,9 +47,20 @@ model {
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/version.yml 'version.yml'
       }
       appstore = workflow 'App Store' {
-        technology 'app-store.yml'
-        summary 'Lädt Store-Texte hoch, ordnet den Build zu und reicht ihn zur Prüfung ein.'
+        technology 'app-store.yml, scripts/app-review.ts'
+        summary 'Reicht den Release-PR noch vor dem Merge bei Apple ein; Stand am PR als Prüfung „Apple-Prüfung“.'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/app-store.yml 'app-store.yml'
+      }
+      pruefung = workflow 'App-Prüfung abfragen' {
+        technology 'app-review-poll.yml (stündlich)'
+        summary 'Läuft nur, solange ein Release-PR bei Apple liegt. Nach der Freigabe: PR mergen, Deploy starten, Version freigeben.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/app-review-poll.yml 'app-review-poll.yml'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/scripts/app-review.ts 'scripts/app-review.ts'
+      }
+      promo = workflow 'App Store Werbetext' {
+        technology 'store-promo.yml'
+        summary 'Setzt einen geänderten Werbetext sofort im Store – ohne neue Version und ohne Prüfung.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/store-promo.yml 'store-promo.yml'
       }
       visual = workflow 'Visual' {
         technology 'visual.yml'
@@ -95,6 +108,7 @@ model {
   lieferung.ci.deploy -> lieferung.tests 'typecheck und npm test'
   lieferung.ci.deploy -> lieferung.skripte 'npm run build'
   lieferung.ci.deploy -> lieferung.ci.gate 'Produktion nur nach dem Gate'
+  lieferung.ci.deploy -> lieferung.repo 'Tag v<Version> und GitHub-Release'
   lieferung.ci.deploy -[http]-> cloudflare 'wrangler pages deploy'
   lieferung.ci.deploy -> calchead.ota 'signiertes Manifest (production bzw. beta)'
 
@@ -106,9 +120,16 @@ model {
   lieferung.ci.version -> lieferung.repo 'committet die neue Version'
   lieferung.ci.version -> lieferung.ci.ios 'startet den TestFlight-Build'
 
-  lieferung.ci.appstore -> lieferung.ci.gate 'prüft das Gate'
+  lieferung.ci.appstore -> lieferung.ci.gate 'wartet auf das Gate'
+  lieferung.ci.appstore -[async]-> lieferung.ci.pruefung 'schaltet die stündliche Abfrage ein'
   lieferung.ci.appstore -> lieferung.fastlane 'deliver'
   lieferung.fastlane -[http]-> apple.asc 'Texte, Screenshots, Einreichung'
+
+  lieferung.ci.pruefung -[http]-> apple.asc 'Stand der Prüfung, Version freigeben'
+  lieferung.ci.pruefung -> lieferung.repo 'mergt den Release-PR nach der Freigabe'
+  lieferung.ci.pruefung -> lieferung.ci.deploy 'startet den Deploy von release'
+
+  lieferung.ci.promo -> lieferung.fastlane 'fastlane promo'
 
   lieferung.ci.visual -> lieferung.tests 'Screenshot-Vergleich'
 

@@ -34,12 +34,14 @@ model {
         technology 'src/router.ts, Hash-Routen'
         summary 'Ordnet `#/…` einer Seite zu, räumt die alte Seite auf, merkt Scroll-Positionen.'
         description '''
-          Vier Tabs: *Heute · Lernen · Erfolge · Wettkampf*; Profil hinter dem Liga-Emblem.
+          Vier Tabs: *Heute · Lernen · Fortschritt · Wettkampf*; Profil hinter dem Liga-Emblem. Auf den Tab-Startseiten
+          wechselt ein waagerechter Wisch den Tab (`ui/tab-swipe.ts`, Entscheidungen in `core/tab-swipe.ts`).
           Zeichnet fehlertolerant (Fehlerkarte statt leerer Seite) und meldet jede Seite der Nutzungsstatistik.
         '''
         icon bootstrap:signpost
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/router.ts 'src/router.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/nav.ts 'src/core/nav.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/ui/tab-swipe.ts 'src/ui/tab-swipe.ts'
       }
 
       seiten = component 'Seiten' {
@@ -50,7 +52,7 @@ model {
 
         heute = component 'Heute' {
           technology '#/ · views/home.ts'
-          summary 'Startseite: Tagesempfehlung, Tagesziel, Serie, Quests, Comeback.'
+          summary 'Startseite: „Dein nächster Schritt“ mit den Säulen aller Aufgabentypen, ein Knopf „Jetzt üben“, Kategorien, Mini-Case, Mehr.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/home.ts 'views/home.ts'
         }
         training = component 'Trainingsrunde' {
@@ -67,11 +69,12 @@ model {
           summary 'Methode, Vorgehen, Trick und typische Fehler für jeden Aufgabentyp.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/lernen.ts 'views/lernen.ts'
         }
-        erfolge = component 'Erfolge' {
-          technology '#/erfolge · views/achievements*.ts, progress.ts'
-          summary 'Liga, Orden, Karten, Statistik mit Schwächen und Verlauf.'
-          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/achievements.ts 'views/achievements.ts'
+        fortschritt = component 'Fortschritt' {
+          technology '#/fortschritt · views/fortschritt.ts, progress.ts, achievements*.ts'
+          summary 'Kennzahlen der Woche, Aufgabentypen als Feldstreifen, Fehlermuster; Unterseiten Statistik und Erfolge (Liga, Orden, Shop).'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/fortschritt.ts 'views/fortschritt.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/progress.ts 'views/progress.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/achievements.ts 'views/achievements.ts'
         }
         wettkampf = component 'Wettkampf' {
           technology '#/wettbewerbe, #/rangliste, #/rennen, #/duell'
@@ -123,7 +126,7 @@ model {
         }
         motivation = component 'Motivation' {
           technology 'features/rewards.ts, quests.ts, xp.ts, nudge.ts …'
-          summary 'Belohnungen, Quests, Comeback, Hinweise unter dem Ergebnis.'
+          summary 'Belohnungen, Comeback, Hinweise unter dem Ergebnis; Quests derzeit per Feature-Schalter aus.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/rewards.ts 'features/rewards.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/quests.ts 'features/quests.ts'
         }
@@ -135,7 +138,7 @@ model {
         }
         rundgang = component 'Rundgang & Onboarding' {
           technology 'features/tour.ts, onboarding.ts, whats-new.ts'
-          summary 'Begrüßung, geführter Rundgang auf Demo-Daten, „Was ist neu?“.'
+          summary 'Begrüßung, Rundgang auf Demo-Daten (unter Profil → Hilfe), „Was ist neu?“.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/tour.ts 'features/tour.ts'
         }
       }
@@ -204,7 +207,7 @@ model {
   calchead.web.router -> calchead.web.seiten.heute 'Tab Heute'
   calchead.web.router -> calchead.web.seiten.training 'Runde starten'
   calchead.web.router -> calchead.web.seiten.lernen 'Tab Lernen'
-  calchead.web.router -> calchead.web.seiten.erfolge 'Tab Erfolge'
+  calchead.web.router -> calchead.web.seiten.fortschritt 'Tab Fortschritt'
   calchead.web.router -> calchead.web.seiten.wettkampf 'Tab Wettkampf'
   calchead.web.router -> calchead.web.seiten.profil 'Liga-Emblem → Profil'
 
@@ -220,16 +223,16 @@ model {
   calchead.web.seiten.training -> calchead.web.features.wettkampf 'gewertete Antworten, Duell'
   calchead.web.seiten.training -> calchead.web.features.ki 'Erklären lassen'
 
-  calchead.web.seiten.heute -> calchead.core.bewertung 'Tagesempfehlung, fällige Wiederholungen'
-  calchead.web.seiten.heute -> calchead.core.motivation 'Tagesziel, Serie, Quests'
+  calchead.web.seiten.heute -> calchead.core.bewertung 'Empfehlung, Meisterungs-Säulen, fällige Wiederholungen'
+  calchead.web.seiten.heute -> calchead.core.motivation 'Runden heute, Serie'
   calchead.web.seiten.heute -> calchead.web.daten 'liest Versuche und Runden'
 
   calchead.web.seiten.lernen -> calchead.core.aufgaben 'Methoden, Tricks, Beispiele'
   calchead.web.seiten.lernen -> calchead.web.features.ki 'Methode erklären lassen'
 
-  calchead.web.seiten.erfolge -> calchead.core.motivation 'Liga, Orden, Karten, XP'
-  calchead.web.seiten.erfolge -> calchead.core.bewertung 'Statistik, Schwächen, Verlauf'
-  calchead.web.seiten.erfolge -> calchead.web.daten 'liest Versuche'
+  calchead.web.seiten.fortschritt -> calchead.core.motivation 'Liga, Orden, XP'
+  calchead.web.seiten.fortschritt -> calchead.core.bewertung 'Meisterung, Statistik, Fehlermuster'
+  calchead.web.seiten.fortschritt -> calchead.web.daten 'liest Versuche'
 
   calchead.web.seiten.wettkampf -> calchead.web.features.wettkampf 'Challenges, Ranglisten, Gruppen, Rennen'
 

@@ -35,28 +35,35 @@ model {
       }
 
       bewertung = component 'Bewertung & Lernsteuerung' {
-        technology 'scoring.ts, adaptive.ts, placement.ts, review.ts, progress.ts …'
+        technology 'scoring.ts, adaptive.ts, placement.ts, review.ts, mastery-map.ts …'
         summary 'Score je Aufgabe, Skill je Typ, Auto-Schwierigkeit, Einstufung, Leitner-Wiederholung.'
         description '''
           - `scoring.ts`: Ergebnis, Zeit im Verhältnis zur Zielzeit, Schwierigkeit → Score; Schwächen-Diagnose
           - `adaptive.ts`: Treppe je Aufgabentyp (3 Treffer → schwerer, 2 Fehler in 4 → leichter)
           - `placement.ts`: Einstufungstest → Startstufe
           - `review.ts`: Leitner-Boxen 1, 2, 4, 7, 14 Tage
+          - `mastery-map.ts`: Meisterungs-Karte – Säulen auf Heute und im Ergebnis, Feldstreifen im Tab Fortschritt
           - `daily.ts`, `chain.ts`, `parallel.ts`, `modes.ts`, `progress.ts`
         '''
         icon bootstrap:speedometer
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/scoring.ts 'core/scoring.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/adaptive.ts 'core/adaptive.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/review.ts 'core/review.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/mastery-map.ts 'core/mastery-map.ts'
       }
 
       motivation = component 'Motivation & Fortschritt' {
         technology 'xp.ts, league.ts, badges.ts, quests.ts, habit.ts, comeback.ts …'
         summary 'XP, Level, Liga-Stufen, Orden, Karten, Tagesquests, Serie mit Freeze, Comeback.'
+        description '''
+          Seit v14 sind Quests und Trick-Karten per Feature-Schalter aus (`features.ts`): ausgeblendet und im
+          Hintergrund angehalten, Gewonnenes bleibt. Wieder einschalten = ein Wert + Live-Update.
+        '''
         icon bootstrap:trophy
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/league.ts 'core/league.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/quests.ts 'core/quests.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/rewards.ts 'core/rewards.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/features.ts 'core/features.ts'
       }
 
       wettkampf = component 'Wettkampf-Regeln' {

@@ -34,7 +34,7 @@ views {
       }
     include
       lieferung -> apple with {
-        title 'TestFlight, Store-Texte, Einreichung'
+        title 'TestFlight, Einreichung, Freigabe'
       }
     include
       lieferung -> cloudflare with {
@@ -177,8 +177,9 @@ views {
   view lieferung of lieferung {
     title 'Build & Release'
     description '''
-      Vom Push zum Deploy: GitHub Actions prüfen, bauen und veröffentlichen. Website, Live-Update und App Store
-      gehen erst raus, wenn derselbe Code als TestFlight-Build vorliegt (Release-Gate).
+      Vom Push zum Deploy: GitHub Actions prüfen, bauen und veröffentlichen. Ein Release geht erst zu Apple, dann
+      nach `release`: Website, Live-Update und App-Store-Version gehen erst raus, wenn derselbe Code als
+      TestFlight-Build vorliegt (Release-Gate) und Apple ihn freigegeben hat.
     '''
     include *
     include lieferung.ci.*
