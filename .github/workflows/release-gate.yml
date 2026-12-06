@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: lts/*
       # Release-PR: Die Version setzt version.yml, „Neu in dieser Version“ dazu schreibt man selbst in src/releases.ts.
-      # Fehlen sie (oder sind Store-Texte zu lang), würde erst die Einreichung nach dem Merge scheitern.
+      # Fehlen sie (oder sind Store-Texte zu lang), scheitert sonst erst die Einreichung bei Apple (app-store.yml).
       - name: Release Notes und Store-Texte
         if: github.event_name == 'pull_request'
         run: node scripts/store-metadata.ts
