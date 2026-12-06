@@ -2,7 +2,7 @@ import type { analyse as De } from '../de/progress.ts';
 
 // Namespace 'analyse' (English) – muss exakt dieselben Schlüssel wie de/progress.ts haben
 export const analyse: Record<keyof typeof De, string> = {
-  title: 'Statistics',
+  title: 'Progress',
   sub: 'Last 7 days',
   // Fokus-Karte
   focusLabel: 'Your focus this week',
@@ -36,6 +36,11 @@ export const analyse: Record<keyof typeof De, string> = {
   reviewsNone: 'none due',
   reviewsNext: 'Next on {date}',
   level: 'Level {n}',
+  // v14: "Achievements" row below the views (→ #/erfolge)
+  achievementsTitle: 'Achievements',
+  achievementsLeague: '{league} · Level {level}',
+  achievementsLevel: 'Level {level}',
+  achievementsSub: '{badges} of {total} badges · {xp} XP available',
   xpToNext: '{into} / {needed} XP to level {next}',
   // Kategorien
   categoriesAria: 'Skill per category',

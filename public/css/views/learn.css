@@ -12,20 +12,61 @@
     margin:0; padding:var(--space-5) var(--space-4);
     font-size:var(--text-sm); line-height:1.45; color:var(--muted); text-align:center; overflow-wrap:anywhere;
   }
-  .learn-empty:empty { padding:0; }
+  .learn-empty:empty { position:absolute; padding:0; } /* leer aus dem Fluss: kein Abstand, bleibt aber Live-Region */
 
-  /* Auf dem Telefon ohne Wirkung; ab 720 px laufen die Gruppen in zwei Spalten, jede bleibt am Stück */
-  .learn-groups { display:contents; }
+  /* ---------- v14: Abschnitte (Grundlagen, Prozente & Co, Business, Exhibits) als Zeilen mit Balken ---------- */
+  .learn-search { height:48px; border-radius:14px; }
+  .learn-rec-title { margin-top:2px; }
+  .learn-rec-idea { margin-top:var(--space-2); }
+  .learn-rec-example {
+    margin-top:var(--space-3); padding:10px 12px; border-radius:var(--radius-sm); background:var(--surface-2);
+    font-size:var(--text-md); line-height:1.45; font-weight:500; overflow-wrap:anywhere;
+  }
+  .learn-sec-title { margin-bottom:calc(-1 * var(--space-3)); }
+  .list.is-plain.learn-sections > .learn-sec-row { min-height:62px; padding-block:10px; }
+  .learn-sec-top { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); min-width:0; }
+  .learn-sec-count { flex:none; font-size:var(--text-sm); color:var(--muted); font-weight:500; }
+  .learn-sec-count.is-weak { color:var(--bad); font-weight:var(--weight-semibold); }
+  .learn-sec-bar { display:block; height:4px; margin-top:7px; border-radius:2px; background:var(--surface-2); overflow:hidden; }
+  .learn-sec-fill { display:block; height:100%; width:calc(var(--w, 0) * 1%); border-radius:2px; background:var(--good); }
+  .learn-sec-chev { transition:transform var(--dur-state) var(--ease-out); }
+  .learn-sec-row[aria-expanded="true"] .learn-sec-chev { transform:rotate(180deg); }
+  .learn-sec-body { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; padding:var(--space-2) 0 var(--space-5); }
+  .learn-sec-body[hidden] { display:none; }
   @media (min-width: 720px) {
-    .learn-groups { display:block; columns:2; column-gap:var(--space-5); }
-    .learn-groups > .learn-group { break-inside:avoid; margin-bottom:var(--space-5); }
+    .screen[data-view="learn"]:not(:has(.split)) { max-width:var(--content-max); }
+  }
+
+  /* v14: Die Liste passt auf dem Telefon auf einen Bildschirm (390 × 844 und 375 × 667, Abschnitte zugeklappt): engere
+     Abstände, die Idee der Empfehlung höchstens zwei Zeilen; auf niedrigen Bildschirmen fallen Idee und Untertitel weg */
+  @media (max-width: 719px) {
+    .screen[data-view="learn"]:has(> .learn-sections) { gap:var(--space-4); }
+    .learn-rec.fk-card { padding:18px; }
+    .learn-rec > .learn-rec-idea { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
+    .learn-rec > .fk-go { margin-top:var(--space-3); }
+    .learn-sec-title { margin-bottom:calc(-1 * var(--space-1)); }
+    .list.is-plain.learn-sections > .learn-sec-row { min-height:54px; padding-block:8px; }
+  }
+  @media (max-width: 719px) and (max-height: 800px) {
+    .screen[data-view="learn"]:has(> .learn-sections) { gap:var(--space-3); padding-top:max(44px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+    .learn-search { height:44px; }
+    .learn-rec > .learn-rec-example { margin-top:var(--space-2); padding:8px 12px; }
+    .learn-sec-title { margin-bottom:0; }
+  }
+  @media (max-width: 719px) and (max-height: 720px) {
+    .screen[data-view="learn"]:has(> .learn-sections) { padding-bottom:calc(var(--tabbar-bottom) + var(--tabbar-h) + var(--space-4)); }
+    html:not(.is-large-text) .learn-rec > .learn-rec-example { display:none; } /* bleibt: die Idee in zwei Zeilen */
+    html:not(.is-large-text) .learn-rec .fk-title { font-size:22px; }
+    html:not(.is-large-text) .screen[data-view="learn"] > .large-title .large-title-sub { display:none; }
+    .learn-rec.fk-card { padding:14px 16px 16px; }
+    .learn-rec > .fk-go { min-height:48px; }
+    .list.is-plain.learn-sections > .learn-sec-row { min-height:48px; padding-block:6px; }
   }
 
   /* Master-Detail ab 1024 px (renderSplit, Grundgerüst .split in layout.css): kompakte Liste ohne Tipp-Zeile */
-  .learn-master .learn-groups { display:flex; flex-direction:column; gap:var(--space-4); columns:auto; }
-  .learn-master .learn-groups > .learn-group { margin-bottom:0; }
   .learn-master .row-sub { display:none; }
   .learn-master .row.has-sub { min-height:48px; }
+  .learn-master .learn-rec-idea { display:none; }
 
   /* ---------- Gestapelter Balken (Lernkarte, Kategorie): sicher · in Arbeit · offen ----------
      Anteile über --n (Anzahl); der offene Rest ist die neutrale Spur. */
@@ -35,15 +76,6 @@
   .learn-stack-seg { flex:var(--n, 0) 0 0; min-width:0; }
   .learn-stack-seg.is-full { background:var(--good); }
   .learn-stack-seg.is-half { background:var(--accent); }
-
-  /* ---------- Lernkarte oben in der Liste ---------- */
-  .learn-summary { gap:var(--space-3); }
-  .learn-card-count {
-    margin:0; font-size:var(--text-md); font-weight:var(--weight-semibold); line-height:1.35;
-    font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
-  }
-  .learn-card-bar { display:flex; height:8px; }
-  .learn-summary > :last-child { align-self:flex-start; margin-left:calc(-1 * var(--space-1)); }
 
   /* ---------- Kategorie-Kopf: Balken und „3/6 sicher“ unter dem Titel ---------- */
   .learn-cat-progress { display:flex; align-items:center; gap:var(--space-3); min-width:0; }

@@ -24,10 +24,9 @@ const TODAY: TourChapter = {
   id: 'today', title: 'tour.chToday',
   steps: [
     go('#/'),
-    say('tour.todayHero', '.today-hero', 3200),
-    say('tour.todayStatus', '.status-line', 2400),
-    say('tour.todayTiles', '.today-tiles', 2600),
-    say('tour.todayMore', '.today-more', 2800, 'tablet'),
+    say('tour.todayHero', '.today-card', 3200), // v14 Papier
+    say('tour.todayStatus', '.fk-status', 2400),
+    say('tour.todayTiles', '.today-rows', 2800),
   ],
 };
 
@@ -60,7 +59,7 @@ const LEARN: TourChapter = {
     go('#/'), // Das Kapitel davor endet in einer Runde – dort gibt es keine Tab-Leiste zum Antippen
     tap('[data-tab="learn"]'),
     // Auf dem Telefon hat .learn-groups keine eigene Box (display: contents): dann die erste Gruppe
-    say('tour.learnList', '.learn-groups, .learn-group', 2600, 'narrow'),
+    say('tour.learnList', '.learn-sections', 2600, 'narrow'), // v14: Abschnitte
     go('#/lernen/mult.2x1'),
     say('tour.learnMethod', '.learn-head', 3000),
     say('tour.learnGuide', '.guide-entry', 3000),
@@ -73,8 +72,8 @@ const COMPETE: TourChapter = {
     tap('[data-tab="compete"]'),
     wait(300),
     say('tour.competeDaily', '.compete-hero', 3200),
-    say('tour.competeBoard', '.col:first-child > .group', 2800),
-    say('tour.competeGroups', '.col:last-child > .group:nth-child(2)', 3000),
+    say('tour.competeBoard', '.compete-rank-block', 2800), // v14 Papier
+    say('tour.competeGroups', '.compete-rows', 3000),
   ],
 };
 
@@ -82,28 +81,26 @@ const COMPETE: TourChapter = {
 const EMBLEM = '.account-button';
 const SIDE_PROFILE = '.tabbar-profile';
 
-const ACHIEVEMENTS: TourChapter = {
-  id: 'achievements', title: 'tour.chAchievements',
+/** v14: Fortschritt ist wieder ein Tab (Statistik); Erfolge liegt darunter (#/erfolge) */
+const STATS: TourChapter = {
+  id: 'stats', title: 'tour.chProgress',
   steps: [
     go('#/'),
-    tap('[data-tab="achievements"]'),
+    tap('[data-tab="progress"]'),
     wait(300),
-    say('tour.achOverview', '.pcard', 3000),
-    say('tour.achQuests', '.ach-quests', 3000),
-    say('tour.achShop', 'a[href="#/erfolge/shop"]', 2800),
+    say('tour.progressFocus', '.prog-types', 3400), // v14 Papier: Aufgabentypen als Felder
+    say('tour.progressAchievements', '.prog-rows', 2800),
   ],
 };
 
-const STATS: TourChapter = {
-  id: 'stats', title: 'tour.chStats',
+const ACHIEVEMENTS: TourChapter = {
+  id: 'achievements', title: 'tour.chAchievements',
   steps: [
-    go('#/erfolge'),
-    say('tour.statsRow', '.ach-stats-row', 2600),
-    tap('.ach-stats-row'),
+    go('#/fortschritt'),
+    tap('.prog-rows a[href="#/erfolge"]'),
     wait(300),
-    say('tour.progressFocus', '.prog-focus', 3200),
-    tap('.prog-switch button:nth-child(3)', 'phone'),
-    say('tour.progressHistory', '.heatmap', 3000),
+    say('tour.achOverview', '.pcard', 3000),
+    say('tour.achShop', 'a[href="#/erfolge/shop"]', 2800),
   ],
 };
 
@@ -140,10 +137,9 @@ const V2_TABS: TourChapter = {
   steps: [
     go('#/'),
     say('tour.v2Tabs', '.tabbar', 3000),
-    tap('[data-tab="achievements"]'),
+    go('#/erfolge'), // v14: Erfolge ist Unterseite von Fortschritt
     wait(300),
     say('tour.achOverview', '.pcard', 2800),
-    say('tour.achQuests', '.ach-quests', 2600),
     say('tour.achShop', 'a[href="#/erfolge/shop"]', 2400),
   ],
 };
@@ -176,7 +172,7 @@ const STORE: TourChapter = {
   id: 'store', title: 'tour.chStart', tasks: ['mult.2x1', 'mult.square'],
   steps: [
     go('#/'),
-    say('tour.store1', '.today-hero', 2800),
+    say('tour.store1', '.today-card', 2800),
     go(TRAIN),
     say('tour.store2', '.train-q', 1800),
     answer(),
@@ -189,19 +185,19 @@ const STORE: TourChapter = {
     go('#/wettbewerbe'),
     wait(500),
     say('tour.store5', '.compete-hero', 2800),
-    go('#/erfolge'),
+    go('#/fortschritt'), // v14: Fortschritt mit Fokus der Woche
     wait(300),
-    say('tour.store6', '.pcard', 2600),
+    say('tour.store6', '.prog-types', 2600),
     go('#/'),
     say('tour.store7', undefined, 2000),
   ],
 };
 
 export const TOURS: Readonly<Record<TourId, Tour>> = {
-  intro: { id: 'intro', chapters: [START, TODAY, TASK, MISTAKE, LEARN, COMPETE, ACHIEVEMENTS, STATS, SETTINGS] },
+  intro: { id: 'intro', chapters: [START, TODAY, TASK, MISTAKE, LEARN, STATS, ACHIEVEMENTS, COMPETE, SETTINGS] }, // v14: Reihenfolge der Tabs
   v2: { id: 'v2', chapters: [V2_TABS, V2_SETTINGS, V2_IPAD] },
   store: { id: 'store', chapters: [STORE] },
 };
 
 /** Einzeln abspielbar (Profil → Hilfe & Info) */
-export const REPLAY_CHAPTERS: readonly TourChapter[] = [TODAY, TASK, MISTAKE, LEARN, COMPETE, ACHIEVEMENTS, STATS, SETTINGS];
+export const REPLAY_CHAPTERS: readonly TourChapter[] = [TODAY, TASK, MISTAKE, LEARN, STATS, ACHIEVEMENTS, COMPETE, SETTINGS];

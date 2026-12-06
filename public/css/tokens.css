@@ -169,8 +169,8 @@
 
     /* Shell-Maße */
     --gutter:16px;
-    --tabbar-h:64px;
-    --tabbar-bottom:max(16px, env(safe-area-inset-bottom, 0px));
+    --tabbar-h:60px; /* v14: Leiste über die ganze Breite; darunter nur der Abstand zur Home-Leiste */
+    --tabbar-bottom:max(6px, env(safe-area-inset-bottom, 0px));
     --sidebar-w:calc(84px * var(--type-scale-cap, 1)); /* „Fortschritt“ passt ungekürzt (12 px, auch halbfett) */
     --content-max:640px;
     --focus-max:480px;

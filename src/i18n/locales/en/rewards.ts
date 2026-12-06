@@ -6,6 +6,7 @@ export const rewards: Record<keyof typeof De, string> = {
   // v11 E: Achievements hub
   sub: 'Your journey and rewards',
   back: 'Achievements',
+  backProgress: 'Progress', // v14: achievements is a sub-page of progress
   secQuests: 'Quests today',
   secLeague: 'League',
   secBadges: 'Badges',
@@ -116,7 +117,7 @@ export const rewards: Record<keyof typeof De, string> = {
   newBadge: 'New badge: {name}',
   newCard: 'Trick card unlocked',
   more: '+{n} more',
-  introToast: 'New: leagues, badges & trick cards – see Achievements.',
+  introToast: 'New: leagues, badges & trick cards – see Progress › Achievements.',
   introAction: 'View',
   learnCardOpen: 'Trick card unlocked',
   learnCardLocked: 'Trick card: skill {score} / {needed}',

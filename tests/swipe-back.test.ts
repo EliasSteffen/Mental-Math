@@ -10,10 +10,11 @@ import {
 const PREV = 'lernen'; // beliebige Seite, die keine Runde ist
 
 test('Unterseiten erlauben den Wisch, Tab-Startseiten nicht', () => {
-  const yes = ['/erfolge/shop', 'erfolge/sammlung', '/lernen/mul-2', '/lernen/x/schritte', '/profil', '/profil/training', '/fortschritt', '/analyse',
-    '/quests', '/custom', '/rangliste?board=a', '/duell?d=abc', '/case', '/rennen', '/rennen/reihum', '/rennen/abc123', '/rennen/abc123/live', '#/erfolge/shop'];
+  // v14: Fortschritt ist ein Tab (Zurück erst auf „Alle Statistiken“), Erfolge eine Unterseite davon, Wettkampf hat „Ranglisten & Gruppen“
+  const yes = ['/erfolge/shop', 'erfolge/sammlung', '/lernen/mul-2', '/lernen/x/schritte', '/profil', '/profil/training', '/fortschritt/statistik',
+    '/erfolge', '/wettbewerbe/gruppen', '/analyse', '/quests', '/custom', '/rangliste?board=a', '/duell?d=abc', '/case', '/rennen', '/rennen/reihum', '/rennen/abc123', '/rennen/abc123/live', '#/erfolge/shop'];
   for (const p of yes) assert.equal(swipeBackAllowed(p, PREV), true, p);
-  const no = ['', '/', '#/', '/lernen', '/erfolge', '/wettbewerbe', '/wettbewerbe?tab=x', '/lernen?q=1', '/train/add', '/chain', '/parallel', '/einstufung',
+  const no = ['', '/', '#/', '/lernen', '/fortschritt', '/fortschritt?x=1', '/wettbewerbe', '/wettbewerbe?tab=x', '/lernen?q=1', '/train/add', '/chain', '/parallel', '/einstufung',
     '/challenge/abc', '/case/random', '/case/c1', '/unbekannt'];
   for (const p of no) assert.equal(swipeBackAllowed(p, PREV), false, p);
 });
@@ -54,7 +55,8 @@ test('Plugin-Meldung und Web-Geste', () => {
   assert.equal(webSwipeWanted({ ...o, blocked: true }), false);
   assert.equal(webSwipeWanted({ ...o, path: '/lernen/x' }), false, 'macht die alte Swift-Regel schon selbst');
   assert.equal(webSwipeWanted({ ...o, path: '/profil' }), true);
-  assert.equal(webSwipeWanted({ ...o, path: '/erfolge' }), false);
+  assert.equal(webSwipeWanted({ ...o, path: '/erfolge' }), true, 'v14: Erfolge ist eine Unterseite von Fortschritt');
+  assert.equal(webSwipeWanted({ ...o, path: '/fortschritt' }), false, 'v14: Tab-Startseite');
   assert.equal(webSwipeWanted({ ...o, previousPath: null }), false);
 });
 

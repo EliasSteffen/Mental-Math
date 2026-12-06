@@ -19,11 +19,11 @@ export interface PrimaryAction {
 
 /** Kanonische Adressen der Tabs (Aliase #/analyse und #/settings löst der Router auf). */
 export const TAB_HREF: Readonly<Record<TabId, string>> = {
-  today: '#/', learn: '#/lernen', achievements: '#/erfolge', compete: '#/wettbewerbe',
+  today: '#/', learn: '#/lernen', progress: '#/fortschritt', compete: '#/wettbewerbe',
 };
 
-const TAB_LABEL: Readonly<Record<TabId, 'common.tabToday' | 'common.tabLearn' | 'common.tabAchievements' | 'common.tabCompete'>> = {
-  today: 'common.tabToday', learn: 'common.tabLearn', achievements: 'common.tabAchievements', compete: 'common.tabCompete',
+const TAB_LABEL: Readonly<Record<TabId, 'common.tabToday' | 'common.tabLearn' | 'common.tabProgress' | 'common.tabCompete'>> = {
+  today: 'common.tabToday', learn: 'common.tabLearn', progress: 'common.tabProgress', compete: 'common.tabCompete',
 };
 
 const isTabId = (x: string | undefined): x is TabId => x !== undefined && Object.hasOwn(TAB_LABEL, x);

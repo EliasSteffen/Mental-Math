@@ -1,4 +1,5 @@
-// Tab „Fortschritt“ (Ruhiger Fokus): Fokus-Karte, KPI-Zeile und vier Ansichten (Überblick · Kategorien · Verlauf · Fehler).
+// „Alle Statistiken“ (v14: Unterseite des Tabs Fortschritt, #/fortschritt/statistik): Fokus-Karte, KPI-Zeile und vier
+// Ansichten (Überblick · Kategorien · Verlauf · Fehler). Die Startseite des Tabs baut views/fortschritt.ts.
 // Die Ansichten schalten lokal um (kein rerender); die Auswahl merkt sich sessionStorage. Alle Daten liegen synchron vor,
 // daher keine Skeletons (E22).
 import type { Activity, Attempt, Settings } from '../types.ts';
@@ -8,12 +9,11 @@ import { categoryStats, overall } from '../core/scoring.ts';
 import { apmSeries, dayKey } from '../core/progress.ts';
 import { roundsHeatmap } from '../core/habit.ts'; // v9 B
 import { currentHabit } from '../features/habit.ts'; // v10
-import { xpView } from '../features/xp.ts'; // v10 P
 import { dueReviews, nextDue } from '../core/review.ts';
 import { getMethod } from '../core/methods.ts';
 import { lw } from '../core/l10n.ts';
 import { getAttempts, getSettings, getReviews, getActivity, getDailyResults, getSessions } from '../data/storage.ts';
-import { heatmapGrid, progressBar, sparkline } from '../ui/charts.ts';
+import { heatmapGrid, sparkline } from '../ui/charts.ts';
 import { app, h, appendChildren, type Child } from '../ui/dom.ts';
 import { backLink, barList, button, card, columns, group, icon, kpis, largeTitle, list, row, segmented, steps } from '../ui/kit.ts';
 import { openSheet } from '../ui/sheet.ts';
@@ -26,7 +26,7 @@ import {
   relativeDay, rollingMean, trendOf, weekRounds, weekRoundsScaleMax, type FocusState, type PatternCounts,
 } from './progress-data.ts';
 
-type View = 'overview' | 'categories' | 'history' | 'errors';
+export type View = 'overview' | 'categories' | 'history' | 'errors';
 
 const VIEWS: readonly View[] = ['overview', 'categories', 'history', 'errors'];
 const VIEW_LABEL = {
@@ -48,6 +48,9 @@ function loadView(): View {
     return 'overview';
   }
 }
+
+/** v14: Ansicht, mit der „Alle Statistiken“ öffnet (Zeilen im Tab Fortschritt). */
+export function rememberView(v: View): void { saveView(v); }
 
 function saveView(v: View): void {
   try {
@@ -159,18 +162,10 @@ function overviewView(attempts: Attempt[], settings: Settings, now: number): HTM
       sub: next !== null && next > now ? t('analyse.reviewsNext', { date: dateFmt.format(new Date(next)) }) : undefined,
     });
 
-  const xp = xpView(); // v10 P: Level aus dem XP-Konto
-  const level = h('div', { class: 'prog-level' },
-    h('div', { class: 'prog-level-head' },
-      h('span', { class: 'prog-level-label' }, t('analyse.level', { n: xp.level })),
-      h('span', { class: 'prog-level-meta num' },
-        t('analyse.xpToNext', { into: fmt(xp.into), needed: fmt(xp.needed), next: xp.level + 1 }))),
-    progressBar(xp.needed > 0 ? (xp.into / xp.needed) * 100 : 0, { decorative: true }),
-    h('a', { class: 'prog-level-balance num', href: '#/erfolge/shop' }, t('shop.playerBalance', { n: fmt(xp.balance) }))); // v10 P
-
+  // v14: Level und XP stehen in der Zeile „Erfolge“ unter den Ansichten
   return h('div', { class: 'prog-view' },
     weekCard(settings.dailyGoalRounds, now),
-    list([reviewRow, level]));
+    list([reviewRow]));
 }
 
 /* ---------- Kategorien ---------- */
@@ -257,7 +252,7 @@ function historyView(attempts: Attempt[], settings: Settings, now: number): HTML
 
 /* ---------- Fehler ---------- */
 
-const PATTERNS: ReadonlyArray<readonly [keyof PatternCounts, 'analyse.patternZeros' | 'analyse.patternSlow' | 'analyse.patternClose' | 'analyse.patternWrong' | 'analyse.patternSkipped']> = [
+export const PATTERNS: ReadonlyArray<readonly [keyof PatternCounts, 'analyse.patternZeros' | 'analyse.patternSlow' | 'analyse.patternClose' | 'analyse.patternWrong' | 'analyse.patternSkipped']> = [
   ['nullen', 'analyse.patternZeros'],
   ['slow', 'analyse.patternSlow'],
   ['knapp', 'analyse.patternClose'],
@@ -320,8 +315,9 @@ export function renderAnalyse(): void {
   const attempts = getAttempts();
   const settings = getSettings();
   const now = Date.now();
-  const back = backLink({ label: t('rewards.back'), href: '#/erfolge' }); // v11 E
-  const title = largeTitle(t('rewards.statsTitle'), t('analyse.sub'));
+  // v14: Unterseite des Tabs Fortschritt
+  const back = backLink({ label: t('analyse.title'), href: '#/fortschritt' });
+  const title = largeTitle(t('fokus.stats'), t('analyse.sub'));
 
   // Noch nichts geübt: nur die ruhige Einladung, keine leeren Diagramme
   if (!attempts.length) {

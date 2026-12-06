@@ -53,8 +53,6 @@ export const train = {
   avgPerTask: 'Ø {time} pro Aufgabe',
   tasks: 'Aufgaben',
   wrongFirst: 'falsche zuerst',
-  showCorrect: '{n} richtige anzeigen',
-  hideCorrect: 'Richtige ausblenden',
   rowWrong: 'deine {given} · richtig {right}',
   rowSkipped: 'übersprungen · richtig {right}',
   practiceMistakes: 'Fehler üben',

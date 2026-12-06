@@ -3,6 +3,7 @@
 @import "base.css";
 @import "layout.css";
 @import "components.css";
+@import "views/fokus.css"; /* v14 Papier: gemeinsame Muster der Tab-Seiten */
 @import "views/today.css";
 @import "views/train.css";
 @import "views/progress.css";
