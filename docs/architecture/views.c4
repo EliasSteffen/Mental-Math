@@ -1,0 +1,190 @@
+// Strukturansichten: vom Überblick bis in die einzelnen Bausteine. Ein Klick auf ein Element mit eigener
+// Ansicht springt dorthin (z. B. Calchead → Bausteine → Web-App → Seiten).
+
+global {
+  styleGroup legende {
+    style element.tag = #optional {
+      border dashed
+    }
+    style element.tag = #lazy {
+      border dotted
+    }
+  }
+}
+
+views {
+
+  global style legende
+
+  view index {
+    title 'Überblick'
+    description '''
+      Wer Calchead nutzt, woraus es grob besteht und mit welchen fremden Diensten es spricht.
+      Gestrichelter Rahmen: optional (schaltet sich ohne Konfiguration ab).
+      Klick auf **Calchead** führt zu den Bausteinen, auf **Build & Release** zur Lieferkette.
+    '''
+    include *
+    include
+      lernende -> calchead with {
+        title 'übt im Browser, als PWA oder in der iOS-App'
+      }
+    include
+      lieferung -> calchead with {
+        title 'baut Web-App, iOS-App und Live-Updates'
+      }
+    include
+      lieferung -> apple with {
+        title 'TestFlight, Einreichung, Freigabe'
+      }
+    include
+      lieferung -> cloudflare with {
+        title 'deployt Website, Functions und Worker'
+      }
+    include
+      calchead -> apple with {
+        title 'Store-Version abfragen'
+      }
+    style calchead {
+      size xlarge
+    }
+  }
+
+  view bausteine of calchead {
+    title 'Bausteine von Calchead'
+    description '''
+      Die Container von Calchead. Die Web-App läuft im Browser und – unverändert – in der iOS-Hülle.
+      Der **geteilte Kern** ist DOM-frei und wird von Web-App, API und Race Room gemeinsam genutzt.
+      Blau: Netzwerkaufruf, gestrichelt orange: zeitgesteuert bzw. Push, grau: Aufruf im selben Prozess.
+    '''
+    include *
+    include lernende, gemini, umami, pushdienste, apple
+    exclude lieferung
+    exclude apple -> calchead.ios
+    style calchead.core {
+      color green
+    }
+  }
+
+  view web-app of calchead.web {
+    title 'Web-App: Schichten'
+    description '''
+      Innen von oben nach unten: **Start** → **Router** → **Seiten** → **Features** → Daten- und Plattform-Schicht,
+      alle stützen sich auf den **geteilten Kern**. Nur die Plattform-Schicht kennt den Unterschied zwischen
+      Website und iOS-App.
+    '''
+    include *
+    include calchead.core, calchead.offlineSync, calchead.passkeyAuth
+    include calchead.api, calchead.sw, calchead.ios, calchead.ota
+    exclude calchead.ios -> calchead.web
+    exclude calchead.api -> *, calchead.sw -> *, apple
+    style calchead.core {
+      color green
+    }
+  }
+
+  view seiten {
+    title 'Seiten und was sie nutzen'
+    description '''
+      Je Tab eine Seite. Woher holt sie ihre Logik (Kern), ihre Daten (Datenschicht) und ihre Dienste (Features)?
+      Einstieg zum Lesen: `src/router.ts` → `draw()`.
+    '''
+    include calchead.web.router
+    include calchead.web.seiten.*
+    include calchead.web.features.*
+    include calchead.web.daten
+    include calchead.core.aufgaben, calchead.core.bewertung, calchead.core.motivation
+    exclude calchead.web.features.* -> calchead.core.*
+    exclude calchead.web.features.* -> calchead.web.daten
+    exclude calchead.web.features.nutzung, calchead.web.features.rundgang
+    autoLayout LeftRight
+    style calchead.core.* {
+      color green
+    }
+    style calchead.web.features.* {
+      color indigo
+    }
+  }
+
+  view kern of calchead.core {
+    title 'Geteilter Kern'
+    description '''
+      Die Fachlogik ohne DOM. Dieselben Module laufen im Browser, in den Pages Functions und im Durable Object –
+      und in den Tests direkt mit Node. Wer eine Regel ändern will, ändert sie hier.
+    '''
+    include *
+    include calchead.web, calchead.api, calchead.raceRoom
+    exclude calchead.web -> calchead.api, calchead.api -> calchead.raceRoom
+    style calchead.core.* {
+      color green
+    }
+  }
+
+  view backend of calchead.api {
+    title 'API und Worker'
+    description '''
+      Die Routen unter `/api/*`: jede Datei in `functions/api` ruft einen Handler in `server/` auf.
+      Speicher ist die Cloud-Datenbank; zwei Worker liefern Durable Objects für Rate-Limit und Live-Rennen.
+    '''
+    include *
+    include calchead.web, calchead.sw, calchead.passkeyAuth.server
+    include calchead.db, calchead.raceRoom, calchead.rateLimiter, calchead.core
+    include gemini, umami, pushdienste
+    exclude calchead.raceRoom -> *, calchead.web -> calchead.core, calchead.web -> calchead.passkeyAuth.server
+    exclude calchead.web -> calchead.sw
+    style calchead.core {
+      color green
+    }
+  }
+
+  view datenbank of calchead.db {
+    title 'Cloud-Datenbank'
+    description '''
+      Tabellengruppen in Supabase und wer sie benutzt. Die Server-Routen gehen über SQL-Funktionen (`service_role`);
+      direkt mit dem Access-Token des Kontos (Row Level Security) greifen nur die beiden Pakete zu.
+      Reihenfolge der Skripte: README → Daten.
+    '''
+    include *
+    include calchead.api.auth, calchead.api.challenge, calchead.api.push
+    include calchead.passkeyAuth.supabase, calchead.offlineSync.supabase
+  }
+
+  view pakete {
+    title 'Eigene Pakete'
+    description '''
+      `passkey-auth` und `offline-sync` sind framework-frei und eigenständig getestet (`npm test --workspaces`).
+      Die App bindet sie über `src/vendor/*` ein: `storage.ts` gleich beim Start, `auth.ts` erst bei Bedarf.
+    '''
+    include calchead.passkeyAuth.*, calchead.offlineSync.*
+    include calchead.web.features.konto, calchead.web.features.sync, calchead.web.daten
+    include calchead.api.auth, calchead.api.challenge
+    include calchead.db.konten, calchead.db.training, calchead.lokal
+    style calchead.passkeyAuth.*, calchead.offlineSync.* {
+      color indigo
+    }
+  }
+
+  view ios-app of calchead.ios {
+    title 'iOS-App'
+    description '''
+      Eine Capacitor-Hülle um die Web-App. Die iOS-Brücke in der Plattform-Schicht spricht mit drei eigenen
+      Swift-Plugins und den offiziellen Capacitor-Plugins. Neue Web-Stände kommen als Live-Update.
+    '''
+    include *
+    include calchead.web.plattform.nativ, calchead.web, calchead.ota, calchead.core.liveupdate
+    include apple.appstore, apple.lookup, lieferung.skripte
+  }
+
+  view lieferung of lieferung {
+    title 'Build & Release'
+    description '''
+      Vom Push zum Deploy: GitHub Actions prüfen, bauen und veröffentlichen. Ein Release geht erst zu Apple, dann
+      nach `release`: Website, Live-Update und App-Store-Version gehen erst raus, wenn derselbe Code als
+      TestFlight-Build vorliegt (Release-Gate) und Apple ihn freigegeben hat.
+    '''
+    include *
+    include lieferung.ci.*
+    include entwickler, cloudflare, apple.asc, apple.appstore
+    include calchead.ota, calchead.web, calchead.ios
+    exclude calchead.web -> *, calchead.ios -> *
+  }
+}

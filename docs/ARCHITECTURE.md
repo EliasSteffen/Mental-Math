@@ -1,5 +1,7 @@
 # Architektur-Analyse (Stand v4, vor TypeScript-Migration)
 
+> **Historisch.** Den aktuellen Aufbau zeigt das Architekturmodell in [architecture/](architecture/README.md) (LikeC4, `npm run arch`).
+
 ## Überblick
 
 ```

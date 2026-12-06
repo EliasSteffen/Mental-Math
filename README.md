@@ -448,6 +448,18 @@ Fortschritt und Statistiken liegen lokal in IndexedDB. Ohne Konto bleibt alles a
 
 **Update auf 1.14.0:** `packages/passkey-auth/sql/001_passkey_auth.sql` (Gnadenfrist und Wiederverwendungserkennung beim Refresh, Sitzungen höchstens 90 Tage) und `sql/002_training_data.sql` (Löschen samt Lösch-Markierung in einem Aufruf) erneut einspielen. Beide sind idempotent; ob zuerst SQL oder Server ausgerollt wird, ist egal.
 
+## Architektur
+
+Wie die App aufgebaut ist, zeigt ein Architekturmodell in [LikeC4](https://likec4.dev) unter [docs/architecture/](docs/architecture/README.md): Überblick, Bausteine, Schichten der Web-App, Seiten, geteilter Kern, API und Worker, Datenbank, eigene Pakete, iOS-App, Build & Release, Verteilung und Umgebungen – dazu zehn Abläufe Schritt für Schritt (App-Start, Trainingsrunde, Passkey-Anmeldung, Sync, Live-Rennen, Release …).
+
+```bash
+npm run arch         # interaktive Diagramme: http://localhost:5173
+```
+
+```bash
+npm run arch:build   # eine Datei dist-architektur/index.html zum Weitergeben
+```
+
 ## Struktur
 
 ```
@@ -483,6 +495,7 @@ workers/rate-limiter/       ← Worker mit dem Durable Object RateLimiter (eigen
 workers/race-room/          ← Worker mit dem Durable Object RaceRoom für Live-Rennen (eigener Deploy-Workflow)
 tests/                      ← node --test (*.test.ts)
 docs/                       ← SPEC, ARCHITECTURE, PLAN-*
+docs/architecture/          ← Architekturmodell (LikeC4): npm run arch | arch:build | arch:check
 .github/workflows/deploy.yml  ← CI/CD: Tests + Build + Deploy auf Cloudflare Pages (PR- und develop-Vorschau, Produktion mit Release-Gate, Live-Update-Manifest)
 .github/workflows/release-gate.yml ← Produktion nur mit iOS-Build desselben Codes (scripts/release-gate.ts)
 .github/workflows/app-store.yml ← Release-PR zu Apple einreichen (scripts/app-review.ts)

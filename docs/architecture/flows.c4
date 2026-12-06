@@ -1,0 +1,315 @@
+// Abläufe: Schritt für Schritt durch die wichtigsten Wege durch das System. In der Ansicht lassen sich die Schritte
+// einzeln abspielen; die Sequenz-Varianten zeigen Anfragen und Antworten als Sequenzdiagramm.
+
+views "Abläufe" {
+
+  dynamic view ablauf-start {
+    title 'App-Start'
+    description '''
+      Was beim Öffnen passiert (`src/app.ts`). Jeder Schritt ist einzeln abgesichert: Ein Fehler wird gemeldet,
+      die übrigen Schritte laufen weiter – die Seite bleibt nie leer.
+    '''
+
+    lernende -> calchead.web.start 'öffnet die App'
+    calchead.web.start -> calchead.web.plattform.nativ 'nur iOS: vorgemerktes Live-Update anwenden' {
+      notes 'Lädt die WebView nicht binnen 5 Sekunden neu, geht es mit dem laufenden Bundle weiter.'
+    }
+    calchead.web.start -> calchead.web.daten 'initStorage()'
+    calchead.web.daten -> calchead.offlineSync.repository 'Repository öffnen'
+    calchead.offlineSync.repository -> calchead.offlineSync.adapters 'Adapter wählen'
+    calchead.offlineSync.adapters -> calchead.lokal 'Daten laden (IndexedDB, sonst localStorage)'
+    calchead.web.start -> calchead.web.router 'startRouter()'
+    calchead.web.router -> calchead.web.seiten.heute 'erste Seite zeichnen'
+    parallel {
+      calchead.web.start -> calchead.web.features.konto 'Sitzung wiederherstellen'
+      calchead.web.start -> calchead.web.features.sync 'startSync()'
+      calchead.web.start -> calchead.web.features.wettkampf 'offene Abgaben senden, Liga melden'
+      calchead.web.start -> calchead.web.features.nutzung 'Statistik und Fehlerberichte'
+    }
+    calchead.web.features.konto -> calchead.passkeyAuth.client 'Auth-Bündel nachladen'
+    calchead.passkeyAuth.client -> calchead.api.auth 'POST /api/auth/refresh' {
+      notes 'Ohne Netz bleibt der Status „offline“; sobald das Netz zurück ist, versucht es die App erneut.'
+    }
+    calchead.web.start -> calchead.web.features.rundgang 'nur beim ersten Start: Einwilligung, Begrüßung, Einstufungstest'
+
+    // Container als Rahmen
+    include calchead.web, calchead.offlineSync, calchead.passkeyAuth, calchead.api
+  }
+
+  dynamic view ablauf-runde {
+    title 'Eine Trainingsrunde'
+    description '''
+      Von „Jetzt üben“ bis zum Ergebnis. Alles passiert lokal; mit Konto synchronisiert der Hintergrund-Sync
+      danach die neuen Versuche.
+    '''
+
+    lernende -> calchead.web.seiten.heute 'tippt „Jetzt üben“'
+    calchead.web.seiten.heute -> calchead.web.router 'go(#/train/<modus>)'
+    calchead.web.router -> calchead.web.seiten.training 'renderTrain()'
+    loop 'je Aufgabe' {
+      calchead.web.seiten.training -> calchead.core.bewertung 'planTask(): Stufe je Aufgabentyp'
+      calchead.web.seiten.training -> calchead.core.aufgaben 'generate(): Aufgabe erzeugen'
+      lernende -> calchead.web.seiten.training 'tippt die Antwort'
+      calchead.web.seiten.training -> calchead.core.bewertung 'evaluate(): Score aus Ergebnis, Zeit, Schwierigkeit'
+      calchead.web.seiten.training -> calchead.core.aufgaben 'Lösungsweg mit den Zahlen der Aufgabe'
+      calchead.web.seiten.training -> calchead.web.daten 'addAttempt()'
+    }
+    calchead.web.seiten.training -> calchead.web.daten 'addSession()'
+    calchead.web.daten -> calchead.offlineSync.repository 'Datensätze + Outbox'
+    calchead.web.seiten.training -> calchead.web.features.motivation 'Belohnungen nach der Runde'
+    calchead.web.features.motivation -> calchead.core.motivation 'XP, Liga, Orden, Serie'
+    calchead.offlineSync.manager -> calchead.offlineSync.engine 'nur mit Konto: Sync nach dem Schreiben' {
+      navigateTo ablauf-sync
+    }
+
+    // Container als Rahmen
+    include calchead.web, calchead.core, calchead.offlineSync
+  }
+
+  dynamic view ablauf-anmeldung {
+    title 'Anmelden mit Passkey'
+    description '''
+      Benutzername + Passkey, ohne E-Mail. Im Browser über WebAuthn, in der App über das NativeAuth-Plugin –
+      derselbe Server-Ablauf. Danach gilt das Access-Token auch für Supabase (Third-Party-JWT, RLS).
+    '''
+    variant sequence
+
+    lernende -> calchead.web.features.konto 'Anmelden'
+    calchead.web.features.konto -> calchead.passkeyAuth.client 'Auth-Bündel nachladen, login()'
+    calchead.passkeyAuth.client -> calchead.api.auth 'POST /api/auth/login/options'
+    calchead.api.auth -> calchead.db.konten 'Challenge speichern'
+    calchead.passkeyAuth.client <- calchead.api.auth 'Optionen + Challenge'
+    calchead.passkeyAuth.client -> lernende 'Passkey-Dialog (Face ID, Touch ID …)'
+    calchead.passkeyAuth.client <- lernende 'bestätigt'
+    calchead.passkeyAuth.client -> calchead.api.auth 'POST /api/auth/login/verify'
+    calchead.api.auth -> calchead.db.konten 'Challenge verbrauchen, Passkey prüfen, Sitzung anlegen'
+    calchead.passkeyAuth.client <- calchead.api.auth 'Access-JWT + Refresh-Token' {
+      notes '''
+        Website: Refresh-Token als Cookie. iOS-App: im Keychain (NativeAuthPlugin).
+        Das Access-Token ist kurzlebig und wird über `/api/auth/refresh` erneuert.
+      '''
+    }
+    calchead.web.features.konto <- calchead.passkeyAuth.client 'angemeldet'
+    calchead.web.features.konto -> calchead.web.features.sync 'Sync-Provider mit Access-Token'
+    calchead.web.features.sync -> calchead.offlineSync.engine 'erster Abgleich' {
+      navigateTo ablauf-sync
+    }
+
+    // Container als Rahmen
+    include calchead.web, calchead.passkeyAuth, calchead.api, calchead.db
+  }
+
+  dynamic view ablauf-sync {
+    title 'Offline-Sync'
+    description '''
+      Schreiben geht immer zuerst lokal; die Outbox wird im Hintergrund hochgeladen. Konflikte löst die
+      Datenbank per Last-Writer-Wins, die App führt mit fachlichen Regeln zusammen (`src/data/sync-schema.ts`).
+    '''
+    variant sequence
+
+    calchead.web.daten -> calchead.offlineSync.repository 'Datensatz schreiben'
+    calchead.offlineSync.repository -> calchead.offlineSync.adapters 'sofort lokal speichern, Outbox-Eintrag'
+    calchead.offlineSync.manager -> calchead.offlineSync.engine 'Lauf planen' {
+      notes 'Anlässe: Start, wieder online, wieder sichtbar, nach dem Schreiben, Intervall; bei Fehlern mit Backoff.'
+    }
+    try {
+      calchead.offlineSync.engine -> calchead.offlineSync.repository 'Outbox lesen'
+      calchead.offlineSync.engine -> calchead.offlineSync.supabase 'push'
+      calchead.offlineSync.supabase -> calchead.db.training 'upsert (Access-Token, RLS)' {
+        notes 'Der Trigger offline_sync_guard verwirft ältere Stände und setzt server_updated_at.'
+      }
+      calchead.offlineSync.engine -> calchead.offlineSync.supabase 'pull seit dem Cursor'
+      calchead.offlineSync.supabase -> calchead.db.training 'select … server_updated_at > Cursor'
+      calchead.offlineSync.engine <- calchead.offlineSync.supabase 'geänderte Datensätze (seitenweise)'
+      calchead.offlineSync.engine -> calchead.offlineSync.repository 'zusammenführen, Cursor weiter'
+      calchead.web.daten <- calchead.offlineSync.repository 'Änderung „remote“'
+      calchead.web.features.sync -> calchead.web.router 'Seite neu zeichnen'
+    } catch 'offline oder Fehler' {
+      calchead.offlineSync.engine -> calchead.offlineSync.manager 'Status melden, später erneut (Backoff)'
+    }
+
+    // Container als Rahmen
+    include calchead.web, calchead.offlineSync, calchead.db
+  }
+
+  dynamic view ablauf-ki {
+    title 'KI-Erklärung'
+    description '''
+      Nur auf Knopfdruck. Der Gemini-Schlüssel liegt ausschließlich in den Pages-Variablen; der Client bekommt
+      eine Antwort, die er als sichere Blöcke darstellt (kein HTML).
+    '''
+    variant sequence
+
+    lernende -> calchead.web.seiten.training 'Erklären lassen'
+    calchead.web.seiten.training -> calchead.web.features.ki 'Aufgabe, Antwort, Wertung'
+    calchead.web.features.ki -> calchead.api.explain 'POST /api/explain'
+    calchead.api.explain -> calchead.api.rateLimit 'Grenze erreicht?'
+    calchead.api.rateLimit -> calchead.rateLimiter 'Treffer zählen (global)'
+    alt {
+      when 'Grenze erreicht' {
+        calchead.web.features.ki <- calchead.api.explain '429 rate_limited'
+      }
+      else 'frei' {
+        calchead.api.explain -> calchead.core.aufgaben 'Typ und Methode für den Prompt (de/en)'
+        calchead.api.explain -> gemini 'generateContent'
+        calchead.api.explain <- gemini 'Erklärung'
+        calchead.web.features.ki <- calchead.api.explain 'Text'
+        calchead.web.seiten.training <- calchead.web.features.ki 'Mini-Markdown als sichere Blöcke'
+      }
+    }
+
+    // Container als Rahmen
+    include calchead.web, calchead.api, calchead.core
+  }
+
+  dynamic view ablauf-push {
+    title 'Erinnerung per Web Push'
+    description '''
+      Website und PWA: Der Server plant und sendet, auch ohne Konto. In der iOS-App plant dagegen das Gerät
+      selbst lokale Benachrichtigungen – mit denselben Regeln aus dem Kern.
+    '''
+    variant sequence
+
+    lernende -> calchead.web.seiten.profil 'Erinnerung einschalten'
+    calchead.web.seiten.profil -> calchead.web.plattform.webseite 'aktivieren'
+    calchead.web.plattform.webseite -> calchead.sw 'pushManager.subscribe()'
+    calchead.web.plattform.webseite -> calchead.api.push 'POST /api/push/subscribe (Abo, Zeitplan)'
+    calchead.api.push -> calchead.db.push 'Abo speichern (nur Hash des Geheimnisses)'
+    calchead.db.push -> calchead.api.push 'pg_cron: POST /api/push/tick (jede Minute)'
+    calchead.api.push -> calchead.db.push 'push_claim_due: fällige Abos reservieren'
+    calchead.api.push -> calchead.core.erinnerungen 'Text wählen (composeMessage)'
+    calchead.api.push -> pushdienste 'verschlüsselte Nachricht (VAPID, aes128gcm)'
+    pushdienste -> calchead.sw 'push-Ereignis'
+    calchead.sw -> lernende 'Benachrichtigung'
+
+    // Container als Rahmen
+    include calchead.web, calchead.api, calchead.db, calchead.core
+  }
+
+  dynamic view ablauf-challenge {
+    title 'Gewertete Daily-Challenge'
+    description '''
+      Der Server ist maßgeblich: Er erzeugt die Aufgaben, gibt sie erst beim Start heraus, lässt genau einen
+      Versuch zu und wertet die Abgabe mit derselben Logik neu, die auch auf dem Gerät läuft.
+    '''
+    variant sequence
+
+    lernende -> calchead.web.seiten.wettkampf 'Daily starten'
+    calchead.web.seiten.wettkampf -> calchead.web.features.wettkampf 'start()'
+    calchead.web.features.wettkampf -> calchead.api.challenge 'POST /api/challenge/start (Bearer)'
+    calchead.api.challenge -> calchead.passkeyAuth.server 'Access-Token prüfen'
+    calchead.api.challenge -> calchead.core.wettkampf 'Aufgaben erzeugen (einmal, dann gespeichert)'
+    calchead.api.challenge -> calchead.db.challenges 'challenge_attempt_start: genau ein Versuch'
+    calchead.web.features.wettkampf <- calchead.api.challenge 'Aufgaben'
+    loop 'je Aufgabe' {
+      lernende -> calchead.web.seiten.training 'antwortet'
+      calchead.web.seiten.training -> calchead.web.features.wettkampf 'Antwort sichern (localStorage)'
+    }
+    calchead.web.features.wettkampf -> calchead.api.challenge 'POST /api/challenge/finish' {
+      notes 'Ohne Netz bleibt die Abgabe in der Outbox und geht beim nächsten Start bzw. wieder online raus.'
+    }
+    calchead.api.challenge -> calchead.core.wettkampf 'Abgabe neu werten (evaluate)'
+    calchead.api.challenge -> calchead.db.challenges 'challenge_attempt_finish'
+    calchead.web.features.wettkampf <- calchead.api.challenge 'Ergebnis und Platz'
+
+    // Container als Rahmen
+    include calchead.web, calchead.api, calchead.core, calchead.db, calchead.passkeyAuth
+  }
+
+  dynamic view ablauf-live-rennen {
+    title 'Live-Rennen in der Gruppe'
+    description '''
+      Der Rennraum ist nur Treffpunkt und Taktgeber (Lobby, Startzeit, Positionen). Gewertet wird wie bei
+      Geister-Rennen über `/api/challenge`. Ohne Worker blendet die App Live-Rennen aus.
+    '''
+    variant sequence
+
+    lernende -> calchead.web.seiten.wettkampf 'Live-Rennen öffnen'
+    calchead.web.seiten.wettkampf -> calchead.web.features.wettkampf 'beitreten'
+    calchead.web.features.wettkampf -> calchead.api.challenge 'POST /race/:id/ticket'
+    calchead.web.features.wettkampf <- calchead.api.challenge 'Ticket (60 s, HMAC mit AUTH_JWT_KEY)'
+    calchead.web.features.wettkampf -> calchead.api.raceLive 'wss://…/api/race/live/:id?t=Ticket'
+    calchead.api.raceLive -> calchead.raceRoom 'Upgrade, Identität in internen Headern'
+    calchead.raceRoom -> calchead.core.wettkampf 'roomJoin(): Lobby'
+    calchead.web.features.wettkampf <- calchead.raceRoom 'lobby'
+    opt 'Gastgeber startet' {
+      calchead.web.features.wettkampf -> calchead.api.challenge 'POST /race/:id/go (Start in 5 s)'
+      calchead.web.features.wettkampf -> calchead.raceRoom 'start (startsAt)'
+    }
+    calchead.web.features.wettkampf <- calchead.raceRoom 'start: Countdown für alle'
+    loop 'während des Rennens' {
+      calchead.web.features.wettkampf -> calchead.raceRoom 'pos (Aufgabe, richtig?, Zeit)'
+      calchead.web.features.wettkampf <- calchead.raceRoom 'positions (höchstens 5 × pro Sekunde)'
+    }
+    calchead.web.features.wettkampf -> calchead.api.challenge 'POST /race/:id/finish'
+    calchead.api.challenge -> calchead.db.rennen 'race_run_finish (prüft gegen starts_at)'
+    calchead.web.features.wettkampf <- calchead.raceRoom 'end: Podest'
+
+    // Container als Rahmen
+    include calchead.web, calchead.api, calchead.core, calchead.db
+  }
+
+  dynamic view ablauf-live-update {
+    title 'Live-Update der iOS-App'
+    description '''
+      Neue Web-Stände ohne Store-Release. Das Manifest ist signiert; ein neues Bundle muss sich beim nächsten Start
+      melden, sonst schaltet die App auf das vorige zurück.
+    '''
+
+    lieferung.ci.deploy -> calchead.ota 'Manifest signieren und veröffentlichen'
+    calchead.web.plattform.nativ -> calchead.ota 'Manifest holen (gedrosselt)'
+    calchead.web.plattform.nativ -> calchead.core.liveupdate 'Signatur, Version, minNative prüfen'
+    calchead.web.plattform.nativ -> calchead.ota 'Bundle-Dateien laden'
+    calchead.web.plattform.nativ -> calchead.ios.plugins 'unter Library/NoCloud speichern'
+    calchead.web.plattform.nativ -> calchead.ios.liveUpdate 'Bundle vormerken'
+    calchead.web.start -> calchead.web.plattform.nativ 'nächster Start: bootPlatform()'
+    calchead.web.plattform.nativ -> calchead.ios.liveUpdate 'umschalten'
+    calchead.ios.liveUpdate -> calchead.ios.shell 'WebView lädt das neue Bundle (Probelauf)'
+    calchead.web.start -> calchead.web.plattform.nativ 'appReady(): Bundle bestätigen' {
+      notes 'Meldet sich das neue Bundle nicht rechtzeitig, lädt die App wieder das vorige (nativ, im LiveUpdatePlugin).'
+    }
+
+    // Container als Rahmen
+    include calchead.web, calchead.ios, calchead.core, lieferung
+  }
+
+  dynamic view ablauf-release {
+    title 'Vom Commit in den Store'
+    description '''
+      develop ist die nächste Version (Vorschau, TestFlight), release ist live. Ein Release geht erst zu Apple, dann
+      nach release: Website, Live-Update und App-Store-Version gehen nach Apples Freigabe gemeinsam live.
+      Mit Label `live-update` am Release-PR geht nichts zu Apple, und der Merge geht sofort.
+    '''
+
+    entwickler -> lieferung.repo 'PR nach develop mergen'
+    lieferung.repo -> lieferung.ci.deploy 'Vorschau bauen und deployen'
+    lieferung.ci.deploy -> cloudflare 'preview.mental-math.elias-steffen.de'
+    lieferung.repo -> lieferung.ci.version 'erster Push nach einem Release'
+    lieferung.ci.version -> lieferung.ci.ios 'neue Version, TestFlight-Build starten'
+    lieferung.ci.ios -> apple.asc 'Upload zu TestFlight'
+    entwickler -> lieferung.repo 'Release-PR develop → release öffnen'
+    lieferung.repo -> lieferung.ci.appstore 'PR auf release'
+    lieferung.ci.appstore -> lieferung.ci.gate 'wartet auf das Release-Gate'
+    lieferung.ci.gate -> apple.asc 'gleicher Git-Tree in TestFlight?'
+    lieferung.ci.appstore -> lieferung.fastlane 'Store-Texte, Build zuordnen'
+    lieferung.fastlane -> apple.asc 'zur Prüfung einreichen (manuelle Veröffentlichung)'
+    lieferung.ci.appstore -> lieferung.ci.pruefung 'stündliche Abfrage einschalten'
+    loop 'stündlich, bis Apple entschieden hat' {
+      lieferung.ci.pruefung -> apple.asc 'Stand der Prüfung?'
+    }
+    lieferung.ci.pruefung -> lieferung.repo 'freigegeben: Release-PR mergen' {
+      notes 'Abgelehnt: Prüfung „Apple-Prüfung“ rot und ein Kommentar am PR; ein neuer Commit wird neu eingereicht.'
+    }
+    lieferung.ci.pruefung -> lieferung.ci.deploy 'Deploy von release starten'
+    parallel {
+      lieferung.ci.deploy -> cloudflare 'Produktion deployen'
+      lieferung.ci.deploy -> calchead.ota 'Live-Update production'
+      lieferung.ci.pruefung -> apple.asc 'Version im App Store freigeben'
+    }
+    apple.asc -> apple.appstore 'Version live'
+    lieferung.ci.deploy -> lieferung.repo 'Tag v<Version> und GitHub-Release'
+
+    // Container als Rahmen
+    include lieferung, apple
+  }
+}
