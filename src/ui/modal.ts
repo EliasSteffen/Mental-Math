@@ -1,6 +1,8 @@
 // Dialog (Bestätigung, „Was ist neu?“) als <dialog> mit showModal(): liegt im Top-Layer und ist damit auch über
 // einem offenen Sheet bedienbar. Fokusfalle und Esc liefert der Browser; Tipp auf den Scrim schließt. Sperrt wie
-// ein Sheet den Seiten-Scroll (gemeinsamer Zähler).
+// ein Sheet den Seiten-Scroll (gemeinsamer Zähler). Der Startfokus liegt auf der Überschrift statt auf dem ersten
+// Link oder Knopf: Screenreader lesen zuerst die Frage, und nichts ist beim Öffnen hervorgehoben (z. B. der Link
+// „Datenschutzerklärung“ in der Einwilligung); Tab führt zum ersten Bedienelement.
 import { h, appendChildren } from './dom.ts';
 import { button } from './kit.ts';
 import { isSheetOpen } from './sheet.ts';
@@ -45,9 +47,9 @@ export function openModal(o: ModalOptions): { close(): void } {
 
   const body = h('div', { class: 'modal-body' });
   appendChildren(body, [o.body]);
-  const el = h('dialog', { class: 'modal', 'aria-labelledby': `${id}-t` },
-    h('h2', { class: 'modal-title', id: `${id}-t` }, o.title),
-    body);
+  // autofocus: showModal() fokussiert die Überschrift statt des ersten Links oder Knopfs (Kopfkommentar)
+  const title = h('h2', { class: 'modal-title', id: `${id}-t`, tabindex: '-1', autofocus: true }, o.title);
+  const el = h('dialog', { class: 'modal', 'aria-labelledby': `${id}-t` }, title, body);
 
   /** Endgültig aufräumen (einmalig): Scroll freigeben, entfernen, Fokus zurück, onClose. */
   function finish(): void {
@@ -102,6 +104,8 @@ export function openModal(o: ModalOptions): { close(): void } {
   document.body.append(el);
   if (typeof el.showModal === 'function') el.showModal();
   else el.setAttribute('open', '');
+  // Auch dort, wo showModal() autofocus nicht beachtet
+  if (document.activeElement !== title) title.focus({ preventScroll: true });
   return { close };
 }
 

@@ -502,6 +502,8 @@
   }
   dialog.modal.is-closing::backdrop { animation:fade-out var(--dur-exit) var(--ease-out) forwards; }
   .modal-title { font-size:var(--text-lg); font-weight:var(--weight-bold); line-height:1.25; }
+  /* Startfokus des Dialogs (ui/modal.ts): nur für Screenreader, ohne Rahmen */
+  .modal-title:focus, .modal-title:focus-visible { outline:none; }
   .modal-body {
     flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
     display:flex; flex-direction:column; gap:var(--space-3); min-width:0;
