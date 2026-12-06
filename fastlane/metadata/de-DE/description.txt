@@ -1,12 +1,13 @@
-Kopfrechnen, das im Case sitzt.
+Jeden Tag ein paar Minuten, ruhig und konzentriert, bis die Rechnungen sitzen.
 
-Im Consulting-Interview zählt jede Sekunde: 15 % von 2,4 Mio., Wachstum über drei Jahre, die Break-even-Menge – ohne Taschenrechner und unter Druck. Mental Math trainiert genau diese Rechnungen, jeden Tag ein paar Minuten, bis sie sitzen.
+Calchead ist dein tägliches Kopfrechentraining: vom kleinen 1×1 über Prozente und große Zahlen bis zum Überschlag. Jeden Tag schlägt dir die App vor, was dich gerade am weitesten bringt.
 
-AUFGABEN WIE IM CASE
+JEDEN TAG EIN PAAR MINUTEN
 • 13 Kategorien: Multiplikation, Division, große Zahlen, Prozente, Brüche, Wachstum, Business (Payback, Break-even, TCO, FTE, SLA …), Überschlag, Einheiten, Größenordnungen, Rechentricks, Exhibits und das kleine 1×1 als Drill
-• Exhibits: Diagramme und Tabellen lesen und daraus rechnen – Anteile, Wachstum, gewichteter Durchschnitt
 • Zielzeit für jede Aufgabe, die Schwierigkeit passt sich automatisch an
 • Daily Challenge, Kettenrechnen, Schätzmodus und eigene Runden
+• Tagesziel in Minuten, Serie und eine Empfehlung, was heute dran ist
+• Erinnerungen zu deiner Wunschzeit – und „Serie retten“ am Abend
 
 LERNEN STATT RATEN
 • Nach jeder Antwort der Lösungsweg – mit den Zahlen deiner Aufgabe
@@ -20,16 +21,24 @@ GEZIELT BESSER WERDEN
 • Schwächen-Erkennung mit Tipps und eigenem Übungsmodus
 • Fehler kommen nach 1, 2, 4, 7 und 14 Tagen wieder, bis sie sitzen
 • Fortschritt mit Wochenziel, Verlauf und Fehlermustern
+• Drei Quests am Tag, Ligen, Level und Erfolge
 
-DRANBLEIBEN
-• Tagesziel in Minuten, Serie und eine Empfehlung, was heute dran ist
-• Erinnerungen zu deiner Wunschzeit – und „Serie retten“ am Abend
+GEMEINSAM RECHNEN
+• Raketen-Rennen reihum auf einem Gerät, für 2 bis 6 Spieler und ohne Konto
+• Freunde herausfordern: Du spielst vor, dein Freund bekommt dieselben Aufgaben per Link
+• Mit kostenlosem Konto: Tages- und Wochenrangliste, Gruppen mit eigenen Wettbewerben und Live-Rennen
+
+FÜRS CASE INTERVIEW
+Mit diesen Rechnungen hat Calchead angefangen: 15 % von 2,4 Mio., Wachstum über drei Jahre, die Break-even-Menge – ohne Taschenrechner und unter Zeitdruck.
+• Business-Aufgaben, Größenordnungen und Überschlag wie im Consulting-Interview
+• Exhibits: Diagramme und Tabellen lesen und daraus rechnen – Anteile, Wachstum, gewichteter Durchschnitt
+• Mini-Cases: ein Fall mit mehreren Rechenschritten, die aufeinander aufbauen, und am Ende eine Entscheidung
+
+RUHIG UND PRIVAT
 • Ruhiges Design mit hellen und dunklen Themes, dazu haptisches Feedback
-
-DEINE DATEN BLEIBEN BEI DIR
 • Funktioniert offline und ohne Konto – alles bleibt auf deinem Gerät
 • Keine Werbung, kein Tracking
 • Optional: Konto per Passkey (ohne E-Mail, ohne Passwort), um mehrere Geräte zu synchronisieren
 • Auf Deutsch und Englisch
 
-Für alle, die sich auf Case Interviews in der Unternehmensberatung vorbereiten – und für alle, die schneller und sicherer im Kopf rechnen wollen.
+Für alle, die im Kopf schneller und sicherer rechnen wollen: im Alltag, im Einstellungstest oder im Case Interview.

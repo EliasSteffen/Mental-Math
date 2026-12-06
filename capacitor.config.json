@@ -1,6 +1,6 @@
 {
   "appId": "de.eliassteffen.mentalmath",
-  "appName": "Mental Math",
+  "appName": "Calchead",
   "webDir": "dist",
   "loggingBehavior": "debug",
   "ios": {

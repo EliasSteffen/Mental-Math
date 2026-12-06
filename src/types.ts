@@ -412,6 +412,11 @@ export interface Release {
   highlights: ReleaseNote[];
   /** Kurzer Rundgang zu den neuen Funktionen („Zeig’s mir“ im Neuigkeiten-Fenster) */
   tour?: import('./core/tour.ts').TourId;
+  /** Letzte Version, die im App Store erschienen ist, falls dazwischen Versionen nie dort ankamen: „Neu in dieser
+   *  Version“ (scripts/store-metadata.ts) fasst dann alle Versionen danach zusammen */
+  storeSince?: string;
+  /** false: fehlt in dieser Zusammenfassung (nur Store- oder Technikänderungen); „Was ist neu?“ zeigt die Version weiter */
+  storeNotes?: false;
 }
 /** Produktion (mental-math.elias-steffen.de, App Store) oder Vorschau (Pull Requests, develop) */
 export type BuildChannel = 'production' | 'preview';

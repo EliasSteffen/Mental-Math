@@ -121,6 +121,6 @@ test('Vorschau: noindex im Block /*, genau einmal; ohne Block wird einer angeleg
 });
 
 test('Vorschau: eigener Name im Manifest, Rest unverändert', () => {
-  const m = JSON.parse(previewManifest(JSON.stringify({ name: 'Mental Math', short_name: 'Mental Math', start_url: '/' }))) as Record<string, string>;
-  assert.deepEqual(m, { name: 'Mental Math (Preview)', short_name: 'MM Preview', start_url: '/' });
+  const m = JSON.parse(previewManifest(JSON.stringify({ name: 'Calchead', short_name: 'Calchead', start_url: '/' }))) as Record<string, string>;
+  assert.deepEqual(m, { name: 'Calchead (Preview)', short_name: 'CH Preview', start_url: '/' });
 });

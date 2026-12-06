@@ -84,7 +84,7 @@ export const common: Record<keyof typeof De, string> = {
   storeUpdate: 'Update available',
   storeUpdateAction: 'Update',
   // Website on iPhone and iPad: pointer to the iOS app (features/app-offer.ts)
-  appOfferTitle: 'Mental Math is available as an app',
+  appOfferTitle: 'Calchead is available as an app',
   appOfferLead: 'On the App Store for iPhone and iPad – everything you have here, plus:',
   appOfferReminders: 'Reminders as notifications to keep your streak alive',
   appOfferFeel: 'Haptic feedback with every tap',

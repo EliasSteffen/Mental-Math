@@ -1,8 +1,37 @@
 # Changelog
 
-Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
+Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
+
+## [2.6.0] - 2026-12-06
+
+### Calchead, jetzt auch auf dem Home-Bildschirm
+
+- Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.
+- Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.
+- Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.
+
+## [2.5.3] - 2026-12-05
+
+### Hinter den Kulissen
+
+- Die Einreichung im App Store legt neue Sprachen jetzt gleich mit ihrem Namen an – so kommt die Version auch in allen englischsprachigen Ländern an.
+- Kleine Verbesserungen und Vorbereitung auf die nächste Version.
+
+## [2.5.2] - 2026-12-05
+
+### Feinschliff im App Store
+
+- Im App Store heißt die App jetzt „Calchead: Mental Math“, in allen Ländern gleich.
+- Die englischen Store-Seiten zeigen eigene Screenshots auf Englisch.
+
+## [2.5.1] - 2026-12-05
+
+### Neuer Name: Calchead
+
+- Im App Store heißt die App jetzt Calchead – ein Kopf, der rechnet. Angefangen hat sie als Training fürs Case-Interview, heute ist sie dein tägliches Kopfrechentraining.
+- Die App-Store-Seite gibt es jetzt auch auf Englisch – für Australien, Großbritannien, Kanada und die USA.
 
 ## [2.5.0] - 2026-12-03
 
@@ -13,6 +42,7 @@ Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](ht
 - Die gewertete Daily teilst du jetzt mit einem Link, den andere direkt spielen können – dein Ergebnis steht zum Schlagen dabei.
 - Einladungen zu Gruppen, Challenges, Rennen und Duellen öffnen direkt die App. Wer neu ist, landet gleich bei der Einladung statt erst in der Begrüßung.
 - Ein Konto legst du jetzt dort an, wo du es brauchst – in der Einladung, in der Challenge oder nach der Daily. Die Einladung bleibt dabei erhalten. Nach ein paar Tagen Übung bietet dir die App ein Konto auch von selbst an, damit Serie, Liga und Statistik auf allen deinen Geräten da sind.
+- Die App fragt jetzt einmal, ob sie anonym mitzählen darf, welche Bildschirme und Übungen genutzt werden und wo sie hakt. Ohne dein Ja wird dafür nichts gespeichert oder gesendet. Ändern kannst du das jederzeit unter Profil → Hilfe & Datenschutz.
 
 ## [2.4.1] - 2026-11-12
 

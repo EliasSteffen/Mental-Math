@@ -99,10 +99,10 @@ test('Katalog, Modi, Empfehlung, Daily folgen der Sprache', () => {
   assert.equal(modeName('mult.2x1'), 'Multiplication · 2-digit × 1-digit');
   assert.equal(recommendation([], null, Date.now()).reason, 'Never practised');
   const share = dailyShareText({ correct: 13, n: 15, points: 1240, timeMs: 151000 } as never, '2026-10-30', 'https://x');
-  assert.equal(share, 'Mental Math Daily 10/30/2026: 13/15 · 1,240 pts · 2:31 min\nhttps://x');
+  assert.equal(share, 'Calchead Daily 10/30/2026: 13/15 · 1,240 pts · 2:31 min\nhttps://x');
   setLang('de');
   assert.equal(dailyShareText({ correct: 13, n: 15, points: 1240, timeMs: 151000 } as never, '2026-10-30', 'https://x'),
-    'Mental Math Daily 30.10.2026: 13/15 · 1.240 Pkt · 2:31 min\nhttps://x');
+    'Calchead Daily 30.10.2026: 13/15 · 1.240 Pkt · 2:31 min\nhttps://x');
 });
 
 test('Generatoren liefern englische Texte bei setLang(en)', () => {

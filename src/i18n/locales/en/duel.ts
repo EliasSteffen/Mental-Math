@@ -38,7 +38,7 @@ export const duel: Record<keyof typeof De, string> = {
   namePlaceholder: 'e.g. Anna',
   nameHint: 'It appears in the invitation. The link contains no other data about you.',
   share: 'Share link',
-  shareText: 'I scored {correct}/{n} in {time} on Mental Math. Beat me!\n{url}',
-  shareTextNamed: '{name} scored {correct}/{n} in {time} on Mental Math. Beat them!\n{url}',
+  shareText: 'I scored {correct}/{n} in {time} on Calchead. Beat me!\n{url}',
+  shareTextNamed: '{name} scored {correct}/{n} in {time} on Calchead. Beat them!\n{url}',
   copied: 'Link copied to clipboard',
 };

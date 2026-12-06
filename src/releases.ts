@@ -5,6 +5,44 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    version: '2.6.0', date: '2026-12-06',
+    title: { de: 'Calchead, jetzt auch auf dem Home-Bildschirm', en: 'Calchead, now on your Home Screen too' },
+    highlights: [
+      { de: 'Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.', en: 'The app is now called Calchead everywhere: on your Home Screen, in the app and on the website. On the App Store you’ll find it as “Calchead: Mental Math”.' },
+      { de: 'Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.', en: 'Shared results, invites and challenges carry the new name. You now allow notifications in your iPhone Settings under Calchead.' },
+      { de: 'Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.', en: 'Your data, your streak and your account stay as they are.' },
+    ],
+  },
+  {
+    // 2.5.2 scheiterte an typografischen Anführungszeichen im Fastfile. Im Store stehen 2.5.1 (neuer Name) und 2.5.0;
+    // 2.5.3 und 2.5.2 sind dort nur Technik bzw. doppelt (storeNotes: false)
+    version: '2.5.3', date: '2026-12-05', storeSince: '2.4.1', storeNotes: false,
+    title: { de: 'Hinter den Kulissen', en: 'Behind the scenes' },
+    highlights: [
+      { de: 'Die Einreichung im App Store legt neue Sprachen jetzt gleich mit ihrem Namen an – so kommt die Version auch in allen englischsprachigen Ländern an.', en: 'App Store submissions now create new languages with their own name right away – so the version reaches every English-speaking country too.' },
+      { de: 'Kleine Verbesserungen und Vorbereitung auf die nächste Version.', en: 'Small improvements and groundwork for the next version.' },
+    ],
+  },
+  {
+    // Auch 2.5.1 kam nicht in den Store („Calchead“ allein war vergeben): Die Store-Notizen nehmen 2.5.1 und 2.5.0 mit
+    version: '2.5.2', date: '2026-12-05', storeSince: '2.4.1', storeNotes: false,
+    title: { de: 'Feinschliff im App Store', en: 'App Store polish' },
+    highlights: [
+      { de: 'Im App Store heißt die App jetzt „Calchead: Mental Math“, in allen Ländern gleich.', en: 'On the App Store the app is now called “Calchead: Mental Math” – the same name in every country.' },
+      { de: 'Die englischen Store-Seiten zeigen eigene Screenshots auf Englisch.', en: 'The English App Store pages now show their own English screenshots.' },
+    ],
+  },
+  {
+    // 2.5.0 kam nie in den App Store (der englische Name „Mental Math“ war vergeben): storeSince nimmt 2.5.0 in
+    // „Neu in dieser Version“ mit auf
+    version: '2.5.1', date: '2026-12-05', storeSince: '2.4.1',
+    title: { de: 'Neuer Name: Calchead', en: 'A new name: Calchead' },
+    highlights: [
+      { de: 'Im App Store heißt die App jetzt Calchead – ein Kopf, der rechnet. Angefangen hat sie als Training fürs Case-Interview, heute ist sie dein tägliches Kopfrechentraining.', en: 'On the App Store the app is now called Calchead – a head that calculates. It started as practice for case interviews; today it is your daily mental math workout.' },
+      { de: 'Die App-Store-Seite gibt es jetzt auch auf Englisch – für Australien, Großbritannien, Kanada und die USA.', en: 'The App Store page is now available in English too – for Australia, Canada, the UK and the US.' },
+    ],
+  },
+  {
     version: '2.5.0', date: '2026-12-03',
     title: { de: 'Dranbleiben – mit Erinnerung und Freunden', en: 'Keep going – with reminders and friends' },
     highlights: [
@@ -13,6 +51,7 @@ export const RELEASES: Release[] = [
       { de: 'Die gewertete Daily teilst du jetzt mit einem Link, den andere direkt spielen können – dein Ergebnis steht zum Schlagen dabei.', en: 'You now share the ranked Daily with a link others can play right away – with your score to beat.' },
       { de: 'Einladungen zu Gruppen, Challenges, Rennen und Duellen öffnen direkt die App. Wer neu ist, landet gleich bei der Einladung statt erst in der Begrüßung.', en: 'Invites to groups, challenges, races and duels open the app directly. Newcomers go straight to the invite instead of the welcome screen first.' },
       { de: 'Ein Konto legst du jetzt dort an, wo du es brauchst – in der Einladung, in der Challenge oder nach der Daily. Die Einladung bleibt dabei erhalten. Nach ein paar Tagen Übung bietet dir die App ein Konto auch von selbst an, damit Serie, Liga und Statistik auf allen deinen Geräten da sind.', en: 'You can now create an account right where you need it – in an invite, in a challenge or after the Daily. The invite stays where it was. After a few days of practice the app also offers an account on its own, so your streak, league and stats are on all your devices.' },
+      { de: 'Die App fragt jetzt einmal, ob sie anonym mitzählen darf, welche Bildschirme und Übungen genutzt werden und wo sie hakt. Ohne dein Ja wird dafür nichts gespeichert oder gesendet. Ändern kannst du das jederzeit unter Profil → Hilfe & Datenschutz.', en: 'The app now asks once whether it may count anonymously which screens and exercises are used and where it gets stuck. Without your yes, nothing is stored or sent for this. You can change it any time under Profile → Help & privacy.' },
     ],
   },
   {

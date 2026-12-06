@@ -53,7 +53,7 @@ const mmss = (ms: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** „Mental Math Daily 30.10.2026: 13/15 · 1.240 Pkt · 2:31 min\n<url>“ */
+/** „Calchead Daily 30.10.2026: 13/15 · 1.240 Pkt · 2:31 min\n<url>“ */
 export function dailyShareText(r: DailyResult, dateKey: string, url: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
   const date = m ? t('core.daily.date', { d: m[3] ?? '', m: m[2] ?? '', y: m[1] ?? '' }) : dateKey;

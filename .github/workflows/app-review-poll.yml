@@ -1,0 +1,44 @@
+# App-Prüfung abfragen (scripts/app-review.ts poll): stündlich App Store Connect nach dem Stand der Release-PRs fragen.
+# Läuft nur, solange ein Release-PR bei Apple liegt: Der Job „Spur“ in app-store.yml schaltet diesen Workflow ein, wenn
+# ein PR auf release zu Apple geht; ist danach nichts mehr offen (gemergt, geschlossen, nur Live-Update), schaltet er
+# sich selbst ab. Ohne offenen Release-PR startet also kein einziger Lauf.
+#   Freigegeben: Status „Apple-Prüfung“ grün, PR mergen, Deploy von release starten (Website + Live-Update) und die
+#   Version im App Store freigeben – alles zusammen. Abgelehnt: Status rot und ein Kommentar am PR.
+# Sofort statt zur nächsten vollen Stunde: Actions → App-Prüfung abfragen → Run workflow (nur, solange er eingeschaltet
+# ist; ausgeschaltet gibt es nichts abzufragen). Der Merge mit dem GITHUB_TOKEN löst selbst keine Workflows aus, deshalb
+# startet app-review.ts deploy.yml per Run workflow. README → Branches, Vorschau & Release.
+name: App-Prüfung abfragen
+
+on:
+  schedule:
+    # Stündlich, nicht zur vollen Stunde (dann starten geplante Läufe oft verspätet)
+    - cron: '13 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+  actions: write
+
+concurrency:
+  group: app-review-poll
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    name: Stand abfragen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Stand abfragen
+        run: node scripts/app-review.ts poll
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

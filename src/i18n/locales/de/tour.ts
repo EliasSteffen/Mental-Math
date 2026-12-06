@@ -7,7 +7,7 @@ export const tour = {
   next: 'Nächstes Kapitel',
   skip: 'Beenden',
   // Begrüßung und Ende
-  welcomeTitle: 'Willkommen bei Mental Math',
+  welcomeTitle: 'Willkommen bei Calchead',
   welcomeText: 'Trainiere Kopfrechnen fürs Case Interview: in kurzen Runden, offline und ohne Konto. Soll ich dir zeigen, was alles geht?',
   welcomeStart: 'Rundgang starten · ca. 90 Sekunden',
   welcomeLater: 'Selbst entdecken',
@@ -73,5 +73,5 @@ export const tour = {
   store4: 'Lerne die Tricks',
   store5: 'Tritt gegen andere an. Ranglisten mit kostenlosem Konto',
   store6: 'Sieh, wo du stehst und was du als Nächstes übst', // v14: Fortschritt statt Spielerkarte
-  store7: 'Mental Math',
+  store7: 'Calchead',
 } as const;

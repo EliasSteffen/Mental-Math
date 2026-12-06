@@ -100,19 +100,24 @@ test('fastlane/screenshots: jede Sprache der Store-Texte hat alle Screenshots', 
   }
 });
 
-test('Upload: fastlane ersetzt Screenshots nur auf Wunsch, CI wünscht es bei Änderungen seit dem letzten Release', () => {
+test('Upload: fastlane ersetzt Screenshots nur auf Wunsch, CI wünscht es bei Änderungen seit der letzten erfolgreichen Einreichung', () => {
   const fastfile = read('fastlane/Fastfile');
   assert.match(fastfile, /shots = options\[:screenshots\]\.to_s == 'true'/);
   assert.match(fastfile, /skip_screenshots: !shots,/);
   assert.match(fastfile, /overwrite_screenshots: shots,/);
   assert.match(fastfile, /screenshots_path: screenshots_dir,/);
   const wf = read('.github/workflows/app-store.yml');
-  assert.match(wf, /fetch-depth: 2/);
-  assert.match(wf, /BEFORE: \$\{\{ github\.event\.before \}\}/);
-  assert.match(wf, /git diff --quiet "\$BEFORE" HEAD -- fastlane\/screenshots/);
+  // Basis ist die letzte erfolgreiche Einreichung (scripts/app-review.ts lastSubmission), nicht release: Ein gescheiterter
+  // Lauf (2.5.0) lud nie Screenshots hoch, der nächste muss sie nachholen
+  assert.match(wf, /BASE=\$\(node scripts\/app-review\.ts shots-base\)/);
+  assert.match(wf, /if \[ -z "\$BASE" \]; then\n\s+changed=true/);
+  assert.match(wf, /git diff --quiet "\$BASE" HEAD -- fastlane\/screenshots/);
+  assert.match(wf, /actions: read/);
   assert.match(wf, /SHOTS: \$\{\{ steps\.shots\.outputs\.changed == 'true' \}\}/);
-  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:"\$SUBMIT" screenshots:"\$SHOTS"/);
+  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:true auto_release:false screenshots:"\$SHOTS"/);
+  // Per Hand (nur Store-Texte): Screenshots auf Wunsch
   assert.match(wf, /screenshots:\n\s+description: .+\n\s+type: boolean\n\s+default: false/);
+  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:false screenshots:"\$SHOTS"/);
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
   assert.equal(pkg.scripts['store:screenshots'], 'node scripts/store-screenshots.ts');
 });

@@ -206,7 +206,7 @@ test('dailyTasks: 15 deterministische Aufgaben, Level 2, sichtbare Kategorien oh
 
 test('dailyShareText', () => {
   const txt = dailyShareText({ n: 15, correct: 13, points: 1240, timeMs: 151000, ts: 0 }, '2026-10-30', 'https://example.org/');
-  assert.equal(txt, 'Mental Math Daily 30.10.2026: 13/15 · 1.240 Pkt · 2:31 min\nhttps://example.org/');
+  assert.equal(txt, 'Calchead Daily 30.10.2026: 13/15 · 1.240 Pkt · 2:31 min\nhttps://example.org/');
 });
 
 test('chainTask: korrekt, ganzzahlig, Level-Struktur', () => {

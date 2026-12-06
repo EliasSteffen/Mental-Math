@@ -16,8 +16,8 @@ export interface FeedbackInfo {
 
 /** Betreff je Art (Deutsch, wie die Mail-Ablage der Website) */
 const SUBJECT: Record<FeedbackKind, string> = {
-  feedback: 'Mental Math Feedback',
-  bug: 'Mental Math Fehler',
+  feedback: 'Calchead Feedback',
+  bug: 'Calchead Fehler',
 };
 
 /** Gerätetyp nach Viewport-Breite; dieselben Grenzen wie ui/viewport.ts (720 px, 1024 px). */

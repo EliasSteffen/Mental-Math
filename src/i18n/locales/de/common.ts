@@ -82,7 +82,7 @@ export const common = {
   storeUpdate: 'Update verfügbar',
   storeUpdateAction: 'Aktualisieren',
   // Website auf iPhone und iPad: Hinweis auf die iOS-App (features/app-offer.ts)
-  appOfferTitle: 'Mental Math gibt’s als App',
+  appOfferTitle: 'Calchead gibt’s als App',
   appOfferLead: 'Im App Store für iPhone und iPad – alles, was du hier hast, und dazu:',
   appOfferReminders: 'Erinnerungen als Mitteilung, damit deine Serie hält',
   appOfferFeel: 'Spürbares Feedback (Haptik) bei jeder Eingabe',

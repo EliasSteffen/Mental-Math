@@ -2,13 +2,15 @@
 # .github/workflows/ios.yml (scripts/asc-upload.ts) – hier geht kein Binary hoch.
 #
 #   release            Store-Texte aus fastlane/metadata hochladen, den TestFlight-Build der Version zuordnen und zur
-#                      Prüfung einreichen. Nach Apples Freigabe geht die Version automatisch live.
+#                      Prüfung einreichen. auto_release:false = nach Apples Freigabe auf die Veröffentlichung warten.
 #                      Die Prüfungsfragen beantwortet das Repo: Altersfreigabe aus fastlane/age_rating.json,
 #                      Exportkonformität und Rechte an Inhalten aus fastlane/submission.json.
-#                      CI: .github/workflows/app-store.yml nach jedem Push auf release (Build-Nummer vom Release-Gate).
+#                      CI: .github/workflows/app-store.yml für jeden Release-PR auf release (Build-Nummer vom Release-Gate,
+#                      auto_release:false – nach der Freigabe mergt scripts/app-review.ts den PR und gibt die Version frei).
 #                      Lokal: bundle exec fastlane release build:<Build-Nummer>   (submit:false = nur Texte hochladen)
 #                      screenshots:true ersetzt zusätzlich die Screenshots in App Store Connect durch fastlane/screenshots
-#                      (erzeugt von npm run store:screenshots); CI setzt das, wenn sie sich seit dem letzten Release geändert haben.
+#                      (erzeugt von npm run store:screenshots); CI setzt das, wenn sie sich seit der letzten erfolgreichen
+#                      Einreichung geändert haben. Vorher setzt ensure_app_names die Namen aus name.txt (neue Sprachen).
 #   promo              Werbetext (promotional_text.txt) sofort auf die Version im Store setzen, ohne Release und ohne
 #                      Prüfung (Apple erlaubt das jederzeit), dazu auf eine Version in Vorbereitung.
 #                      CI: .github/workflows/store-promo.yml, sobald sich ein promotional_text.txt auf develop oder release ändert.
@@ -60,6 +62,31 @@ def package_version
   JSON.parse(File.read(File.join(fastlane_dir, '..', 'package.json'))).fetch('version')
 end
 
+# App Store Connect gibt einer neu angelegten Sprache den Namen der Hauptsprache. Ist der in diesem Land vergeben,
+# scheitert schon das Anlegen, bevor deliver den eigenen Namen hochladen kann (2.5.0: 'Mental Math' in en-CA). Deshalb
+# vor deliver die Namen aus fastlane/metadata/<Sprache>/name.txt setzen und fehlende Sprachen gleich mit Namen anlegen.
+# Keine typografischen Anführungszeichen in dieser Datei: fastlane ersetzt sie vor dem Einlesen durch gerade.
+def ensure_app_names
+  app = Spaceship::ConnectAPI::App.find(APP_ID)
+  UI.user_error!("App #{APP_ID} nicht in App Store Connect gefunden") unless app
+  info = app.fetch_edit_app_info
+  UI.user_error!('Keine bearbeitbare App-Information – gibt es eine Version im Status Bereit zur Einreichung?') unless info
+  existing = info.get_app_info_localizations.to_h { |l| [l.locale, l] }
+  Dir.glob(File.join(metadata_dir, '*', 'name.txt')).sort.each do |path|
+    locale = File.basename(File.dirname(path))
+    name = File.read(path).strip
+    next if name.empty?
+    if (loc = existing[locale])
+      next if loc.name == name
+      UI.message("App-Name #{locale}: '#{loc.name}' -> '#{name}'")
+      loc.update(attributes: { name: name })
+    else
+      UI.message("Sprache #{locale} mit Namen '#{name}' anlegen")
+      info.create_app_info_localization(attributes: { locale: locale, name: name })
+    end
+  end
+end
+
 # Schlüssel im Format von app_store_connect_api_key / --api_key_path. Gibt nie den Schlüssel selbst aus.
 def asc_key
   key_id = ENV['ASC_KEY_ID'].to_s.strip
@@ -100,16 +127,20 @@ platform :ios do
     submit = options[:submit].to_s != 'false'
     version = (options[:version] || package_version).to_s
     shots = options[:screenshots].to_s == 'true'
+    # auto_release:false (CI, app-store.yml): Nach Apples Freigabe wartet die Version; scripts/app-review.ts mergt dann den
+    # Release-PR und gibt sie zusammen mit Website und Live-Update frei. Ohne Angabe (lokal) wie bisher sofort live.
+    auto_release = options[:auto_release].to_s != 'false'
     if shots && Dir.glob(File.join(screenshots_dir, '*', '*.jpg')).empty?
       UI.user_error!('fastlane/screenshots ist leer: zuerst npm run store:screenshots (README → App-Store-Einreichung)')
     end
     # Prüfungsfragen aus dem Repo – fehlt eine Datei, bleibt die Angabe in App Store Connect, wie sie ist
     rating = File.exist?(age_rating_path) ? age_rating_path : nil
     submission = File.exist?(submission_path) ? read_json(submission_path) : nil
-    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, Screenshots ersetzen: #{shots}")
+    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, nach der Freigabe sofort live: #{auto_release}, Screenshots ersetzen: #{shots}")
     UI.message("Altersfreigabe: #{rating ? 'fastlane/age_rating.json' : 'unverändert'}, Angaben beim Einreichen: #{submission ? submission.keys.join(', ') : 'keine'}")
 
     asc_login
+    ensure_app_names
 
     deliver(
       app_identifier: APP_ID,
@@ -125,8 +156,8 @@ platform :ios do
       app_rating_config_path: rating,
       submission_information: submission,
       submit_for_review: submit,
-      # Nach Apples Freigabe sofort live, wie die Website nach dem Release
-      automatic_release: true,
+      # CI: false – nach der Freigabe gibt scripts/app-review.ts die Version frei, sobald der Release-PR gemergt ist
+      automatic_release: auto_release,
       phased_release: false,
       # Wartet noch eine ältere Version auf die Prüfung (mehrere Releases am Tag), ersetzt diese sie
       reject_if_possible: true,

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { formatTitle } from '../src/ui/title.ts';
 
 test('formatTitle', () => {
-  assert.equal(formatTitle('Analyse'), 'Analyse | Mental Math');
-  assert.equal(formatTitle(), 'Mental Math');
-  assert.equal(formatTitle('  '), 'Mental Math');
-  assert.equal(formatTitle(null), 'Mental Math');
+  assert.equal(formatTitle('Analyse'), 'Analyse | Calchead');
+  assert.equal(formatTitle(), 'Calchead');
+  assert.equal(formatTitle('  '), 'Calchead');
+  assert.equal(formatTitle(null), 'Calchead');
 });

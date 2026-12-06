@@ -38,6 +38,18 @@ test('releaseNotes: Titel, Leerzeile, Highlights als Aufzählung', () => {
   assert.equal(releaseNotes(release, 'en'), 'New title\n\n• First\n• Second');
 });
 
+test('releaseNotes mit storeSince: nimmt Versionen mit, die nie im Store waren', () => {
+  const hl = [{ de: 'a', en: 'a' }, { de: 'b', en: 'b' }];
+  const r = (version: string, storeSince?: string): Release => ({ version, date: '2026-12-05', title: { de: `T${version}`, en: `T${version}` }, highlights: hl, ...(storeSince ? { storeSince } : {}) });
+  const list = [r('3.1.1', '3.0.0'), r('3.1.0'), r('3.0.1'), r('3.0.0'), r('2.9.0')];
+  assert.equal(releaseNotes(list[0]!, 'de', list), ['T3.1.1', 'T3.1.0', 'T3.0.1'].map((t) => `${t}\n\n• a\n• b`).join('\n\n'));
+  assert.equal(releaseNotes(list[1]!, 'de', list), 'T3.1.0\n\n• a\n• b');
+  // Echte Daten: 2.5.0 kam nie in den Store, 2.5.1 trägt ihre Neuerungen mit
+  const v251 = RELEASES.find((x) => x.version === '2.5.1')!;
+  const v250 = RELEASES.find((x) => x.version === '2.5.0')!;
+  assert.ok(releaseNotes(v251, 'en').includes(v250.highlights[0]!.en));
+});
+
 test('jede Version in src/releases.ts passt in Apples Grenze für „Neu in dieser Version“', () => {
   for (const r of RELEASES) {
     for (const lang of ['de', 'en'] as const) {
@@ -90,6 +102,39 @@ test('öffentliches Repo: Kontaktdaten für die Prüfung und erzeugte Release No
   assert.match(ignore, /^fastlane\/metadata\/\*\/release_notes\.txt$/m);
   const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
   assert.match(fastfile, /PRIVATE_METADATA = %w\[review_information trade_representative_contact_information\]/);
+});
+
+test('Fastfile: setzt die App-Namen aus name.txt vor deliver – neue Sprachen erben sonst den der Hauptsprache', () => {
+  const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
+  assert.match(fastfile, /def ensure_app_names\n/);
+  assert.match(fastfile, /Dir\.glob\(File\.join\(metadata_dir, '\*', 'name\.txt'\)\)/);
+  assert.match(fastfile, /loc\.update\(attributes: \{ name: name \}\)/);
+  assert.match(fastfile, /info\.create_app_info_localization\(attributes: \{ locale: locale, name: name \}\)/);
+  // Nach der Anmeldung, vor deliver (das legt sonst zuerst die Sprachen an)
+  const login = fastfile.indexOf('app_store_connect_api_key(key_id:');
+  const names = fastfile.indexOf('\n    ensure_app_names\n');
+  const deliver = fastfile.indexOf('\n    deliver(');
+  assert.ok(login > 0 && names > login && deliver > names, 'ensure_app_names zwischen Anmeldung und deliver');
+});
+
+test('releaseNotes: Versionen mit storeNotes: false fehlen in der Zusammenfassung', () => {
+  const hl = [{ de: 'a', en: 'a' }, { de: 'b', en: 'b' }];
+  const r = (version: string, extra: Partial<Release> = {}): Release => ({ version, date: '2026-12-05', title: { de: `T${version}`, en: `T${version}` }, highlights: hl, ...extra });
+  const list = [r('3.1.2', { storeSince: '3.0.0', storeNotes: false }), r('3.1.1', { storeNotes: false }), r('3.1.0'), r('3.0.0')];
+  assert.equal(releaseNotes(list[0]!, 'en', list), 'T3.1.0\n\n• a\n• b');
+  // Echte Daten: Im Store stehen für 2.5.3 nur 2.5.1 (neuer Name) und 2.5.0
+  const v = (x: string): Release => RELEASES.find((y) => y.version === x)!;
+  const notes = releaseNotes(v('2.5.3'), 'de');
+  assert.ok(notes.startsWith(`${v('2.5.1').title.de}\n\n`), notes.slice(0, 80));
+  assert.ok(notes.includes(`\n\n${v('2.5.0').title.de}\n\n`));
+  assert.ok(!notes.includes(v('2.5.3').title.de) && !notes.includes(v('2.5.2').title.de));
+});
+
+test('Fastfile: keine typografischen Anführungszeichen – fastlane ersetzt sie vor dem Einlesen durch gerade', () => {
+  // fastlane/lib/fastlane/fast_file.rb: content.tr!('“”‘’‛', …) – in einem String in "…" bricht das die Syntax (2.5.2)
+  const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
+  const lines = fastfile.split('\n').map((l, i) => `${i + 1}: ${l}`).filter((l) => /[“”‘’‛]/.test(l));
+  assert.deepEqual(lines, []);
 });
 
 test('app-store.yml: Gate → Texte prüfen → fastlane mit der Build-Nummer des Gates', () => {
