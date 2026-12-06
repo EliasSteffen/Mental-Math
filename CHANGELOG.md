@@ -10,6 +10,7 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 
 - Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.
 - Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.
+- Im App Store steht jetzt Englisch neben Deutsch als Sprache der App. Ist dein iPhone auf Englisch eingestellt, fragt die App auch auf Englisch, ob sie deine Ergebniskarte in den Fotos sichern darf.
 - Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.
 
 ## [2.5.3] - 2026-12-05
