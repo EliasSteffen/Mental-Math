@@ -36,8 +36,8 @@ test('deviceKind: Telefon bis 720 px, Tablet bis 1024 px, sonst Desktop', () => 
 test('feedbackMailto: Adresse, Betreff je Art und Text kodiert', () => {
   const url = feedbackMailto('feedback', info);
   assert.ok(url.startsWith('mailto:mail@elias-steffen.de?'), url);
-  assert.equal(params(url).get('subject'), 'Mental Math Feedback');
-  assert.equal(params(feedbackMailto('bug', info)).get('subject'), 'Mental Math Fehler');
+  assert.equal(params(url).get('subject'), 'Calchead Feedback');
+  assert.equal(params(feedbackMailto('bug', info)).get('subject'), 'Calchead Fehler');
   // Leerzeichen und Zeilenumbrüche nicht roh im Link
   const query = url.slice(url.indexOf('?') + 1);
   assert.ok(!/[ \n]/.test(query), 'keine rohen Leerzeichen/Umbrüche');

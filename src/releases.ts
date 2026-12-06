@@ -5,6 +5,15 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    version: '2.6.0', date: '2026-12-06',
+    title: { de: 'Calchead, jetzt auch auf dem Home-Bildschirm', en: 'Calchead, now on your Home Screen too' },
+    highlights: [
+      { de: 'Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.', en: 'The app is now called Calchead everywhere: on your Home Screen, in the app and on the website. On the App Store you’ll find it as “Calchead: Mental Math”.' },
+      { de: 'Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.', en: 'Shared results, invites and challenges carry the new name. You now allow notifications in your iPhone Settings under Calchead.' },
+      { de: 'Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.', en: 'Your data, your streak and your account stay as they are.' },
+    ],
+  },
+  {
     // 2.5.2 scheiterte an typografischen Anführungszeichen im Fastfile. Im Store stehen 2.5.1 (neuer Name) und 2.5.0;
     // 2.5.3 und 2.5.2 sind dort nur Technik bzw. doppelt (storeNotes: false)
     version: '2.5.3', date: '2026-12-05', storeSince: '2.4.1', storeNotes: false,

@@ -1,8 +1,16 @@
 # Changelog
 
-Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
+Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
+
+## [2.6.0] - 2026-12-06
+
+### Calchead, jetzt auch auf dem Home-Bildschirm
+
+- Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.
+- Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.
+- Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.
 
 ## [2.5.3] - 2026-12-05
 

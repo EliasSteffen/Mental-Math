@@ -1,7 +1,7 @@
 {
-  "name": "Mental Math",
-  "short_name": "Mental Math",
-  "description": "Kopfrechnen trainieren – offline nutzbar.",
+  "name": "Calchead",
+  "short_name": "Calchead",
+  "description": "Tägliches Kopfrechentraining, auch offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -9,7 +9,7 @@ export const onboarding = {
   createAccount: 'Konto anlegen',
   openAccount: 'Konto öffnen',
   replay: 'Einführung ansehen',
-  welcomeTitle: 'Willkommen bei Mental Math',
+  welcomeTitle: 'Willkommen bei Calchead',
   welcomeText: 'Trainiere Kopfrechnen in kurzen Runden – ein paar Minuten am Tag genügen. Alles funktioniert offline und ganz ohne Konto.',
   todayTitle: 'Heute',
   todayText: 'Hier startest du die tägliche Challenge und dein Training. Nach den ersten Runden richtet sich die Empfehlung nach dir.',

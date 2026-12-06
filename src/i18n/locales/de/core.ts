@@ -145,7 +145,7 @@ export const core = {
   'rec.new.reason': 'Noch nie geübt',
   'rec.mixed.title': 'Gemischtes Training',
   'rec.mixed.reason': 'Alles im grünen Bereich – bleib im Rhythmus',
-  'daily.share': 'Mental Math Daily {date}: {correct}/{n} · {points} Pkt · {time} min\n{url}',
+  'daily.share': 'Calchead Daily {date}: {correct}/{n} · {points} Pkt · {time} min\n{url}',
   'daily.date': '{d}.{m}.{y}',
   // Teilbare Ergebniskarte (features/share-card.ts)
   'card.correct': 'richtig',

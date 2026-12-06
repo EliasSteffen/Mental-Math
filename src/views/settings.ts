@@ -307,7 +307,7 @@ function dataGroup(live: HTMLElement): HTMLElement {
       let text: string;
       try { text = exportJSON(); } catch { failed(); return; }
       // Browser: Download; iOS-App: Teilen-Menü (abgebrochen → kein Haken)
-      void saveFile('mental-math-export.json', 'application/json', text).then((ok) => {
+      void saveFile('calchead-export.json', 'application/json', text).then((ok) => {
         if (!ok) return;
         done.replaceChildren(h('span', { class: 'draw' }, icon('check', 20))); // neues Element → Haken zeichnet sich erneut
         live.textContent = '';

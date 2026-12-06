@@ -161,7 +161,7 @@ export const race = {
   liveWaitHost: '{name} startet das Rennen.',
   liveWaiting: 'Warte auf den Start …',
   liveShare: 'Link teilen',
-  liveShareText: 'Komm ins Live-Rennen bei Mental Math: {url}',
+  liveShareText: 'Komm ins Live-Rennen bei Calchead: {url}',
   liveLost: 'Verbindung verloren – verbinde neu …',
   livePeerLost: '{name}: Verbindung verloren',
   liveMissed: 'Das Rennen läuft schon. Du siehst die Raketen der anderen und am Ende das Ergebnis.',

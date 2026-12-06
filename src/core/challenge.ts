@@ -221,7 +221,7 @@ export function normalizeGroupCode(raw: unknown): string | null {
 /* ---------- Namen ---------- */
 
 /** Wortteile, die in öffentlichen Namen nicht vorkommen dürfen (klein, ohne Leerzeichen geprüft). */
-const BLOCKED = ['admin', 'moderator', 'support', 'mentalmath', 'nazi', 'hitler', 'fuck', 'fick', 'hure', 'nigg', 'schlampe', 'wichser', 'arschloch', 'bitch', 'cunt'];
+const BLOCKED = ['admin', 'moderator', 'support', 'mentalmath', 'calchead', 'nazi', 'hitler', 'fuck', 'fick', 'hure', 'nigg', 'schlampe', 'wichser', 'arschloch', 'bitch', 'cunt'];
 
 /** Öffentlicher Name: getrimmt, Leerzeichen zusammengefasst, 3–20 Zeichen aus Buchstaben, Ziffern, Leerzeichen und . _ - */
 export function normalizeDisplayName(raw: unknown): string | null {

@@ -410,7 +410,7 @@ Anonyme Nutzungsstatistik und Fehlerberichte (docs/PLAN-v13-fundament.md, Pakete
 
 **Einmalig einrichten**
 
-1. In Umami eine Website „Mental Math“ und eine eigene für die Vorschau anlegen.
+1. In Umami eine Website für die App und eine eigene für die Vorschau anlegen.
 2. Cloudflare Pages → Settings → Variables (Production **und** Preview): `UMAMI_URL` (Basisadresse des Umami, ohne Pfad) und `UMAMI_WEBSITE_ID`; die Vorschau bekommt die eigene Website-ID oder keine. Ohne beide Variablen antwortet `/api/n` mit `503` und der Client pausiert 24 h.
 3. Im **Vercel-Projekt des Umami** die Umgebungsvariable `CLIENT_IP_HEADER=x-client-ip` setzen und neu deployen. Die Function reicht `CF-Connecting-IP` als `X-Client-IP` und den User-Agent des Clients durch, damit Umami Sitzungen je Besucher bildet; sie speichert nichts.
 4. Umami absichern: Standard-Zugang (`admin`) mit starkem Passwort, keine öffentlichen Freigabe-Links.

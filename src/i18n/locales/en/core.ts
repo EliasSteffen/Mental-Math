@@ -147,7 +147,7 @@ export const core: Record<keyof typeof De, string> = {
   'rec.new.reason': 'Never practised',
   'rec.mixed.title': 'Mixed training',
   'rec.mixed.reason': 'All good – keep up the rhythm',
-  'daily.share': 'Mental Math Daily {date}: {correct}/{n} · {points} pts · {time} min\n{url}',
+  'daily.share': 'Calchead Daily {date}: {correct}/{n} · {points} pts · {time} min\n{url}',
   'daily.date': '{m}/{d}/{y}',
   // Shareable result card (features/share-card.ts)
   'card.correct': 'correct',
