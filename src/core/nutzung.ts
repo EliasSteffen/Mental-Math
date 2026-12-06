@@ -29,7 +29,7 @@ export const TAP_IDS = [
   'home.hero', 'home.daily', 'home.quests', 'home.case', 'home.mixed', 'home.categories', 'home.modes',
   'home.category', 'home.chain', 'home.parallel', 'home.estimate', 'home.custom', 'home.race', 'home.placement',
   // Zeilen der Sheets „Kategorien“ und „Weitere Modi“
-  'sheet.category', 'sheet.placement', 'sheet.chain', 'sheet.parallel', 'sheet.estimate', 'sheet.custom', 'sheet.race',
+  'sheet.category', 'sheet.placement', 'sheet.chain', 'sheet.parallel', 'sheet.focus', 'sheet.estimate', 'sheet.custom', 'sheet.race',
   // Erfolge: Abschnitte der Übersicht
   'ach.card', 'ach.quests', 'ach.league', 'ach.badges', 'ach.cards', 'ach.shop', 'ach.stats',
   // Wettkampf: Karten und Zeilen
@@ -186,7 +186,7 @@ export function parseBatch(raw: unknown): Batch | null {
 /** Erste Pfadsegmente der App → Seitenname (Alias `analyse`/`settings` wie im Router). */
 const FIRST: Readonly<Record<string, string>> = {
   lernen: 'lernen', erfolge: 'erfolge', fortschritt: 'fortschritt', analyse: 'fortschritt', profil: 'profil', settings: 'profil',
-  chain: 'chain', case: 'case', parallel: 'parallel', custom: 'custom', wettbewerbe: 'wettbewerbe', einstufung: 'einstufung',
+  chain: 'chain', case: 'case', parallel: 'parallel', fokus: 'fokus', custom: 'custom', wettbewerbe: 'wettbewerbe', einstufung: 'einstufung',
   quests: 'quests', rennen: 'rennen', duell: 'duell', rangliste: 'rangliste', challenge: 'challenge', train: 'train',
 };
 const ACH_TABS: readonly string[] = ['liga', 'orden', 'karten', 'shop'];
@@ -269,7 +269,7 @@ export const usageDayKey = (ts: number): string => {
 /* ---------- Runden ---------- */
 
 /** Aufgaben-Routen: Hier beginnt eine Runde (Quelle der Runde wird beim Betreten festgehalten). */
-export const PLAY_PAGES: readonly string[] = ['/train', '/case', '/chain', '/parallel', '/challenge', '/einstufung', '/rennen/reihum', '/rennen/gruppe', '/rennen/live'];
+export const PLAY_PAGES: readonly string[] = ['/train', '/case', '/chain', '/parallel', '/fokus', '/challenge', '/einstufung', '/rennen/reihum', '/rennen/gruppe', '/rennen/live'];
 
 /** Daten des Ereignisses `round`: Modus (ohne Vorlagen-Namen), Kategorie, Anzahl, Trefferquote auf 25 % gerundet. */
 export function roundData(

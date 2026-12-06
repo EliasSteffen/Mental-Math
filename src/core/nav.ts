@@ -5,7 +5,7 @@ export type TabId = 'today' | 'learn' | 'progress' | 'compete';
 
 /** Namen der Routen des Routers (src/router.ts). */
 export type RouteName =
-  | 'today' | 'progress' | 'profile' | 'achievements' | 'learn' | 'chain' | 'case' | 'parallel' | 'custom'
+  | 'today' | 'progress' | 'profile' | 'achievements' | 'learn' | 'chain' | 'case' | 'parallel' | 'focus' | 'custom'
   | 'compete' | 'board' | 'challenge' | 'placement' | 'duel' | 'quests' | 'train'
   | 'race' | 'race-reihum' // v12 R1: Raketen-Rennen (Übersicht, „Reihum“ im Fokus-Modus)
   | 'race-group' // v12 R2: Geister-Rennen einer Gruppe (Fokus-Modus)
@@ -18,7 +18,7 @@ export interface ShellState {
   modal: boolean;
 }
 
-/** Tab einer Route; Training, Ketten, Parallel, Spiel eines Mini-Cases: kein Tab (Fokus-Modus). Profil: Modal. */
+/** Tab einer Route; Training, Ketten, Parallel, Fokus-Spiele, Spiel eines Mini-Cases: kein Tab (Fokus-Modus). Profil: Modal. */
 export function shellOf(name: RouteName, o: { caseId?: string | null } = {}): ShellState {
   switch (name) {
     case 'today': case 'custom': case 'quests': return { tab: 'today', modal: false };

@@ -1,6 +1,6 @@
 // Defaults und Normalisierung der Anwendungsdaten (State v2-Sicht). Keine Abhängigkeit zu Adaptern/Repository.
 import type {
-  Activity, Attempt, DailyResult, Level, ParallelStats, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
+  Activity, Attempt, DailyResult, FocusBests, Level, ParallelStats, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
 } from '../types.ts';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // v10
   xp: { earned: 0, seen: 0, bonus: 0, spent: 0 }, purchases: {}, frame: '', freezesBought: [], streakRepairs: [], comebackDays: [],
   questLog: {}, chests: {}, lpSeen: -1,
+  focusBest: {}, // Fokus-Spiele
 };
 
 export const DEFAULT_PARALLEL_STATS: ParallelStats = { nextStart: 2, bestChains: 0, bestCorrectStreak: 0, rounds: 0 };
@@ -152,6 +153,22 @@ export function normalizeChests(v: unknown): Settings['chests'] {
   return out;
 }
 
+const FOCUS_BEST_KEYS = ['rings1', 'rings2', 'rings3', 'grid1', 'grid2', 'grid3'] as const;
+const okCount = (x: unknown, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max;
+
+/** Fokus-Spiele: nur bekannte Schlüssel (Spiel + Stufe), ganze Zahlen in sinnvollen Grenzen; Kaputtes fällt weg. */
+export function normalizeFocusBests(raw: unknown): FocusBests {
+  if (!isObj(raw)) return {};
+  const out: FocusBests = {};
+  for (const key of FOCUS_BEST_KEYS) {
+    const b = raw[key];
+    if (isObj(b) && okCount(b.found, 100) && okCount(b.ms, 600_000) && okCount(b.rounds, 1_000_000)) {
+      out[key] = { found: b.found, ms: b.ms, rounds: b.rounds };
+    }
+  }
+  return out;
+}
+
 /**
  * Beliebige gespeicherte/importierte/synchronisierte Einstellungen → gültige Settings.
  * Fehlende Felder kommen aus den Defaults; Theme wird migriert; fehlende `timerDisplay` folgt dem alten
@@ -184,6 +201,7 @@ export function normalizeSettings(raw: unknown): Settings {
     freezesBought: normalizeStamps(s.freezesBought), streakRepairs: normalizeDays(s.streakRepairs),
     comebackDays: normalizeDays(s.comebackDays), questLog: normalizeQuestLog(s.questLog), chests: normalizeChests(s.chests),
     lpSeen: isInt(s.lpSeen, -1, 1000) ? s.lpSeen : -1,
+    focusBest: normalizeFocusBests(s.focusBest), // Fokus-Spiele
   };
 }
 

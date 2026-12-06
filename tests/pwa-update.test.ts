@@ -6,7 +6,7 @@ import {
 } from '../src/features/pwa-update.ts';
 
 test('isRoundRunning: Runden-Routen samt Unterpfad bzw. Query, sonst nicht', () => {
-  assert.deepEqual(ROUND_ROUTES, ['train', 'parallel', 'chain', 'custom']);
+  assert.deepEqual(ROUND_ROUTES, ['train', 'parallel', 'chain', 'custom', 'fokus']);
   for (const h of ['#/train/mult?n=10', '#/train', '#/parallel', '#/chain', '#/custom', '#/custom?k=mul', '#/train/custom?k=mul&a=1-9']) {
     assert.equal(isRoundRunning(h), true, h);
   }

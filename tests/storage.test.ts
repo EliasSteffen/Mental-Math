@@ -68,6 +68,7 @@ test('Defaults, alte Daten werden ergänzt (In-Memory)', () => {
     league: null, badges: {}, cards: {}, // v9 J
     xp: { earned: 0, seen: 0, bonus: 0, spent: 0 }, purchases: {}, frame: '', freezesBought: [], streakRepairs: [], comebackDays: [], // v10
     questLog: {}, chests: {}, lpSeen: -1,
+    focusBest: {}, // Fokus-Spiele
   });
   assert.deepEqual(getReviews(), {});
   assert.deepEqual(getActivity(), {});
