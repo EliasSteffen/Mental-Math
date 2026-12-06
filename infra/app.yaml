@@ -1,0 +1,43 @@
+# Was diese App von anderen Apps aus derselben Vorlage unterscheidet. Alle drei Terraform-Module lesen diese Datei
+# (infra/github, infra/cloudflare, infra/supabase); eine neue App ändert vor allem hier (docs/INFRA.md → Neue App).
+# Nur öffentliche Angaben: Das Repo ist öffentlich. Secrets, Tokens und die Umami-Adresse gehören nie hierher.
+
+github:
+  owner: EliasSteffen
+  repository: Mental-Math
+  default_branch: develop
+  release_branch: release
+  # GitHub App, die an Regeln vorbei auf develop pushen darf (version.yml) – GITHUB_TOKEN kann das nicht.
+  # Nach dem Anlegen ihre App-ID eintragen (docs/INFRA.md → Release-Bot). null = noch keine.
+  release_bot_app_id: null
+
+cloudflare:
+  # Pages-Projekte. „branch“ ist der Produktions-Branch bei Cloudflare (nicht der Git-Branch): deploy.yml deployt
+  # release als „main“ nach mental-math und develop als „develop“ nach mental-math-preview.
+  # Die Domains liegen bei Strato (DNS außerhalb von Cloudflare), deshalb ein eigenes Projekt für die Vorschau.
+  pages:
+    production:
+      project: mental-math
+      branch: main
+      domain: mental-math.elias-steffen.de
+    preview:
+      project: mental-math-preview
+      branch: develop
+      domain: preview.mental-math.elias-steffen.de
+  # Worker mit Durable Objects, ohne öffentliche Adresse (workers_dev = false); erreichbar nur über Pages-Bindings.
+  # Code und Durable-Object-Migrationen deployt wrangler (workers/*/wrangler.toml), nicht Terraform.
+  workers:
+    rate_limiter:
+      name: mental-math-rate-limiter
+      binding: RATE_LIMITER
+      class: RateLimiter
+    race_room:
+      name: mental-math-race-room
+      binding: RACE_ROOM
+      class: RaceRoom
+
+supabase:
+  project_ref: anrfpvgcaplyjkmraald
+  organization_id: jfcvcselxyimtsxlnkew
+  name: Mental Math Prod
+  region: eu-west-1

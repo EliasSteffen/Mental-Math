@@ -63,6 +63,10 @@ test('version.yml: committet die Version und startet danach den TestFlight-Build
   assert.match(wf, /git commit -q -am "chore\(version\): \$VERSION"/);
   // Commits mit dem GITHUB_TOKEN lösen ios.yml nicht aus; Run workflow schon, und das Gate zählt solche Läufe
   assert.match(wf, /gh workflow run ios\.yml --ref "\$BRANCH" -f upload=true/);
+  // develop nimmt nur PRs an: Mit Release-Bot pusht dessen Token (löst ios.yml selbst aus), dann kein zweiter Start
+  assert.match(wf, /uses: actions\/create-github-app-token@/);
+  assert.match(wf, /token: \$\{\{ steps\.bot\.outputs\.token \|\| github\.token \}\}/);
+  assert.match(wf, /if: steps\.bump\.outputs\.changed == 'true' && steps\.bot\.outputs\.token == ''/);
   const ios = read('.github/workflows/ios.yml');
   assert.match(ios, /workflow_dispatch:\n\s+inputs:\n\s+upload:/);
   assert.match(read('scripts/release-gate.ts'), /UPLOAD_EVENTS: readonly string\[\] = \['push', 'workflow_dispatch'\]/);

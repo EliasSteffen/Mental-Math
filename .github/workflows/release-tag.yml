@@ -1,0 +1,57 @@
+# Release-Tag: Nach jedem Merge auf release das Tag vX.Y.Z (Version aus package.json) auf genau diesen Commit setzen
+# und ein GitHub-Release mit den Notizen aus src/releases.ts anlegen (deutsch und englisch, wie im App Store).
+# Tags v* darf nur der Release-Bot setzen (Ruleset in infra/github/rulesets.tf); ohne ihn (Variable RELEASE_BOT_APP_ID
+# leer) läuft hier nichts. Gibt es das Tag schon (z. B. ein zweiter Merge ohne neue Version), bleibt es stehen.
+name: Release-Tag
+
+on:
+  push:
+    branches: [release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag und GitHub-Release
+    if: vars.RELEASE_BOT_APP_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Token des Release-Bots
+        id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      - name: Tag und Release anlegen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          if gh api "repos/$REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag gibt es schon, nichts zu tun"
+            exit 0
+          fi
+          node --input-type=module -e "
+            import { RELEASES } from './src/releases.ts';
+            import { releaseNotes } from './scripts/store-metadata.ts';
+            const r = RELEASES.find((x) => x.version === process.argv[1]);
+            if (!r) { console.error('Keine Release Notes für ' + process.argv[1] + ' in src/releases.ts'); process.exit(1); }
+            console.log(releaseNotes(r, 'de') + '\n\n---\n\n' + releaseNotes(r, 'en'));
+          " "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --repo "$REPO" --target "$SHA" --title "$version" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "### Release $tag angelegt" >> "$GITHUB_STEP_SUMMARY"

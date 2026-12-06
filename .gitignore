@@ -22,3 +22,15 @@ fastlane/metadata/trade_representative_contact_information/
 # Screenshot-Tests: Berichte und Ergebnisse (Referenzbilder liegen in tests/visual/__screenshots__)
 /test-results/
 /playwright-report/
+
+# Terraform (infra/): Provider-Downloads, lokaler State, Variablenwerte, lokale Overrides. Der State liegt in HCP Terraform
+# (docs/INFRA.md → State), nie im Repo. .terraform.lock.hcl wird committet.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+*_override.tf
+crash.log
+crash.*.log
+.terraform.tfstate.lock.info

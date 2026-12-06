@@ -32,6 +32,9 @@ jobs:
     # (eine Xcode-Hauptversion pro Image), daher das eigene Image xcode-27 (macOS 27, Standard ist die aktuelle 27.x).
     runs-on: xcode-27
     timeout-minutes: 45
+    # Die App-Store-Connect-Secrets liegen im Environment testflight, das nur develop und hotfix/* öffnet
+    # (infra/github/environments.tf). Pull Requests und release bauen ohne Environment, also ohne Schlüssel.
+    environment: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix/')) && 'testflight' || '' }}
     env:
       PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
       PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
@@ -51,10 +54,10 @@ jobs:
             echo "::error::iOS-SDK $sdk: App Store Connect verlangt das iOS-27-SDK oder neuer (ITMS-90725), runs-on prüfen"
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: npm
