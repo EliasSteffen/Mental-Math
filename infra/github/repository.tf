@@ -1,0 +1,49 @@
+# Das Repo selbst. prevent_destroy: Terraform darf es nie löschen, auch nicht aus Versehen per destroy.
+resource "github_repository" "this" {
+  name        = local.repo
+  description = null
+  visibility  = "public"
+
+  has_issues      = false
+  has_projects    = false
+  has_wiki        = false
+  has_discussions = false
+  is_template     = false
+
+  # Merge-Methoden und Aufräumen nach dem Merge
+  allow_merge_commit          = true
+  allow_squash_merge          = true
+  allow_rebase_merge          = true
+  allow_auto_merge            = true
+  allow_update_branch         = false
+  delete_branch_on_merge      = true
+  merge_commit_title          = "MERGE_MESSAGE"
+  merge_commit_message        = "PR_TITLE"
+  squash_merge_commit_title   = "COMMIT_OR_PR_TITLE"
+  squash_merge_commit_message = "COMMIT_MESSAGES"
+  web_commit_signoff_required = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Neue Arbeit und neue PRs zielen auf develop; release ist, was live ist (README → Branches, Vorschau & Release)
+resource "github_branch_default" "this" {
+  repository = github_repository.this.name
+  branch     = local.app.github.default_branch
+}
+
+# Actions an, alle Actions erlaubt
+resource "github_actions_repository_permissions" "this" {
+  repository      = github_repository.this.name
+  enabled         = true
+  allowed_actions = "all"
+}
+
+# GITHUB_TOKEN standardmäßig nur lesend; Workflows fordern mehr per permissions: an. Actions dürfen keine PRs freigeben.
+resource "github_workflow_repository_permissions" "this" {
+  repository                       = github_repository.this.name
+  default_workflow_permissions     = "read"
+  can_approve_pull_request_reviews = false
+}
