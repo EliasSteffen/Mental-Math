@@ -1,10 +1,10 @@
-// App-Prüfung vor dem Merge (scripts/app-review.ts, .github/workflows/app-store.yml): Release-PR → Apple → Merge.
+// App-Prüfung vor dem Merge (scripts/app-review.ts, .github/workflows/app-store.yml und app-review-poll.yml): Release-PR → Apple → Merge.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  ascApi, ascPhase, CHECK, decide, DELIVER_STEP, formatStatus, githubApi, lastSubmission, laneOf, LIVE_UPDATE_LABEL, parseStatus, pollOnce,
-  releaseBody, tagName,
+  ascApi, ascPhase, awaitsApple, CHECK, decide, DELIVER_STEP, formatStatus, githubApi, lastSubmission, laneOf, LIVE_UPDATE_LABEL, parseStatus,
+  pollOnce, POLL_WORKFLOW, releaseBody, tagName,
 } from '../scripts/app-review.ts';
 import type { AscApi, AscVersion, GithubApi, Phase, Pr, StatusInfo } from '../scripts/app-review.ts';
 import { RELEASES } from '../src/releases.ts';
@@ -85,7 +85,9 @@ test('decide: nur eingereichte PRs; fremder Build nur dann ein Fehler, wenn Appl
 
 /* ---------- poll mit Fake-APIs ---------- */
 
-function fakes(o: { prs: Pr[]; checks: Record<string, string>; versions: Record<string, AscVersion>; releaseVersion?: string; mergeFails?: string }) {
+function fakes(o: {
+  prs: Pr[]; checks: Record<string, string>; versions: Record<string, AscVersion>; releaseVersion?: string; mergeFails?: string; releaseFails?: boolean;
+}) {
   const calls: string[] = [];
   const comments = new Map<string, string>();
   const gh: GithubApi = {
@@ -105,10 +107,14 @@ function fakes(o: { prs: Pr[]; checks: Record<string, string>; versions: Record<
     },
     dispatch: async (wf, ref) => { calls.push(`dispatch ${wf} ${ref}`); },
     fileAt: async () => JSON.stringify({ version: o.releaseVersion ?? '2.5.3' }),
+    setWorkflow: async (wf, on) => { calls.push(`${on ? 'enable' : 'disable'} ${wf}`); },
   };
   const store: AscApi = {
     version: async (v) => o.versions[v] ?? null,
-    release: async (id) => { calls.push(`release ${id}`); },
+    release: async (id) => {
+      if (o.releaseFails) throw new Error('HTTP 409');
+      calls.push(`release ${id}`);
+    },
   };
   return { gh, store, calls, comments };
 }
@@ -118,7 +124,7 @@ const check = (s: StatusInfo): string => formatStatus(s).description;
 
 test('poll: freigegeben → Status grün, mergen, Deploy von release, App-Store-Version freigeben, Kommentar', async () => {
   const f = fakes({ prs: [pr()], checks: { h1: check(sent('reviewing')) }, versions: { '2.6.0': asc('PENDING_DEVELOPER_RELEASE') } });
-  const lines = await pollOnce(f.gh, f.store, { log: () => {} });
+  const { lines, pending } = await pollOnce(f.gh, f.store, { log: () => {} });
   assert.deepEqual(f.calls, [
     'check h1 Von Apple freigegeben · 2.6.0 (Build 131)',
     'merge #50 h1',
@@ -127,6 +133,7 @@ test('poll: freigegeben → Status grün, mergen, Deploy von release, App-Store-
     'comment #50 merged',
   ]);
   assert.match(lines[0] ?? '', /gemergt/);
+  assert.equal(pending, false, 'alles erledigt: Abfrage darf aus');
 });
 
 test('poll: Merge scheitert → Kommentar, kein Deploy, App Store bleibt zu', async () => {
@@ -148,7 +155,7 @@ test('poll: abgelehnt → Status rot und Kommentar; Entwürfe und „live-update
 
 test('poll: von Hand gemergt und freigegeben → nur die App-Store-Version freigeben; nie doppelt', async () => {
   const manual = fakes({ prs: [], checks: {}, versions: { '2.6.0': asc('PENDING_DEVELOPER_RELEASE') }, releaseVersion: '2.6.0' });
-  const lines = await pollOnce(manual.gh, manual.store, { log: () => {} });
+  const { lines } = await pollOnce(manual.gh, manual.store, { log: () => {} });
   assert.deepEqual(manual.calls, ['release v1']);
   assert.match(lines[0] ?? '', /schon auf release/);
 
@@ -163,6 +170,30 @@ test('poll: von Hand gemergt und freigegeben → nur die App-Store-Version freig
   assert.deepEqual(live.calls, []);
 });
 
+test('poll: noch offen nur mit Release-PR bei Apple oder ausstehender App-Store-Freigabe', async () => {
+  const run = async (o: Parameters<typeof fakes>[0]): Promise<boolean> => (await pollOnce(fakes(o).gh, fakes(o).store, { log: () => {} })).pending;
+  // Kein PR, nur Entwürfe oder nur Live-Updates: nichts abzufragen
+  assert.equal(await run({ prs: [], checks: {}, versions: {} }), false);
+  assert.equal(await run({ prs: [pr({ draft: true }), pr({ number: 52, labels: [LIVE_UPDATE_LABEL] })], checks: {}, versions: {} }), false);
+  // Wartet auf den Build, bei Apple, abgelehnt (Antwort an Apple möglich), Merge gescheitert: weiter abfragen
+  assert.equal(await run({ prs: [pr()], checks: { h1: check({ phase: 'waiting-build', version: '2.6.0' }) }, versions: {} }), true);
+  assert.equal(await run({ prs: [pr()], checks: { h1: check(sent('waiting')) }, versions: { '2.6.0': asc('IN_REVIEW') } }), true);
+  assert.equal(await run({ prs: [pr()], checks: { h1: check(sent('rejected')) }, versions: { '2.6.0': asc('REJECTED') } }), true);
+  assert.equal(await run({ prs: [pr()], checks: { h1: check(sent()) }, versions: { '2.6.0': asc('PENDING_DEVELOPER_RELEASE') }, mergeFails: 'x' }), true);
+  // Gemergt, aber die App-Store-Freigabe ging nicht: der nächste Lauf holt sie nach
+  assert.equal(await run({ prs: [pr()], checks: { h1: check(sent()) }, versions: { '2.6.0': asc('PENDING_DEVELOPER_RELEASE') }, releaseFails: true }), true);
+  assert.equal(await run({ prs: [], checks: {}, versions: { '2.6.0': asc('PENDING_DEVELOPER_RELEASE') }, releaseVersion: '2.6.0', releaseFails: true }), true);
+  // Zwei PRs: einer durch, einer noch bei Apple
+  assert.equal(await run({
+    prs: [pr(), pr({ number: 51, headSha: 'h2' })],
+    checks: { h1: check(sent()), h2: check({ phase: 'waiting', version: '2.7.0', build: 140 }) },
+    versions: { '2.6.0': asc('PENDING_DEVELOPER_RELEASE'), '2.7.0': { ...asc('IN_REVIEW', 140), version: '2.7.0' } },
+  }), true);
+  assert.equal(awaitsApple(pr()), true);
+  assert.equal(awaitsApple(pr({ draft: true })), false);
+  assert.equal(awaitsApple(pr({ labels: [LIVE_UPDATE_LABEL] })), false);
+});
+
 /* ---------- APIs ---------- */
 
 type Call = { url: string; method: string; body: unknown };
@@ -172,7 +203,7 @@ function fakeFetch(respond: (c: Call) => { status?: number; body?: unknown }): {
     const c = { url: String(input), method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : undefined };
     calls.push(c);
     const r = respond(c);
-    return new Response(r.body === undefined ? '' : JSON.stringify(r.body), { status: r.status ?? 200 });
+    return new Response(r.body === undefined ? null : JSON.stringify(r.body), { status: r.status ?? 200 });
   }) as typeof fetch;
   return { fn, calls };
 }
@@ -218,6 +249,17 @@ test('githubApi: mergt per Merge-Commit nur den geprüften Kopf; Kommentar höch
 
   const conflict = githubApi('o/r', 't', fakeFetch(() => ({ status: 405, body: { message: 'Pull Request is not mergeable' } })).fn);
   assert.deepEqual(await conflict.merge(pr()), { ok: false, message: 'Pull Request is not mergeable' });
+
+  // Abfrage ein- und ausschalten
+  const wf = fakeFetch(() => ({ status: 204 }));
+  const sw = githubApi('o/r', 't', wf.fn);
+  await sw.setWorkflow(POLL_WORKFLOW, true);
+  await sw.setWorkflow(POLL_WORKFLOW, false);
+  assert.deepEqual(wf.calls.map((c) => `${c.method} ${c.url}`), [
+    'PUT https://api.github.com/repos/o/r/actions/workflows/app-review-poll.yml/enable',
+    'PUT https://api.github.com/repos/o/r/actions/workflows/app-review-poll.yml/disable',
+  ]);
+  await assert.rejects(githubApi('o/r', 't', fakeFetch(() => ({ status: 404, body: { message: 'Not Found' } })).fn).setWorkflow(POLL_WORKFLOW, true), /HTTP 404/);
 });
 
 test('lastSubmission: neueste Einreichung, die wirklich zu Apple ging (übersprungene und gescheiterte zählen nicht)', async () => {
@@ -248,27 +290,39 @@ test('releaseBody: Weg und Highlights in beiden Sprachen', () => {
 
 /* ---------- Workflows ---------- */
 
-test('app-store.yml: reicht im Release-PR ein (manuelle Veröffentlichung), fragt alle 30 Minuten ab, nicht mehr nach dem Push', () => {
+test('app-store.yml: reicht im Release-PR ein (manuelle Veröffentlichung), nicht mehr nach dem Push; ohne Zeitplan', () => {
   const wf = read('.github/workflows/app-store.yml');
   const on = wf.slice(wf.indexOf('\non:'), wf.indexOf('\npermissions:'));
   assert.match(on, /pull_request:\n\s+branches: \[release\]/);
   assert.match(on, /types: \[[^\]]*synchronize[^\]]*labeled[^\]]*unlabeled[^\]]*\]/);
-  assert.match(on, /schedule:\n\s+# [^\n]*\n\s+- cron: '13,43 \* \* \* \*'/);
   assert.doesNotMatch(on, /push:/, 'eingereicht wird vor dem Merge');
+  assert.doesNotMatch(on, /schedule:/, 'abgefragt wird in app-review-poll.yml, nur bei offenem Release-PR');
   assert.match(wf, /node scripts\/app-review\.ts lane/);
+  // Die Spur schaltet die Abfrage ein: dafür actions: write
+  const lane = wf.slice(wf.indexOf('\n  lane:'), wf.indexOf('\n  release-gate:'));
+  assert.match(lane, /actions: write/);
   // Erst prüfen, ob eingereicht werden soll, dann fastlane ohne automatische Veröffentlichung, dann Status
   const begin = wf.indexOf('node scripts/app-review.ts begin');
   const deliver = wf.indexOf('bundle exec fastlane release build:"$BUILD" submit:true auto_release:false');
   const done = wf.indexOf('node scripts/app-review.ts submitted');
   assert.ok(begin > 0 && deliver > begin && done > deliver);
   assert.match(wf, /if: failure\(\) && steps\.begin\.outputs\.skip != 'true'\n\s+run: node scripts\/app-review\.ts failed/);
-  // Einreichungen nie gleichzeitig (wie store-promo.yml), Abfragen in eigener Gruppe
+  // Einreichungen nie gleichzeitig (wie store-promo.yml)
   assert.match(wf, /submit:\n[\s\S]*?concurrency:\n\s+group: app-store\n\s+cancel-in-progress: false/);
-  assert.match(wf, /poll:\n[\s\S]*?concurrency:\n\s+group: app-review-poll/);
-  // poll darf mergen, Status setzen, kommentieren und deploy.yml starten
-  const poll = wf.slice(wf.indexOf('\n  poll:'));
-  for (const p of ['contents: write', 'pull-requests: write', 'statuses: write', 'actions: write']) assert.ok(poll.includes(p), p);
-  assert.match(poll, /node scripts\/app-review\.ts poll/);
+  assert.doesNotMatch(wf, /app-review\.ts poll/);
+});
+
+test('app-review-poll.yml: stündlich, darf mergen, Status setzen, kommentieren, deploy.yml starten und sich abschalten', () => {
+  const wf = read(`.github/workflows/${POLL_WORKFLOW}`);
+  const on = wf.slice(wf.indexOf('\non:'), wf.indexOf('\npermissions:'));
+  assert.match(on, /schedule:\n\s+# [^\n]*\n\s+- cron: '13 \* \* \* \*'/);
+  assert.match(on, /workflow_dispatch:/);
+  assert.doesNotMatch(on, /pull_request|push:/);
+  const perms = wf.slice(wf.indexOf('\npermissions:'), wf.indexOf('\nconcurrency:'));
+  for (const p of ['contents: write', 'pull-requests: write', 'statuses: write', 'actions: write']) assert.ok(perms.includes(p), p);
+  assert.match(wf, /concurrency:\n\s+group: app-review-poll\n\s+cancel-in-progress: false/);
+  assert.match(wf, /run: node scripts\/app-review\.ts poll/);
+  for (const k of ['GITHUB_TOKEN', 'ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_P8']) assert.ok(wf.includes(`${k}: \${{`), k);
 });
 
 test('Fastfile und deploy.yml: Veröffentlichung abschaltbar, Tag nach dem Produktions-Deploy', () => {

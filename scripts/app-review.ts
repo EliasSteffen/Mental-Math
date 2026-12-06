@@ -1,12 +1,13 @@
-// App-Prüfung vor dem Merge (.github/workflows/app-store.yml): Ein Release-PR auf release geht erst zu Apple, dann
-// nach release. Ablauf:
+// App-Prüfung vor dem Merge (.github/workflows/app-store.yml, app-review-poll.yml): Ein Release-PR auf release geht erst
+// zu Apple, dann nach release. Ablauf:
 //   1. PR auf release geöffnet oder neuer Commit (lane): Ohne Label „live-update“ wartet die Prüfung „Apple-Prüfung“
 //      auf den iOS-Build; app-store.yml reicht ihn dann ein (begin → fastlane release auto_release:false → submitted).
 //      Mit Label „live-update“ geht nichts zu Apple: Die Prüfung ist sofort grün, solange sich keine nativen Teile
 //      geändert haben – nach dem Merge gehen Website und Live-Update wie bisher sofort live.
-//   2. Alle 30 Minuten (poll) fragt der Workflow App Store Connect nach dem Stand. Freigegeben → Prüfung grün, PR
-//      mergen, Deploy von release starten (Website + Live-Update) und die Version im App Store freigeben – alles
-//      zusammen. Abgelehnt → Prüfung rot und ein Kommentar am PR.
+//   2. Stündlich (poll, app-review-poll.yml) fragt ein eigener Workflow App Store Connect nach dem Stand – aber nur,
+//      solange ein Release-PR bei Apple liegt: lane schaltet ihn ein, poll schaltet ihn ab, sobald nichts mehr offen
+//      ist. Freigegeben → Prüfung grün, PR mergen, Deploy von release starten (Website + Live-Update) und die Version
+//      im App Store freigeben – alles zusammen. Abgelehnt → Prüfung rot und ein Kommentar am PR.
 //   3. Nach dem Produktions-Deploy (deploy.yml, tag) bekommt die Version ein Tag v<Version> und ein GitHub-Release.
 // Der Stand jeder Einreichung steht im Commit-Status „Apple-Prüfung“ am Kopf des PRs (Version und Build-Nummer in der
 // Beschreibung): Mehr Gedächtnis braucht der Ablauf nicht. Eingetragen als erforderliche Prüfung in den Regeln von
@@ -22,6 +23,8 @@ export const CHECK = 'Apple-Prüfung';
 /** Label für Korrekturen ohne App-Store-Version: nur Website und Live-Update. */
 export const LIVE_UPDATE_LABEL = 'live-update';
 export const DEPLOY_WORKFLOW = 'deploy.yml';
+/** Stündliche Abfrage; läuft nur, solange ein Release-PR bei Apple liegt (an- und abgeschaltet per API). */
+export const POLL_WORKFLOW = 'app-review-poll.yml';
 export const RELEASE_BRANCH = 'release';
 
 /* ---------- Status „Apple-Prüfung“ am PR ---------- */
@@ -191,8 +194,8 @@ export function commentText(kind: Comment | 'submitted' | 'failed' | 'merged' | 
         + '- Danach `release` in `develop` mergen, falls dieser PR ein Hotfix war.';
     case 'merge-failed':
       return `⚠️ **Apple hat Version ${v} freigegeben, aber der Merge ging nicht:** ${o.message ?? 'unbekannter Fehler'}\n\n`
-        + 'Von Hand mergen, sobald es geht: Website und Live-Update gehen dann wie gewohnt live, die App-Store-Version gibt der '
-        + 'nächste Lauf von „App Store“ frei. Ein neuer Commit bräuchte dagegen eine neue Einreichung.';
+        + 'Von Hand mergen, sobald es geht: Website und Live-Update gehen dann wie gewohnt live, die App-Store-Version gibt die '
+        + 'nächste stündliche Abfrage frei. Ein neuer Commit bräuchte dagegen eine neue Einreichung.';
   }
 }
 
@@ -211,6 +214,8 @@ export interface GithubApi {
   merge(pr: Pr): Promise<{ ok: true } | { ok: false; message: string }>;
   dispatch(workflow: string, ref: string): Promise<void>;
   fileAt(path: string, ref: string): Promise<string>;
+  /** Workflow ein- oder ausschalten (ausgeschaltet startet auch sein Zeitplan nicht) */
+  setWorkflow(workflow: string, enabled: boolean): Promise<void>;
 }
 
 export interface AscApi {
@@ -269,6 +274,7 @@ export function githubApi(repo: string, token: string, fetchFn: FetchFn = fetch)
       return r.status === 200 && r.data?.merged !== false ? { ok: true } : { ok: false, message: r.data?.message ?? `HTTP ${r.status}` };
     },
     dispatch: async (workflow, ref) => { await ok('POST', `/actions/workflows/${workflow}/dispatches`, { ref }); },
+    setWorkflow: async (workflow, enabled) => { await ok('PUT', `/actions/workflows/${workflow}/${enabled ? 'enable' : 'disable'}`); },
     fileAt: async (path, ref) => {
       const r = await ok<{ content: string }>('GET', `/contents/${path}?ref=${encodeURIComponent(ref)}`);
       return Buffer.from(r.content, 'base64').toString('utf8');
@@ -330,12 +336,26 @@ export function ascApi(o: { bundleId: string; token: () => string; fetchFn?: Fet
 
 export interface PollOptions { runUrl?: string; deployUrl?: string; log: (line: string) => void }
 
-/** Ein Durchgang: alle offenen Release-PRs, danach eine schon gemergte, freigegebene Version. Gibt Zusammenfassungszeilen zurück. */
-export async function pollOnce(gh: GithubApi, asc: AscApi, o: PollOptions): Promise<string[]> {
+/** Liegt dieser Release-PR bei Apple (oder geht gleich hin)? Entwürfe und „live-update“ brauchen keine Abfrage. */
+export const awaitsApple = (pr: Pr): boolean => !pr.draft && !pr.labels.includes(LIVE_UPDATE_LABEL);
+
+export interface PollResult {
+  /** Zeilen für die Zusammenfassung */
+  lines: string[];
+  /** Noch etwas offen (ein Release-PR bei Apple oder eine Freigabe im App Store, die nicht ging)? Sonst: Abfrage aus. */
+  pending: boolean;
+}
+
+/** Ein Durchgang: alle offenen Release-PRs, danach eine schon gemergte, freigegebene Version. */
+export async function pollOnce(gh: GithubApi, asc: AscApi, o: PollOptions): Promise<PollResult> {
   const out: string[] = [];
   const handled = new Set<string>();
+  /** Release-PRs bei Apple, die nach diesem Lauf noch offen sind (oder deren App-Store-Freigabe nicht ging) */
+  const open = new Set<number>();
+  let storeOpen = false;
   for (const pr of await gh.openReleasePrs()) {
-    if (pr.draft || pr.labels.includes(LIVE_UPDATE_LABEL)) continue;
+    if (!awaitsApple(pr)) continue;
+    open.add(pr.number);
     const recorded = parseStatus(await gh.checkOf(pr.headSha));
     const v = recorded?.version && POLLED.has(recorded.phase) ? await asc.version(recorded.version) : null;
     const d = decide(recorded, v);
@@ -370,6 +390,7 @@ export async function pollOnce(gh: GithubApi, asc: AscApi, o: PollOptions): Prom
     }
     await gh.commentOnce(pr.number, `merged:${pr.headSha}`, commentText('merged', { ...info, releaseStore: d.releaseStore, deployUrl: o.deployUrl }));
     // Ging die Freigabe nicht, holt sie der nächste Lauf nach (release hat dann diese Version, siehe unten)
+    if (released) open.delete(pr.number);
     out.push(`${name}: freigegeben und gemergt, Deploy gestartet${d.releaseStore ? (released ? ', App-Store-Version freigegeben' : ', App Store folgt') : ''}`);
   }
 
@@ -387,11 +408,12 @@ export async function pollOnce(gh: GithubApi, asc: AscApi, o: PollOptions): Prom
         await asc.release(v.id);
         out.push(`${current}: schon auf ${RELEASE_BRANCH}, von Apple freigegeben – App-Store-Version freigegeben`);
       } catch (e) {
+        storeOpen = true;
         o.log(`::warning::App-Store-Version ${current} nicht freigegeben: ${(e as Error).message}`);
       }
     }
   }
-  return out;
+  return { lines: out, pending: open.size > 0 || storeOpen };
 }
 
 /* ---------- Screenshots: seit der letzten erfolgreichen Einreichung geändert? ---------- */
@@ -488,6 +510,20 @@ function github(): GithubApi {
   return githubApi(repo, token);
 }
 
+const hasAscKey = (): boolean => !!(env('ASC_KEY_ID') && env('ASC_ISSUER_ID') && (process.env.ASC_KEY_P8?.trim() || env('ASC_KEY_PATH')));
+
+/** Stündliche Abfrage ein- oder ausschalten; scheitert das (etwa vor dem ersten Merge nach develop), nur eine Warnung. */
+async function switchPoll(gh: GithubApi, enabled: boolean): Promise<boolean> {
+  try {
+    await gh.setWorkflow(POLL_WORKFLOW, enabled);
+    console.log(`Abfrage ${POLL_WORKFLOW}: ${enabled ? 'eingeschaltet' : 'ausgeschaltet'}`);
+    return true;
+  } catch (e) {
+    console.log(`::warning::${POLL_WORKFLOW} nicht ${enabled ? 'eingeschaltet' : 'ausgeschaltet'}: ${(e as Error).message}`);
+    return false;
+  }
+}
+
 function appStore(): AscApi {
   const keyId = env('ASC_KEY_ID');
   const issuerId = env('ASC_ISSUER_ID');
@@ -525,6 +561,7 @@ async function cmdLane(): Promise<void> {
     await gh.setCheck(sha, { phase: 'draft', version }, runUrl());
   } else if (lane === 'store') {
     await gh.setCheck(sha, { phase: 'waiting-build', version }, runUrl());
+    await switchPoll(gh, true); // Ab jetzt stündlich nachsehen, bis der PR durch ist
   }
   output({ submit: String(lane === 'store'), version });
 }
@@ -559,17 +596,33 @@ async function cmdFinish(ok: boolean): Promise<void> {
   await gh.setCheck(sha, { phase: ok ? 'submitted' : 'failed', ...info }, runUrl());
   await gh.commentOnce(Number(env('PR_NUMBER')), `${ok ? 'submitted' : 'failed'}:${sha}:${info.build}`, commentText(ok ? 'submitted' : 'failed', { ...info, runUrl: runUrl() }));
   summary([ok
-    ? `### Bei Apple eingereicht: Version ${info.version} (Build ${info.build})\nNach der Freigabe wird der PR automatisch gemergt (Lauf „App Store“ alle 30 Minuten).`
+    ? `### Bei Apple eingereicht: Version ${info.version} (Build ${info.build})\nNach der Freigabe wird der PR automatisch gemergt (Workflow „App-Prüfung abfragen“, stündlich).`
     : `### Einreichung fehlgeschlagen: Version ${info.version} (Build ${info.build})`]);
 }
 
+/**
+ * Stündlich (app-review-poll.yml): Stand abfragen; ist danach nichts mehr offen, schaltet sich die Abfrage selbst ab.
+ * Der nächste Release-PR schaltet sie wieder ein (lane). Öffnet er genau während des Abschaltens, schaltet poll sie zurück.
+ */
 async function cmdPoll(): Promise<void> {
   const repo = env('GITHUB_REPOSITORY');
-  const lines = await pollOnce(github(), appStore(), {
-    runUrl: runUrl(),
-    deployUrl: repo ? `https://github.com/${repo}/actions/workflows/${DEPLOY_WORKFLOW}?query=branch%3A${RELEASE_BRANCH}` : '',
-    log: (l) => console.log(l),
-  });
+  const gh = github();
+  let result: PollResult;
+  if (hasAscKey()) {
+    result = await pollOnce(gh, appStore(), {
+      runUrl: runUrl(),
+      deployUrl: repo ? `https://github.com/${repo}/actions/workflows/${DEPLOY_WORKFLOW}?query=branch%3A${RELEASE_BRANCH}` : '',
+      log: (l) => console.log(l),
+    });
+  } else {
+    console.log('::warning::Übersprungen: Secrets für App Store Connect fehlen (README → iOS-App)');
+    result = { lines: [], pending: (await gh.openReleasePrs()).some(awaitsApple) };
+  }
+  const lines = [...result.lines];
+  if (!result.pending && await switchPoll(gh, false)) {
+    if ((await gh.openReleasePrs()).some(awaitsApple)) await switchPoll(gh, true);
+    else lines.push('Kein Release-PR bei Apple: Abfrage ausgeschaltet, der nächste Release-PR schaltet sie wieder ein.');
+  }
   summary(lines.length ? ['### App-Prüfung', ...lines.map((l) => `- ${l}`)] : ['### App-Prüfung', 'Nichts zu tun.']);
 }
 

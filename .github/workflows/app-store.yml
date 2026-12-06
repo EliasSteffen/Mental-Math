@@ -5,12 +5,12 @@
 #       ohne Label „live-update“: Das Release-Gate wartet auf den TestFlight-Build desselben Codes (ios.yml), dann lädt
 #       fastlane die Store-Texte hoch, ordnet den Build der Version zu und reicht ihn zur Prüfung ein – mit manueller
 #       Veröffentlichung, die Version wartet nach der Freigabe. Neuer Commit → neuer Build ersetzt die Einreichung.
+#       Dazu schaltet der Job die stündliche Abfrage ein (app-review-poll.yml): Freigegeben → Status grün, PR mergen,
+#       Deploy von release starten (Website + Live-Update) und die Version im App Store freigeben; abgelehnt → Status
+#       rot und ein Kommentar. Ist kein Release-PR mehr bei Apple, schaltet sich die Abfrage selbst wieder ab.
 #       mit Label „live-update“: nichts geht zu Apple; der Status ist sofort grün, solange sich keine nativen Teile
 #       geändert haben. Nach dem Merge gehen Website und Live-Update sofort live (deploy.yml), der App Store bleibt.
-#   alle 30 Minuten → Stand in App Store Connect abfragen (Job „Stand abfragen“). Freigegeben: Status grün, PR mergen,
-#       Deploy von release starten (Website + Live-Update) und die Version im App Store freigeben – alles zusammen.
-#       Abgelehnt: Status rot und ein Kommentar am PR.
-#   Run workflow → „Stand abfragen“ (sofort statt in bis zu 30 Minuten) oder auf release „Nur Store-Texte hochladen“.
+#   Run workflow auf release → nur die Store-Texte (und auf Wunsch die Screenshots) hochladen, nichts einreichen.
 # Store-Texte: fastlane/metadata/<Sprache>/*.txt (einmalig mit `bundle exec fastlane download_metadata` holen);
 # Prüfungsfragen: fastlane/age_rating.json (Altersfreigabe) und fastlane/submission.json (Exportkonformität, Rechte);
 # der Werbetext geht schon vorher live (store-promo.yml); die Release Notes erzeugt scripts/store-metadata.ts aus
@@ -23,18 +23,9 @@ on:
   pull_request:
     branches: [release]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
-  schedule:
-    # Alle 30 Minuten, nicht zur vollen Stunde (dann starten geplante Läufe oft verspätet)
-    - cron: '13,43 * * * *'
+  # Per Hand auf release: nur die Store-Texte hochladen (Abfrage bei Apple: app-review-poll.yml)
   workflow_dispatch:
     inputs:
-      aktion:
-        description: Was tun?
-        type: choice
-        options:
-          - Stand abfragen
-          - Nur Store-Texte hochladen (Branch release)
-        default: Stand abfragen
       screenshots:
         description: 'Nur Store-Texte: auch die Screenshots aus fastlane/screenshots hochladen (ersetzt die bisherigen)'
         type: boolean
@@ -45,7 +36,8 @@ permissions:
   actions: read
 
 jobs:
-  # Release-PR: App Store oder nur Live-Update? Setzt den Status „Apple-Prüfung“ (Forks: keine Secrets, nichts zu tun)
+  # Release-PR: App Store oder nur Live-Update? Setzt den Status „Apple-Prüfung“ und schaltet für den App Store die
+  # stündliche Abfrage ein (Forks: keine Secrets, nichts zu tun)
   lane:
     name: Spur
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -54,6 +46,7 @@ jobs:
     permissions:
       contents: read
       statuses: write
+      actions: write
     outputs:
       submit: ${{ steps.lane.outputs.submit }}
     steps:
@@ -80,7 +73,7 @@ jobs:
     needs: lane
     if: >-
       ${{ !cancelled() && (needs.lane.outputs.submit == 'true'
-      || (github.event_name == 'workflow_dispatch' && startsWith(inputs.aktion, 'Nur Store-Texte') && github.ref == 'refs/heads/release')) }}
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release')) }}
     uses: ./.github/workflows/release-gate.yml
 
   submit:
@@ -206,38 +199,3 @@ jobs:
         run: |
           bundle exec fastlane release build:"$BUILD" submit:false screenshots:"$SHOTS"
           echo "### Store-Texte hochgeladen: Version $(node -p "require('./package.json').version") (nicht eingereicht)" >> "$GITHUB_STEP_SUMMARY"
-
-  # Alle 30 Minuten: Stand in App Store Connect; freigegeben → PR mergen, Deploy starten, App-Store-Version freigeben.
-  # Der Merge mit dem GITHUB_TOKEN löst selbst keine Workflows aus, deshalb startet app-review.ts deploy.yml per Run workflow.
-  poll:
-    name: Stand abfragen
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.aktion == 'Stand abfragen')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
-      statuses: write
-      actions: write
-    concurrency:
-      group: app-review-poll
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
-      - name: Stand abfragen
-        shell: bash
-        env:
-          HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
-          GITHUB_TOKEN: ${{ github.token }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          if [ "$HAS_KEY" != true ]; then
-            echo "::warning::Übersprungen: Secrets für App Store Connect fehlen (README → iOS-App)"
-            exit 0
-          fi
-          node scripts/app-review.ts poll
