@@ -117,11 +117,8 @@ const SETTINGS: TourChapter = {
     tap(sectionRow('training')),
     say('tour.settingsTraining', SECTION_BODY, 2800),
     tap(BACK, 'narrow'),
-    tap(sectionRow('runde')),
-    say('tour.settingsRound', SECTION_BODY, 2800),
-    tap(BACK, 'narrow'),
-    tap(sectionRow('eingabe')),
-    say('tour.settingsInput', SECTION_BODY, 2600),
+    tap(sectionRow('erweitert')), // v14: Während der Runde und Eingabe sind Gruppen von „Erweitert“
+    say('tour.settingsAdvanced', SECTION_BODY, 3000),
     tap(BACK, 'narrow'),
     tap(sectionRow('darstellung')),
     say('tour.settingsLook', '[data-prof="theme"]', 2200),
@@ -161,7 +158,7 @@ const V2_IPAD: TourChapter = {
   id: 'v2-ipad', title: 'tour.chIpad',
   steps: [
     say('tour.v2Sidebar', '.tabbar', 2800, 'tablet'),
-    go('#/profil/eingabe'),
+    go('#/profil/erweitert'), // v14: Eingabe ist eine Gruppe von „Erweitert“
     say('tour.v2Keypad', '[data-prof="keypad-side"]', 3200, 'tablet'),
   ],
 };

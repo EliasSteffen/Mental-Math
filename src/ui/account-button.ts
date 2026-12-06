@@ -9,6 +9,8 @@ import { activeFrame } from '../features/shop.ts';
 import { t } from '../i18n/index.ts';
 import { h } from './dom.ts';
 import { leagueEmblem } from './league-badge.ts';
+import { newsPending } from '../features/news.ts'; // v14 Abschluss P2
+import { addNewsDot } from './news-dot.ts';
 
 function emblem(size: number): SVGElement {
   const tier = getSettings().league?.tier ?? 0;
@@ -16,9 +18,11 @@ function emblem(size: number): SVGElement {
   return leagueEmblem({ tier, size, champion, labelled: false, frame: activeFrame() });
 }
 
-/** Runder Knopf (44 × 44 Trefferfläche) mit dem Liga-Emblem. */
+/** Runder Knopf (44 × 44 Trefferfläche) mit dem Liga-Emblem; v14: Punkt bei ungelesenen Neuigkeiten. */
 export function accountButton(): HTMLAnchorElement {
-  return h('a', { class: 'account-button press', href: '#/profil', 'aria-label': t('common.profileButton') }, emblem(30));
+  const a = h('a', { class: 'account-button press', href: '#/profil', 'aria-label': t('common.profileButton') }, emblem(30));
+  if (newsPending()) addNewsDot(a);
+  return a;
 }
 
 /** Knopf in den ersten Large Title von `root` setzen (idempotent); false, wenn es keinen gibt. */
@@ -42,4 +46,7 @@ export function paintSidebarProfile(): void {
     h('span', { class: 'tab-label' }, t('common.profileEntry'), name ? h('span', { class: 'tab-sub' }, name) : null),
   );
   link.setAttribute('aria-label', name ? `${t('common.profileEntry')}: ${name}` : t('common.profileButton'));
+  link.removeAttribute('data-label-read');
+  const pill = link.querySelector<HTMLElement>('.tab-pill');
+  if (pill && newsPending()) addNewsDot(link, pill); // v14
 }

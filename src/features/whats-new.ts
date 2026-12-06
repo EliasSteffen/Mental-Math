@@ -1,9 +1,11 @@
-// „Was ist neu?“ – Modal nach einem Versionsupdate und vollständiger Changelog.
+// „Was ist neu?“ – Modal nach einem Update auf eine große Version (v14: sonst ein Punkt am Profil) und vollständiger Changelog.
 import type { Release, ReleaseNote } from '../types.ts';
 import { getLang, locale, t } from '../i18n/index.ts';
 import { BUILD_INFO } from '../generated/build-info.ts';
 import { RELEASES, releasesSince } from '../releases.ts';
-import { getAttempts, getSettings, setSettings } from '../data/storage.ts';
+import { getSettings, setSettings } from '../data/storage.ts';
+import { markNewsSeen, newsAction } from './news.ts'; // v14 Abschluss P2
+import { clearNewsDots } from '../ui/news-dot.ts';
 import { h } from '../ui/dom.ts';
 import { markNavHintSeen } from '../core/nav-hint.ts';
 import { openModal } from '../ui/modal.ts';
@@ -68,17 +70,16 @@ export function maybeShowWhatsNew(): void {
     });
     return;
   }
-  if (seen === BUILD_INFO.version) return;
-  if (seen === '' && getAttempts().length === 0) {
-    setSettings({ lastSeenVersion: BUILD_INFO.version });
-    return;
-  }
-  const remember = (): void => { setSettings({ lastSeenVersion: BUILD_INFO.version }); };
-  if (releasesSince(seen).length === 0) { remember(); return; }
-  openWhatsNew(seen, remember);
+  // v14: von selbst nur bei großen Versionen; bei kleinen bleibt die Version ungemerkt und ein Punkt zeigt die Neuigkeit
+  const action = newsAction();
+  if (action === 'remember') markNewsSeen();
+  else if (action === 'modal') openWhatsNew(seen, markNewsSeen);
 }
 
+/** Ganzer Verlauf (Profil → Hilfe & Info → „Was ist neu?“); gilt als gelesen und nimmt die Punkte weg. */
 export function openChangelog(): void {
+  markNewsSeen();
+  clearNewsDots();
   openModal({
     title: t('release.history'),
     body: h('div', { class: 'releases' }, ...RELEASES.map(releaseBlock)),

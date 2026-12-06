@@ -5,7 +5,7 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
-    version: '2.6.0', date: '2026-12-06',
+    version: '2.6.0', date: '2026-12-06', highlight: true, // große Version: „Was ist neu?“ öffnet sich (v14)
     title: { de: 'Calchead, jetzt auch auf dem Home-Bildschirm', en: 'Calchead, now on your Home Screen too' },
     highlights: [
       { de: 'Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.', en: 'The app is now called Calchead everywhere: on your Home Screen, in the app and on the website. On the App Store you’ll find it as “Calchead: Mental Math”.' },

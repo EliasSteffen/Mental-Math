@@ -58,8 +58,7 @@ export const tour = {
   v2Tabs: 'Neu sortiert: Heute, Lernen, Erfolge und Wettkampf. Fortschritt heißt jetzt Erfolge.',
   settingsMenu: 'Im Profil stellst du alles ein, übersichtlich in Menüs sortiert.',
   settingsTraining: 'Training: wie schwer es wird, dein Tagesziel, die Rundenlänge und welche Kategorien du übst.',
-  settingsRound: 'Während der Runde: Zeitanzeige, automatisches Prüfen, Schätzmodus und die Atempause vor dem Start.',
-  settingsInput: 'Eingabe: Tastenfeld und Ziffernreihenfolge, auf dem iPad auch seine Position.',
+  settingsAdvanced: 'Erweitert: was während der Runde passiert, Tastenfeld und Ziffernreihenfolge, Konfetti und der Einstufungstest.',
   settingsLook: 'Darstellung: Theme, Sprache, Ton und Haptik. Probieren wir ein anderes Theme.',
   settingsThemeDone: 'Änderungen gelten sofort. Bei jeder Einstellung steht, was sie macht.',
   // Update 2.0

@@ -19,7 +19,7 @@ export const placement = {
   stepBasic: 'Einstieg',
   stepFoundation: 'Grundlagen',
   switchedAuto: 'Die Schwierigkeit steht jetzt auf „Auto“, damit die Einstufung wirkt. Ändern kannst du das unter Profil → Training.',
-  foot: 'Du kannst den Test jederzeit unter Profil → Training wiederholen.',
+  foot: 'Du kannst den Test jederzeit unter Profil → Erweitert wiederholen.',
   again: 'Test wiederholen',
   letsGo: 'Los geht’s',
   theta0: 'Grundlagen',

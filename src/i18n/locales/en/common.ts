@@ -37,6 +37,9 @@ export const common: Record<keyof typeof De, string> = {
   tabProgress: 'Progress', // v14: third tab (statistics, achievements below)
   profileButton: 'Profile and settings',
   profileEntry: 'Profile',
+  // v14: dot for unread news (ui/news-dot.ts)
+  newsUnread: 'Unread news',
+  newsLabel: '{label} – unread news',
   navHintText: 'Reorganised: you now find Profile and settings behind your league emblem at the top right. Progress is now called Achievements.',
   navHintTextSide: 'Reorganised: you now find Profile and settings down here in the sidebar. Progress is now called Achievements.',
   navHintOk: 'OK',

@@ -13,6 +13,10 @@
   }
   .account-button:hover, .modal-close:hover { background:var(--surface-2); }
   .account-button svg { display:block; }
+  /* v14: Punkt für ungelesene Neuigkeiten oben rechts am Emblem */
+  .account-button .news-dot { position:absolute; top:2px; right:2px; }
+  .tabbar-profile .tab-pill { position:relative; }
+  .tabbar-profile .news-dot { position:absolute; top:0; left:calc(50% + 5px); }
 
   /* Profil als Modal-Seite: auf dem Telefon keine Tab-Leiste, die Seite gleitet von unten herein */
   @media (max-width: 719px) {

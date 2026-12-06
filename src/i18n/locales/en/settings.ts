@@ -10,12 +10,16 @@ export const settings: Record<keyof typeof De, string> = {
   input: 'Input',
   appearanceFeedback: 'Appearance & feedback',
   aboutHelp: 'Help & info',
+  // v14: less used settings in one section, grouped with headings
+  advanced: 'Advanced',
+  groupLook: 'Appearance',
+  groupPlacement: 'Placement',
   // Profile menu: one sentence per section, current state in one line
   introTraining: 'How hard it gets, how much you aim for and what you practice.',
-  introRound: 'What happens during a round: timer display, submitting and help.',
-  introInput: 'How you enter your answers.',
   introReminders: 'When the app reminds you to practice.',
   introAppearance: 'How the app looks, feels and sounds.',
+  introAdvanced: 'Used less often: what happens during a round, how you enter answers, confetti and the placement test.',
+  summaryAdvanced: 'Round, input, confetti, placement test',
   introData: 'Back up your data, move it to another device or delete it.',
   introHelp: 'Tour, news and contact.',
   summaryTasks: '{n} tasks',

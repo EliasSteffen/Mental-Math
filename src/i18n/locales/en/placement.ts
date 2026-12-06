@@ -19,7 +19,7 @@ export const placement = {
   stepBasic: 'Starter',
   stepFoundation: 'Basics',
   switchedAuto: 'Difficulty is now set to “Auto” so the placement takes effect. You can change it under Profile → Training.',
-  foot: 'You can repeat the test any time under Profile → Training.',
+  foot: 'You can repeat the test any time under Profile → Advanced.',
   again: 'Repeat test',
   letsGo: 'Let’s go',
   theta0: 'Basics',

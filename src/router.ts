@@ -32,6 +32,7 @@ import { setTitle } from './ui/title.ts';
 import { modeName } from './core/modes.ts';
 import { initShell, setPrimaryAction, setShell } from './ui/shell.ts';
 import { LAST_TAB_KEY, lastTabHash, shellOf, switchedOffRedirect, type ShellState, type TabId } from './core/nav.ts'; // v11 N
+import { sectionAlias } from './core/profile-sections.ts'; // v14 Abschluss P1
 import { on } from './core/features.ts'; // v14
 import { mountAccountButton, paintSidebarProfile } from './ui/account-button.ts'; // v11 N
 import { maybeShowNavHint } from './ui/nav-hint.ts'; // v11 T
@@ -150,7 +151,9 @@ function canonicalize(): void {
   const target = parts[0] && Object.hasOwn(ALIASES, parts[0]) ? ALIASES[parts[0]] : undefined;
   const path = target ?? parts[0];
   const tab = path === 'profil' && !parts[1] ? new URLSearchParams(queryPart).get('tab') : null;
-  const section = tab !== null && Object.hasOwn(TAB_SECTIONS, tab) ? TAB_SECTIONS[tab] : undefined;
+  // v14: frühere Bereiche („runde“, „eingabe“) → „erweitert“
+  const section = (tab !== null && Object.hasOwn(TAB_SECTIONS, tab) ? TAB_SECTIONS[tab] : undefined)
+    ?? (path === 'profil' ? sectionAlias(parts[1]) ?? undefined : undefined);
   if (!target && !section) return;
   const hash = section ? `#/profil/${section}` : `#/${[target, ...parts.slice(1)].join('/')}${queryPart ? `?${queryPart}` : ''}`;
   try {
@@ -165,7 +168,7 @@ function parseRoute(): Route {
   const p0 = parts[0] && Object.hasOwn(ALIASES, parts[0]) ? ALIASES[parts[0]] : parts[0];
   const p1 = parts[1];
   if (p0 === 'fortschritt') return { name: 'progress', stats: p1 === 'statistik' };
-  if (p0 === 'profil') return { name: 'profile', section: p1 ?? null };
+  if (p0 === 'profil') return { name: 'profile', section: p1 ? sectionAlias(p1) ?? p1 : null }; // v14: „runde“, „eingabe“ → „erweitert“
   if (switchedOffRedirect(parts, on)) return { name: 'achievements', tab: null }; // v14
   if (p0 === 'erfolge') return { name: 'achievements', tab: p1 ?? null }; // v9 J
   if (p0 === 'lernen') {
