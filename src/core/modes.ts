@@ -4,6 +4,7 @@
 import { t } from '../i18n/index.ts';
 import type { ExtraSessionMode, Mode } from '../types.ts';
 import { caseById } from './cases/index.ts'; // v9 C
+import { isFocusMode } from './focus.ts'; // Fokus-Spiele
 import { CATEGORIES, SUBTYPES } from './catalog.ts';
 
 const SPECIAL = ['all', 'weak', 'review', 'daily', 'retry', 'custom', 'challenge', 'placement', 'duel', 'warmup'] as const; // v9 I: duel, v10 C: warmup
@@ -28,6 +29,7 @@ export function modeName(mode: Mode | ExtraSessionMode): string {
   if (mode === 'chain') return t('chain.title');
   if (mode === 'parallel') return t('parallel.title');
   if (mode === 'race') return t('race.title'); // v12 R1
+  if (isFocusMode(mode)) return t('focus.modeName', { game: t(mode === 'focus:rings' ? 'focus.gameRings' : 'focus.gameGrid') });
   // v9 C: Mini-Case-Runden („case:<Vorlage>“)
   if (mode.startsWith('case:')) {
     const tpl = caseById(mode.slice(5));

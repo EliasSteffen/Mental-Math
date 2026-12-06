@@ -139,7 +139,7 @@ export interface Attempt {
 }
 
 /** Runden außerhalb von #/train (zählen fürs Tagesziel, v9) */
-export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | `case:${string}`; // v12 R1: Raketen-Rennen
+export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | `case:${string}` | `focus:${FocusGame}`; // v12 R1: Raketen-Rennen; Fokus-Spiele
 
 export interface Session {
   id: string;
@@ -251,6 +251,8 @@ export interface Settings {
   chests: Record<string, number>;
   /** Liga-Wertung bei der letzten Auswertung (−1 = unbekannt) – Grundlage für „+N LP“ */
   lpSeen: number;
+  /** Fokus-Spiele: Bestwerte je Spiel und Stufe (src/core/focus.ts) */
+  focusBest: FocusBests;
 }
 
 /** XP-Konto (v10, src/core/xp.ts) */
@@ -299,6 +301,15 @@ export interface Method { idea: string; steps: string[]; trick: string; pitfalls
 // ---------- Kettenrechnen ----------
 export type ChainOp = '+' | '−' | '×' | '÷';
 export interface ChainTask { start: number; steps: Array<{ op: ChainOp; value: number }>; result: number }
+
+// ---------- Fokus-Spiele: Zahlen in Reihenfolge finden (src/core/focus.ts) ----------
+/** 'rings' = Zahlen auf sich drehenden Ringen, 'grid' = feste Tafel (Schulte-Tabelle) */
+export type FocusGame = 'rings' | 'grid';
+export interface FocusConfig { game: FocusGame; level: Level; durationMs: number }
+/** found = meiste gefundene Zahlen, ms = Bestzeit für alle Zahlen (0 = noch nie alle gefunden), rounds = gespielte Runden */
+export interface FocusBest { found: number; ms: number; rounds: number }
+export type FocusBestKey = `${FocusGame}${Level}`;
+export type FocusBests = Partial<Record<FocusBestKey, FocusBest>>;
 
 // ---------- Paralleles Kettenrechnen (Multi-Chain Working Memory) ----------
 export interface ParallelChain {

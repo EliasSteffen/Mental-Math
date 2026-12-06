@@ -10,6 +10,7 @@ import { renderRaceGroup } from './views/race/group.ts'; // v12 R2
 import { isRaceId } from './core/race-api.ts'; // v12 R2
 import { renderRaceLive } from './views/race/live.ts'; // v12 R3
 import { renderParallel } from './views/parallel/index.ts';
+import { renderFocus } from './views/focus/index.ts'; // Fokus-Spiele
 import { renderCustom } from './views/custom.ts';
 import { isValidMode } from './core/modes.ts';
 import { app } from './ui/dom.ts';
@@ -92,6 +93,7 @@ type Route =
   | { name: 'chain' }
   | { name: 'case'; id: string | null } // v9 C: null = Auswahl, 'random' = Zufall
   | { name: 'parallel' }
+  | { name: 'focus' } // Fokus-Spiele (#/fokus)
   | { name: 'custom' }
   | { name: 'compete'; query: URLSearchParams; groups: boolean } // v14: groups = „Ranglisten & Gruppen“ (#/wettbewerbe/gruppen)
   | { name: 'board'; board: BoardRoute }
@@ -178,6 +180,7 @@ function parseRoute(): Route {
   if (p0 === 'chain') return { name: 'chain' };
   if (p0 === 'case') return { name: 'case', id: p1 !== undefined && (p1 === 'random' || caseById(p1) !== null) ? p1 : null }; // v9 C
   if (p0 === 'parallel') return { name: 'parallel' };
+  if (p0 === 'fokus') return { name: 'focus' };
   if (p0 === 'custom') return { name: 'custom' };
   if (p0 === 'wettbewerbe') return { name: 'compete', query, groups: p1 === 'gruppen' };
   if (p0 === 'einstufung') return { name: 'placement' };
@@ -205,7 +208,7 @@ function parseRoute(): Route {
 
 /**
  * Tab und Shell-Zustand einer Route (v11 N, Zuordnung in core/nav.ts): vier Tabs; Profil = Modal-Seite ohne Tab;
- * Training, Ketten, Parallel = Fokus-Modus. „Eigenes“ gehört zu Heute, Erfolge zu Fortschritt (v14).
+ * Training, Ketten, Parallel, Fokus-Spiele = Fokus-Modus. „Eigenes“ gehört zu Heute, Erfolge zu Fortschritt (v14).
  */
 function shellFor(route: Route): ShellState {
   return shellOf(route.name, { caseId: route.name === 'case' ? route.id : null });
@@ -256,6 +259,7 @@ function routeTitle(route: Route): string | null {
     case 'chain': return t('settings.routeChain');
     case 'case': return t('cases.title'); // v9 C
     case 'parallel': return t('settings.routeParallel');
+    case 'focus': return t('focus.title');
     case 'custom': return t('settings.routeCustom');
     case 'compete': return t('compete.title');
     case 'board': return t('compete.boardTitle');
@@ -278,6 +282,7 @@ function draw(route: Route): void {
   else if (route.name === 'chain') renderChain();
   else if (route.name === 'case') renderCase(route.id); // v9 C
   else if (route.name === 'parallel') renderParallel();
+  else if (route.name === 'focus') renderFocus();
   else if (route.name === 'custom') renderCustom();
   else if (route.name === 'compete') renderCompete(route.query, route.groups);
   else if (route.name === 'board') renderLeaderboard(route.board);

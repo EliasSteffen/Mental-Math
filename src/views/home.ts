@@ -124,6 +124,7 @@ export function renderHome(): void {
     placement: () => modeRow('placement', t('home.placementTitle'), t('home.placementSub'), '#/einstufung'),
     chain: () => modeRow('chain', t('home.chainTitle'), t('home.chainSub'), '#/chain'),
     parallel: () => modeRow('parallel', t('home.parallelTitle'), t('home.parallelSub'), '#/parallel'),
+    focus: () => modeRow('focus', t('focus.title'), t('focus.homeSub'), '#/fokus'), // Fokus-Spiele
     estimate: () => modeRow('estimate', t('home.estimateTitle'), t('home.estimateSub'), '#/train/all?est=1'),
     custom: () => modeRow('custom', t('home.customTitle'), t('home.customSub'), '#/custom'),
     race: () => modeRow('race', t('race.title'), t('race.homeSub'), '#/rennen'), // v12 R1

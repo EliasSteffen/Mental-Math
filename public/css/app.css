@@ -13,6 +13,7 @@
 @import "views/learn.css";
 @import "views/profile.css";
 @import "views/play.css";
+@import "views/focus-games.css"; /* Fokus-Spiele */
 @import "views/compete.css";
 @import "views/duel.css"; /* v9 I */
 @import "views/race.css"; /* v12 R1, R3 */
