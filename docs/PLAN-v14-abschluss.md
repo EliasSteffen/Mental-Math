@@ -50,7 +50,7 @@ Ziel: Was aus ist, ist nirgends sichtbar und läuft nicht im Hintergrund (keine 
   - `src/core/rewards.ts:73`: `evaluateRewards` bekommt `cards: boolean`; aus → `store.cards` unverändert, `events.cards` leer. Freigeschaltete Karten bleiben gespeichert.
   - Ansichten: `cardsSection` (`achievements-overview.ts:129`), `cardEntry` im Lernen-Detail (`lernen.ts:309`), Karten-Wert der Spielerkarte (`profile-card-data.ts:72`) nur bei `on('trickCards')`.
   - Orden „Sammler“ (`src/core/badges.ts:119`, misst die Kartenzahl) kann ohne neue Karten nicht steigen: Solange aus, nur erreichte Stufen zeigen; ohne erreichte Stufe den Orden ausblenden.
-- **`autoTour`** (`src/ui/onboarding.ts:207–235`): Begrüßung → Hauptknopf „Los geht's“ → Einstufungstest (überspringbar) → erste Runde. Der Rundgang wird ein kleiner Link im Dialog und bleibt unter Profil → Hilfe. Bei `on('autoTour')` gilt das heutige Verhalten. `onb`-Trichter um `welcome_start`, `placement_start`, `placement_skip` ergänzen.
+- **`autoTour`** (`src/ui/onboarding.ts:209–234`): Begrüßung → Hauptknopf „Los geht's“ → Einstufungstest (überspringbar) → erste Runde. Der Rundgang wird ein kleiner Link im Dialog und bleibt unter Profil → Hilfe. Bei `on('autoTour')` gilt das heutige Verhalten. `onb`-Trichter um `welcome_start`, `placement_start`, `placement_skip` ergänzen.
 - **`navHint`**: `maybeShowNavHint` (`src/router.ts:339`) nur bei `on('navHint')`.
 - **`rewardsIntro`**: Toast in `startProgressRewards` (`src/features/rewards.ts:117`) nur bei `on('rewardsIntro')`; die stille Auswertung beim Start bleibt.
 - **`homeNextGoal`**: nichts zu tun (siehe §0).
