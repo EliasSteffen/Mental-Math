@@ -140,24 +140,48 @@
   .train-result-head { display:flex; flex-direction:column; gap:var(--space-1); min-width:0; }
   .train-result-sub { font-size:var(--text-sm); color:var(--muted); overflow-wrap:anywhere; }
   .train-result-title {
-    font-size:var(--text-num); font-weight:var(--weight-bold); line-height:1.15; letter-spacing:-0.02em;
+    font-size:calc(40px * var(--type-scale-cap, 1)); font-weight:var(--weight-bold); line-height:1.15; letter-spacing:-0.02em;
     text-shadow:var(--text-glow);
   }
   /* Programmatischer Fokus für Screenreader – die Überschrift ist kein Bedienelement */
   .train-result-title:focus, .train-result-title:focus-visible { outline:none; }
   .train-result-avg { font-size:var(--text-md); color:var(--muted); }
-  /* „N richtige anzeigen“ in der Aufgabenliste (Trennlinie kommt von .list) */
-  .train-more {
-    display:flex; align-items:center; justify-content:space-between; gap:var(--space-3);
-    width:100%; min-height:52px; padding:0 var(--space-4);
-    background:transparent; color:var(--accent-text);
-    font:inherit; font-size:var(--text-sm); font-weight:var(--weight-semibold); text-align:start; cursor:pointer;
-  }
-  .train-more-chevron { display:flex; flex:none; transition:transform var(--dur-state) var(--ease-out); }
-  .train-more[aria-expanded="true"] .train-more-chevron { transform:rotate(180deg); }
   .train-sheet-empty { font-size:var(--text-sm); color:var(--muted); }
   .train-result-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
   .train-result-actions > .btn { flex:1 1 calc(50% - var(--space-1)); min-height:var(--hit-min); border-radius:var(--radius-key); }
+  /* v14 Papier: Dock des Ergebnisses = Nochmal (breit) · Fertig · „…“; weitere Aktionen im Sheet */
+  .result-actions { display:flex; gap:10px; min-width:0; }
+  .result-actions > .btn { min-height:var(--hit-primary); border-radius:var(--radius-md); }
+  .result-again { flex:1 1 auto; }
+  .result-done { flex:none; width:96px; background:var(--surface); font-size:var(--text-md); font-weight:var(--weight-semibold); }
+  .result-more { flex:none; width:56px; padding:0; background:var(--surface); color:var(--text); }
+  .result-more-actions { display:flex; flex-direction:column; gap:var(--space-2); }
+  .result-more-actions > .btn { min-height:var(--hit-primary); }
+  .train-result-best { display:flex; align-items:center; gap:6px; font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--good); }
+  .result-lead { margin-top:2px; font-weight:var(--weight-semibold); }
+  .result-card > .fk-chart { margin-top:var(--space-4); }
+  .result-total { margin-top:var(--space-2); }
+  .result-review { margin-top:calc(-1 * var(--space-1)); }
+
+  /* Niedrige Telefone (375 × 667): Das Ergebnis passt über das Dock – engere Abstände, flachere Säulen ohne Legende.
+     Mit Duell, Hinweis oder Belohnungen darf es scrollen. */
+  @media (max-width: 719px) and (max-height: 800px) {
+    .stage.train-result { gap:var(--space-4); padding-top:max(32px, calc(env(safe-area-inset-top, 0px) + 12px)); padding-bottom:var(--space-3); }
+    .train-result .result-card { padding:16px; }
+    .train-result .result-card > .fk-chart { margin-top:var(--space-3); gap:6px; }
+  }
+  @media (max-width: 719px) and (max-height: 720px) {
+    .stage.train-result { gap:var(--space-3); padding-top:max(24px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+    .train-result-head { gap:2px; }
+    .train-result-sub { font-size:var(--text-xs); }
+    html:not(.is-large-text) .train-result-title { font-size:32px; }
+    .train-result-avg { font-size:var(--text-sm); }
+    html:not(.is-large-text) .train-result .result-card .mc-legend { display:none; }
+    html:not(.is-large-text) .train-result .result-card .mc-columns { max-height:68px; }
+    html:not(.is-large-text) .train-result .result-strip dd { font-size:22px; }
+    .train-result .insight { padding-block:12px; }
+    .list.is-plain.result-review > .row { min-height:52px; }
+  }
 
   /* ---------- Methoden-Intro ---------- */
   .train-intro { padding-top:var(--space-2); }

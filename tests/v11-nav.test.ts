@@ -9,7 +9,7 @@ test('tabOf: jede Route gehört zum richtigen Tab', () => {
   const expected: Record<RouteName, string | null> = {
     today: 'today', custom: 'today', quests: 'today', case: 'today',
     learn: 'learn',
-    achievements: 'achievements', progress: 'achievements',
+    achievements: 'progress', progress: 'progress', // v14: Erfolge liegt unter Fortschritt
     compete: 'compete', board: 'compete', challenge: 'compete', duel: 'compete', race: 'compete', // v12 R1
     profile: null, chain: null, parallel: null, placement: null, train: null, 'race-reihum': null, 'race-group': null, 'race-live': null, // v12 R2, R3
   };
@@ -29,7 +29,7 @@ test('TAB_HREF: vier Tabs in Leistenreihenfolge', () => {
   const shell = read('../src/ui/shell.ts');
   const block = /TAB_HREF[^=]*=\s*\{([^}]*)\}/.exec(shell)?.[1] ?? '';
   const hrefs = Object.fromEntries([...block.matchAll(/(\w+):\s*'([^']+)'/g)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(hrefs, { today: '#/', learn: '#/lernen', achievements: '#/erfolge', compete: '#/wettbewerbe' });
+  assert.deepEqual(hrefs, { today: '#/', learn: '#/lernen', progress: '#/fortschritt', compete: '#/wettbewerbe' }); // v14
 });
 
 test('lastTabHash: gültiger Hash bleibt, Unbrauchbares und Profil fallen zurück', () => {
@@ -47,11 +47,12 @@ test('lastTabHash: gültiger Hash bleibt, Unbrauchbares und Profil fallen zurüc
   assert.equal(LAST_TAB_KEY, 'mm.lastTab');
 });
 
-test('index.html: vier Tabs plus Profil-Eintrag der Seitenleiste; Medaillen-Icon', () => {
+test('index.html: vier Tabs plus Profil-Eintrag der Seitenleiste; Fortschritt mit Gebäude-Icon (v14)', () => {
   const html = read('../public/index.html');
   const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['today', 'learn', 'achievements', 'compete']);
+  assert.deepEqual(tabs, ['today', 'learn', 'progress', 'compete']);
   assert.match(html, /class="tab tabbar-profile press" href="#\/profil"/);
-  assert.match(read('../src/ui/charts.ts'), /\bmedal: \[/);
+  assert.match(html, /data-tab="progress">[\s\S]*?M5 21V9h5v12M10 21V3h7v18/);
+  assert.match(read('../src/ui/charts.ts'), /\bmedal: \[/); // Erfolge-Zeile im Fortschritt
   assert.match(read('../public/css/app.css'), /views\/nav\.css/);
 });

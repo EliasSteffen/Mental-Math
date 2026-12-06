@@ -26,5 +26,6 @@ import { quests } from './quests.ts'; // v10 Q
 import { comeback } from './comeback.ts'; // v10 C
 import { race } from './race.ts'; // v12 R1
 import { nudge } from './nudge.ts'; // v13
+import { fokus } from './fokus.ts'; // v14 Papier
 
-export const dict = { tour, common, home, train, parallel, chain, custom, analyse, lernen, settings, release, core, account, sol, onboarding, guide, compete, placement, recap, cases, duel, rewards, goals, shop, quests, comeback, race, nudge } as const;
+export const dict = { tour, common, home, train, parallel, chain, custom, analyse, lernen, settings, release, core, account, sol, onboarding, guide, compete, placement, recap, cases, duel, rewards, goals, shop, quests, comeback, race, nudge, fokus } as const;

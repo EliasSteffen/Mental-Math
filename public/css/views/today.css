@@ -1,161 +1,47 @@
-/* View „Heute“ – gehört Welle 2 · A (src/views/home.ts). Nur View-spezifische Regeln; Bausteine kommen aus components.css. */
+/* View „Heute“ (v14 Papier, src/views/home.ts): Kopf mit Status, eine Karte „Dein nächster Schritt“ mit den Säulen und
+   „Jetzt üben“, darunter drei Zeilen. Gemeinsame Muster (.fk-*, .mc-*, .list.is-plain) stehen in views/fokus.css.
+   Auf dem Telefon passt die Seite auf einen Bildschirm (390 × 844 und 375 × 667): auf niedrigen Bildschirmen fallen
+   zuerst Legende, dann Grund und Unterzeilen weg. Mit Comeback-Karte oder großer Schrift scrollt die Seite. */
 @layer views {
-  /* ---------- Seite: auf dem Telefon genau ein Bildschirm, nichts scrollt (body.is-today, .screen.is-today) ---------- */
   .screen.is-today { gap:var(--space-4); }
-  .today-head { display:flex; flex-direction:column; gap:var(--space-2); min-width:0; }
-  /* Auf dem Telefon ohne Wirkung: Empfehlung und Kacheln gehören direkt zur Seite; Kategorien und Modi liegen in Sheets */
-  .today-main { display:contents; }
-  .today-more { display:none; }
+  .today-head { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .today-card > .fk-chart { margin-top:var(--space-4); }
+  .today-rows { margin-top:calc(-1 * var(--space-1)); }
 
-  @media (max-width: 719px) and (min-height: 500px) {
-    body.is-today { overflow:hidden; overscroll-behavior:none; }
-    .screen.is-today {
-      height:100dvh; overflow:hidden;
-      padding-top:max(20px, calc(env(safe-area-inset-top, 0px) + 10px));
-      padding-bottom:calc(var(--tabbar-bottom) + var(--tabbar-h) + var(--space-4));
-    }
-    /* Die Empfehlung nimmt den freien Platz; was nicht passt, schrumpft sie (Insight zuerst) */
-    .screen.is-today .today-hero { flex:1 1 auto; min-height:0; overflow:hidden; }
-    .screen.is-today .today-tiles { flex:none; }
-  }
-
-  /* ---------- Empfehlung: ganze Karte ist der Link ---------- */
-  .today-hero {
-    display:flex; flex-direction:column; justify-content:flex-start; text-decoration:none; color:var(--text);
-    -webkit-tap-highlight-color:transparent;
-  }
-  .today-hero:focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset:2px; }
-  .today-hero-head { display:flex; flex-direction:column; gap:6px; min-width:0; }
-  .today-hero-label { font-size:var(--text-xs); line-height:1.3; color:var(--muted); }
-  .today-hero-title {
-    font-size:var(--text-lg); font-weight:var(--weight-bold); line-height:1.25;
-    overflow-wrap:anywhere;
-  }
-  .today-hero-sub { font-size:var(--text-sm); line-height:1.4; color:var(--muted); }
-  .today-hero-go { margin-top:auto; pointer-events:none; }
-
-  /* ---------- v9 H: Beispielaufgabe füllt den freien Platz der Karte, Tagesziel-Punkte oben rechts ---------- */
-  .today-hero-top { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); min-width:0; }
-  .today-goal { display:inline-flex; flex:none; gap:6px; }
-  .today-goal-dot { width:10px; height:10px; border-radius:var(--radius-pill); border:2px solid var(--border); box-sizing:border-box; }
-  .today-goal-dot.is-on { background:var(--accent); border-color:var(--accent); }
-  /* Nur der Rest der Karte: Größe kommt vom freien Platz, der Inhalt blendet sich per Container-Abfrage stufenweise aus */
-  .today-example {
-    flex:1 1 0; min-height:0; overflow:hidden; container-type:size;
-    display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:var(--space-1);
-  }
-  .today-example-label { font-size:var(--text-xs); line-height:1.3; color:var(--muted); }
-  .today-example-task {
-    max-width:100%; font-size:var(--text-num); font-weight:var(--weight-semibold); line-height:1.15;
-    letter-spacing:-0.01em; overflow-wrap:anywhere; color:var(--text);
-  }
-  .today-example-names { display:flex; flex-direction:column; gap:2px; min-width:0; max-width:100%; }
-  .today-example-name { font-size:var(--text-md); line-height:1.35; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  @container (max-height: 64px) { .today-example-label { display:none; } .today-example-name:nth-child(3) { display:none; } }
-  @container (max-height: 52px) { .today-example-task { font-size:var(--text-xl); } .today-example-name:nth-child(2) { display:none; } }
-  @container (max-height: 30px) { .today-example-task, .today-example-names { display:none; } }
-  /* Große Schrift: die Seite scrollt, die Karte wächst mit */
-  html.is-large-text .today-example { container-type:normal; flex:none; overflow:visible; padding-block:var(--space-2); }
-
-  /* Insight unter der Trennlinie: Zeit-Balken (E9) oder der Grund als ruhiger Text */
-  .today-insight {
-    display:flex; flex-direction:column; gap:var(--space-2); min-width:0;
-    padding-top:var(--space-4); border-top:1px solid var(--border);
-  }
-  .today-insight-text { font-size:var(--text-sm); line-height:1.5; }
-  .today-insight-text.is-quiet { color:var(--muted); }
-
-  /* Balken: ganze Breite = dein Schnitt (Rest in --warn-soft), Füllung und Marke bei der Zielzeit (--w 0–100) */
-  .today-bar { position:relative; display:block; height:6px; border-radius:var(--radius-pill); background:var(--surface-2); }
-  .today-bar > span { position:absolute; top:0; bottom:0; left:0; border-radius:var(--radius-pill); }
-  .today-bar-lost { width:100%; background:var(--warn-soft); }
-  .today-bar-fill { width:calc(var(--w, 0) * 1%); background:var(--accent); }
-  .today-bar > .today-bar-mark {
-    top:-4px; bottom:auto; left:calc(var(--w, 0) * 1%);
-    width:2px; height:14px; margin-left:-1px; border-radius:1px; background:var(--text);
-  }
-
-  .today-legend {
-    display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--space-1) var(--space-3);
-    font-size:var(--text-xs); line-height:1.4; color:var(--muted);
-  }
-  .today-strong { color:var(--text); font-weight:var(--weight-semibold); }
-
-  /* ---------- Kacheln: 2 Spalten; ungerade Zahl → letzte über die ganze Breite ---------- */
-  .today-tiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-2); }
-  .today-tiles.is-odd > .tile:last-child { grid-column:1 / -1; }
-  .tile {
-    display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; min-height:76px;
-    margin:0; padding:var(--space-3); border:0; border-radius:var(--radius-md);
-    background:var(--surface); box-shadow:var(--shadow-1); color:var(--text);
-    font:inherit; text-align:start; text-decoration:none; cursor:pointer;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .tile:focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset:2px; }
-  .tile-top { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); width:100%; margin-bottom:2px; }
-  .tile-icon { display:flex; flex:none; color:var(--accent-text); }
-  .tile-value { min-width:0; font-size:var(--text-xs); font-weight:var(--weight-semibold); color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tile-value.is-accent { color:var(--accent-text); }
-  .tile-label { max-width:100%; font-size:var(--text-sm); font-weight:var(--weight-semibold); line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .tile-sub { max-width:100%; font-size:var(--text-xs); line-height:1.3; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-
-  /* ---------- Ab 720 px: Status neben dem Titel, Kacheln als Reihe, Kategorien und Modi direkt auf der Seite ---------- */
+  /* Ab 720 px: Karte und Zeilen nebeneinander, die Seite bleibt ruhig und schmal genug zum Lesen */
   @media (min-width: 720px) {
     .screen.is-today { gap:var(--space-5); }
-    .today-head { flex-direction:row; align-items:flex-end; justify-content:space-between; gap:var(--space-5); }
-    .today-head .status-line { flex:none; padding-bottom:var(--space-1); font-size:var(--text-md); }
-    .today-main { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--space-3); min-width:0; }
-    .today-hero { min-height:248px; padding:var(--space-5); }
-    .today-hero-title { font-size:var(--text-xl); letter-spacing:-0.01em; }
-    .today-hero-sub, .today-insight-text { font-size:var(--text-md); }
-    .today-example { min-height:150px; }
-    .today-example-task { font-size:var(--text-display); }
-    /* Eine Zeile, so groß wie sie in die Karte passt: Mit 96 px brach z. B. „10 % von 190“ um, und die Box schnitt die
-       zweite Zeile ab (iPad). 0,62 em je Zeichen ist großzügig (Ziffern 0,6, Leerzeichen 0,25). */
-    html:not(.is-large-text) .today-example-task {
-      white-space:nowrap; font-size:min(var(--text-display), calc(100cqi / (var(--chars, 6) * 0.62)));
-    }
-    .today-example-name { font-size:var(--text-lg); }
-    .today-goal-dot { width:12px; height:12px; }
-    .today-tiles { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:var(--space-3); }
-    .today-tiles.is-odd > .tile:last-child { grid-column:auto; }
-    .today-tiles > .is-phone-only { display:none; }
-    .tile { min-height:112px; padding:var(--space-4); gap:var(--space-1); }
-    .tile-label { font-size:var(--text-md); white-space:normal; overflow-wrap:break-word; hyphens:auto; }
-    .today-grid .tile-label { font-size:var(--text-sm); }
-    .tile-sub { font-size:var(--text-sm); white-space:normal; }
-    .today-more { display:flex; flex-direction:column; gap:var(--space-5); min-width:0; }
-    .today-section { display:flex; flex-direction:column; gap:var(--space-2); min-width:0; }
-    .today-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--space-3); }
-    .today-grid .tile { min-height:92px; padding:var(--space-3) var(--space-4); }
+    .screen[data-view="today"] { max-width:var(--content-max); }
+    .today-card { padding:var(--space-5); }
+    .today-rows { margin-top:0; }
   }
-  /* Quer: Empfehlung links, Kacheln rechts daneben */
   @media (min-width: 1024px) {
-    .today-main { grid-template-columns:minmax(0, 1.7fr) minmax(0, 1fr); }
-    .today-tiles { grid-auto-flow:row; grid-auto-columns:auto; grid-auto-rows:1fr; grid-template-columns:minmax(0, 1fr); }
-    .today-tiles .tile { min-height:0; justify-content:center; }
+    .screen[data-view="today"] { max-width:960px; }
+    .screen.is-today:not(.has-comeback) {
+      display:grid; grid-template-columns:minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows:auto 1fr;
+      align-items:start; column-gap:var(--space-6);
+    }
+    .screen.is-today:not(.has-comeback) > .today-head { grid-column:1 / -1; }
+    .screen.is-today:not(.has-comeback) > .today-rows { grid-column:2; grid-row:2; }
   }
 
-  /* ---------- Niedrige Bildschirme (Safari mit Leisten, kleine iPhones): stufenweise kompakter ---------- */
-  @media (max-width: 719px) and (max-height: 780px) {
-    .screen.is-today { gap:var(--space-3); }
-    .screen.is-today .card.hero { padding:16px; gap:var(--space-3); }
-    .screen.is-today .large-title h1 { font-size:var(--text-lg); }
-    .tile { min-height:64px; padding:10px var(--space-3); }
+  /* ---------- Niedrige Telefone (375 × 667, Safari mit Leisten): stufenweise kompakter ---------- */
+  @media (max-width: 719px) and (max-height: 800px) {
+    .screen.is-today { gap:var(--space-3); padding-top:max(44px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+    .screen.is-today .today-card { padding:16px; }
+    .screen.is-today .today-card > .fk-chart { margin-top:var(--space-3); gap:6px; }
+    .screen.is-today .today-card > .fk-go { margin-top:var(--space-3); }
+    .screen.is-today .today-rows > .row { min-height:54px; }
   }
-  @media (max-width: 719px) and (max-height: 700px) {
-    .screen.is-today .today-insight { display:none; }
-    .tile-sub { display:none; }
-    .tile { min-height:54px; }
+  @media (max-width: 719px) and (max-height: 720px) {
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .mc-legend { display:none; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .mc-columns { max-height:68px; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .fk-title { font-size:22px; }
+    .screen.is-today .today-head { gap:6px; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-rows .row-sub { display:none; }
+    .screen.is-today .today-rows > .row { min-height:48px; }
   }
   @media (max-width: 719px) and (max-height: 620px) {
-    .screen.is-today .status-line { display:none; }
-    .screen.is-today .today-hero-top { display:none; }
-    .screen.is-today .today-hero-go { min-height:var(--hit-min); }
-    /* Kacheln flach: Icon neben dem Titel */
-    .tile { flex-direction:row; align-items:center; gap:var(--space-2); min-height:44px; padding:6px 10px; }
-    .tile-top { width:auto; margin:0; }
-    .tile-value { display:none; }
-    .tile-label { font-size:var(--text-xs); white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-reason { display:none; }
   }
 }

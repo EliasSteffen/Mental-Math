@@ -18,6 +18,7 @@ import { renderHome } from './views/home.ts';
 import { renderTrain } from './views/train/index.ts';
 import { renderLernen } from './views/lernen.ts';
 import { renderAnalyse } from './views/progress.ts';
+import { renderFortschritt } from './views/fortschritt.ts'; // v14
 import { renderAchievements } from './views/achievements.ts'; // v9 J
 import { renderSettings } from './views/settings.ts';
 import { renderCompete } from './views/compete.ts';
@@ -30,7 +31,8 @@ import { onLangChange, t } from './i18n/index.ts';
 import { setTitle } from './ui/title.ts';
 import { modeName } from './core/modes.ts';
 import { initShell, setPrimaryAction, setShell } from './ui/shell.ts';
-import { LAST_TAB_KEY, lastTabHash, shellOf, type ShellState, type TabId } from './core/nav.ts'; // v11 N
+import { LAST_TAB_KEY, lastTabHash, shellOf, switchedOffRedirect, type ShellState, type TabId } from './core/nav.ts'; // v11 N
+import { on } from './core/features.ts'; // v14
 import { mountAccountButton, paintSidebarProfile } from './ui/account-button.ts'; // v11 N
 import { maybeShowNavHint } from './ui/nav-hint.ts'; // v11 T
 import { scheduleDeferredWelcome } from './ui/onboarding.ts'; // v13 F
@@ -82,7 +84,7 @@ export function go(hash: string): void {
 
 type Route =
   | { name: 'today' }
-  | { name: 'progress' }
+  | { name: 'progress'; stats: boolean } // v14: stats = „Alle Statistiken“ (#/fortschritt/statistik)
   | { name: 'profile'; section: string | null }
   | { name: 'achievements'; tab: string | null } // v9 J
   | { name: 'learn'; id: string | null; guide: boolean }
@@ -90,7 +92,7 @@ type Route =
   | { name: 'case'; id: string | null } // v9 C: null = Auswahl, 'random' = Zufall
   | { name: 'parallel' }
   | { name: 'custom' }
-  | { name: 'compete'; query: URLSearchParams }
+  | { name: 'compete'; query: URLSearchParams; groups: boolean } // v14: groups = „Ranglisten & Gruppen“ (#/wettbewerbe/gruppen)
   | { name: 'board'; board: BoardRoute }
   | { name: 'challenge'; id: string; from: ChallengeFrom | null } // v13 F4: Ergebnis aus einem geteilten Link
   | { name: 'placement' }
@@ -139,6 +141,12 @@ const TAB_SECTIONS: Readonly<Record<string, string>> = { gameplay: 'training', g
 /** Alias in der Adresszeile durch den kanonischen Pfad ersetzen (ohne hashchange, ohne neuen Verlaufseintrag). */
 function canonicalize(): void {
   const { parts, queryPart } = splitHash();
+  // v14: ausgeschaltete Features (Quests, Trick-Karten) → Erfolge
+  const off = switchedOffRedirect(parts, on);
+  if (off) {
+    try { history.replaceState(history.state, '', off); } catch { /* ohne History-API: parseRoute leitet trotzdem um */ }
+    return;
+  }
   const target = parts[0] && Object.hasOwn(ALIASES, parts[0]) ? ALIASES[parts[0]] : undefined;
   const path = target ?? parts[0];
   const tab = path === 'profil' && !parts[1] ? new URLSearchParams(queryPart).get('tab') : null;
@@ -156,8 +164,9 @@ function parseRoute(): Route {
   // Object.hasOwn: „#/constructor“ o. ä. trifft sonst Object.prototype
   const p0 = parts[0] && Object.hasOwn(ALIASES, parts[0]) ? ALIASES[parts[0]] : parts[0];
   const p1 = parts[1];
-  if (p0 === 'fortschritt') return { name: 'progress' };
+  if (p0 === 'fortschritt') return { name: 'progress', stats: p1 === 'statistik' };
   if (p0 === 'profil') return { name: 'profile', section: p1 ?? null };
+  if (switchedOffRedirect(parts, on)) return { name: 'achievements', tab: null }; // v14
   if (p0 === 'erfolge') return { name: 'achievements', tab: p1 ?? null }; // v9 J
   if (p0 === 'lernen') {
     const id = p1 && Object.hasOwn(SUBTYPES, p1) ? p1 : null;
@@ -167,7 +176,7 @@ function parseRoute(): Route {
   if (p0 === 'case') return { name: 'case', id: p1 !== undefined && (p1 === 'random' || caseById(p1) !== null) ? p1 : null }; // v9 C
   if (p0 === 'parallel') return { name: 'parallel' };
   if (p0 === 'custom') return { name: 'custom' };
-  if (p0 === 'wettbewerbe') return { name: 'compete', query };
+  if (p0 === 'wettbewerbe') return { name: 'compete', query, groups: p1 === 'gruppen' };
   if (p0 === 'einstufung') return { name: 'placement' };
   if (p0 === 'quests') return { name: 'quests' }; // v10 Q
   if (p0 === 'rennen') {
@@ -193,16 +202,17 @@ function parseRoute(): Route {
 
 /**
  * Tab und Shell-Zustand einer Route (v11 N, Zuordnung in core/nav.ts): vier Tabs; Profil = Modal-Seite ohne Tab;
- * Training, Ketten, Parallel = Fokus-Modus. „Eigenes“ gehört zu Heute, Statistik zu Erfolge.
+ * Training, Ketten, Parallel = Fokus-Modus. „Eigenes“ gehört zu Heute, Erfolge zu Fortschritt (v14).
  */
 function shellFor(route: Route): ShellState {
   return shellOf(route.name, { caseId: route.name === 'case' ? route.id : null });
 }
 const tabOf = (route: Route): TabId | null => shellFor(route).tab;
 
-/** Startseite eines Tabs (Profil-Knopf oben rechts): Heute, Lernen-Liste, Erfolge-Übersicht, Wettkampf. */
+/** Startseite eines Tabs (Profil-Knopf oben rechts): Heute, Lernen-Liste, Fortschritt (v14), Wettkampf. */
 function isTabStart(route: Route): boolean {
-  return route.name === 'today' || route.name === 'compete' || (route.name === 'learn' && !route.id) || (route.name === 'achievements' && !route.tab);
+  return route.name === 'today' || (route.name === 'compete' && !route.groups) || (route.name === 'progress' && !route.stats)
+    || (route.name === 'learn' && !route.id);
 }
 
 function readLastTab(): string | null {
@@ -229,12 +239,14 @@ function redrawsOnLayout(route: Route): boolean {
 function scrollKey(route: Route): string | null {
   if (route.name === 'learn') return route.id ? `learn/${route.id}${route.guide ? '/guide' : ''}` : 'learn';
   if (route.name === 'profile') return route.section ? `profile/${route.section}` : 'profile';
+  if (route.name === 'progress' && route.stats) return 'progress/stats'; // v14
+  if (route.name === 'compete' && route.groups) return 'compete/groups'; // v14
   return tabOf(route) ? route.name : null;
 }
 
 function routeTitle(route: Route): string | null {
   switch (route.name) {
-    case 'progress': return t('rewards.statsTitle'); // v11: Statistik unter Erfolge
+    case 'progress': return route.stats ? t('fokus.stats') : t('analyse.title'); // v14: Tab Fortschritt
     case 'achievements': return t('rewards.title'); // v9 J
     case 'profile': return t('settings.title');
     case 'learn': return t('lernen.title');
@@ -256,7 +268,7 @@ function routeTitle(route: Route): string | null {
 }
 
 function draw(route: Route): void {
-  if (route.name === 'progress') renderAnalyse();
+  if (route.name === 'progress') { if (route.stats) renderAnalyse(); else renderFortschritt(); } // v14
   else if (route.name === 'achievements') renderAchievements(route.tab); // v9 J
   else if (route.name === 'learn') renderLernen(route.id, route.guide);
   else if (route.name === 'profile') renderSettings(route.section);
@@ -264,7 +276,7 @@ function draw(route: Route): void {
   else if (route.name === 'case') renderCase(route.id); // v9 C
   else if (route.name === 'parallel') renderParallel();
   else if (route.name === 'custom') renderCustom();
-  else if (route.name === 'compete') renderCompete(route.query);
+  else if (route.name === 'compete') renderCompete(route.query, route.groups);
   else if (route.name === 'board') renderLeaderboard(route.board);
   else if (route.name === 'challenge') renderChallenge(route.id, route.from); // v13 F4
   else if (route.name === 'placement') renderPlacement();
@@ -298,8 +310,10 @@ function isTransitionAbort(e: unknown): boolean {
 /** View Transition (Cross-Fade) nur beim Wechsel zwischen zwei Tabs, nie im Fokus-Modus oder bei Reduced Motion. */
 function withTransition(from: TabId | null | undefined, to: TabId | null, update: () => void): void {
   const start = (document as Document & { startViewTransition?: StartViewTransition }).startViewTransition;
-  // Rundgang: Der Schnappschuss des Übergangs läge über dem Touch-Punkt, und Ziele müssen sofort da sein
-  if (typeof start !== 'function' || !from || !to || from === to || reducedMotion() || isDemoData()) {
+  // Rundgang: Der Schnappschuss des Übergangs läge über dem Touch-Punkt, und Ziele müssen sofort da sein.
+  // Wisch zwischen den Tabs (ui/tab-swipe.ts): Die Seite gleitet selbst herein, keine Überblendung dazu.
+  const swiping = document.documentElement.classList.contains('is-tab-swiping');
+  if (typeof start !== 'function' || !from || !to || from === to || reducedMotion() || isDemoData() || swiping) {
     update();
     return;
   }

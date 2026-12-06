@@ -1,6 +1,6 @@
-// Namespace 'analyse' (Deutsch) – Seite „Statistik“ (unter Erfolge); Schlüssel ohne Präfix, Zugriff über t('analyse.key')
+// Namespace 'analyse' (Deutsch) – Tab „Fortschritt“ (v14; davor „Statistik“ unter Erfolge); Schlüssel ohne Präfix, Zugriff über t('analyse.key')
 export const analyse = {
-  title: 'Statistik',
+  title: 'Fortschritt',
   sub: 'Letzte 7 Tage',
   // Fokus-Karte
   focusLabel: 'Dein Fokus diese Woche',
@@ -34,6 +34,11 @@ export const analyse = {
   reviewsNone: 'keine fällig',
   reviewsNext: 'Nächste am {date}',
   level: 'Level {n}',
+  // v14: Zeile „Erfolge“ unter den Ansichten (→ #/erfolge)
+  achievementsTitle: 'Erfolge',
+  achievementsLeague: '{league} · Level {level}',
+  achievementsLevel: 'Level {level}',
+  achievementsSub: '{badges} von {total} Orden · {xp} XP verfügbar',
   xpToNext: '{into} / {needed} XP bis Level {next}',
   // Kategorien
   categoriesAria: 'Skill je Kategorie',

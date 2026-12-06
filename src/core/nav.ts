@@ -1,6 +1,7 @@
-// Navigation (v11 N), DOM-frei: Route → Tab, Profil als Modal-Seite, gemerkter letzter Tab.
+// Navigation (v11 N, v14 Fokus), DOM-frei: Route → Tab, Profil als Modal-Seite, gemerkter letzter Tab.
+// v14: Der dritte Tab heißt „Fortschritt“ (#/fortschritt, Statistik); Erfolge ist dessen Unterseite (#/erfolge).
 
-export type TabId = 'today' | 'learn' | 'achievements' | 'compete';
+export type TabId = 'today' | 'learn' | 'progress' | 'compete';
 
 /** Namen der Routen des Routers (src/router.ts). */
 export type RouteName =
@@ -24,10 +25,20 @@ export function shellOf(name: RouteName, o: { caseId?: string | null } = {}): Sh
     case 'case': return { tab: o.caseId ? null : 'today', modal: false }; // Auswahl mit Tab, Spiel im Fokus-Modus
     case 'compete': case 'board': case 'challenge': case 'duel': case 'race': return { tab: 'compete', modal: false };
     case 'learn': return { tab: 'learn', modal: false };
-    case 'progress': case 'achievements': return { tab: 'achievements', modal: false }; // Statistik gehört zu Erfolge
+    case 'progress': case 'achievements': return { tab: 'progress', modal: false }; // v14: Erfolge gehört zu Fortschritt
     case 'profile': return { tab: null, modal: true };
     default: return { tab: null, modal: false };
   }
+}
+
+/**
+ * v14: Seiten ausgeschalteter Features (src/core/features.ts) leiten auf die Erfolge-Übersicht um, damit Lesezeichen,
+ * alte Erinnerungs- und Teilen-Links nicht brechen. `parts` = Pfad ohne „#/“, an „/“ geteilt; null = keine Umleitung.
+ */
+export function switchedOffRedirect(parts: readonly string[], isOn: (id: 'quests' | 'trickCards') => boolean): string | null {
+  if (parts[0] === 'quests' && !isOn('quests')) return '#/erfolge';
+  if (parts[0] === 'erfolge' && parts[1] === 'karten' && !isOn('trickCards')) return '#/erfolge';
+  return null;
 }
 
 export const tabOf = (name: RouteName, o: { caseId?: string | null } = {}): TabId | null => shellOf(name, o).tab;

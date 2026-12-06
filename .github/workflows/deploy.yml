@@ -3,6 +3,9 @@
 #   Push auf develop  → Vorschau   https://preview.mental-math.elias-steffen.de (eigenes Pages-Projekt mental-math-preview,
 #                                  dessen Produktions-Branch develop ist – die Domain liegt bei Strato, nicht bei Cloudflare-DNS)
 #   Push auf release  → Produktion https://mental-math.elias-steffen.de  – nur mit iOS-Build desselben Codes (Release-Gate)
+#                       Nach Apples Freigabe mergt app-store.yml (scripts/app-review.ts) den Release-PR und startet diesen
+#                       Workflow per Run workflow auf release – ein Merge mit dem GITHUB_TOKEN löst keinen Push-Lauf aus.
+#                       Danach: Tag v<Version> und GitHub-Release (Job „Tag“), falls es die Version noch nicht gibt.
 # release und develop veröffentlichen zusätzlich ein Live-Update der iOS-App (/ota/manifest.json, Kanal production bzw.
 # beta; docs/PLAN-live-updates.md).
 # Vorschauen bauen mit DEPLOY_CHANNEL=preview (noindex, „Vorschau“ unter Profil → Über, eigener Name auf dem
@@ -164,3 +167,23 @@ jobs:
             echo "- Adresse: $URL"
             echo "- Dieser Commit: $COMMIT_URL"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Produktion: Tag v<Version> und GitHub-Release mit den Highlights aus src/releases.ts – so ist nachvollziehbar, welcher
+  # Commit welche Version ist (App Store oder nur Live-Update). Gibt es das Tag schon (erneuter Deploy), bleibt es.
+  tag:
+    name: Tag
+    needs: deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node scripts/app-review.ts tag
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

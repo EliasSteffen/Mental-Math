@@ -17,8 +17,8 @@ export const onboarding: Record<keyof typeof De, string> = {
   todayText: 'Start the daily challenge and your training here. After your first rounds, the recommendation adapts to you.',
   learnTitle: 'Learn',
   learnText: 'Look up methods and mental math tricks – with the approach and common mistakes.',
-  achievementsTitle: 'Achievements',
-  achievementsText: 'Quests, league, badges, trick cards and the shop – plus your statistics with weak spots and due reviews.',
+  progressTitle: 'Progress', // v14
+  progressText: 'What you have mastered and what is still open, your error patterns and all statistics. Below that: achievements with league, badges and shop.',
   competeTitle: 'Compete',
   competeText: 'Take on others in the daily challenge, with leaderboards and groups.',
   profileTitle: 'Profile',

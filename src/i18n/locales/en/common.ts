@@ -34,7 +34,7 @@ export const common: Record<keyof typeof De, string> = {
   tabToday: 'Today',
   tabLearn: 'Learn',
   tabCompete: 'Compete',
-  tabAchievements: 'Achievements',
+  tabProgress: 'Progress', // v14: third tab (statistics, achievements below)
   profileButton: 'Profile and settings',
   profileEntry: 'Profile',
   navHintText: 'Reorganised: you now find Profile and settings behind your league emblem at the top right. Progress is now called Achievements.',

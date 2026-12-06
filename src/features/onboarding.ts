@@ -3,7 +3,7 @@
 import type { IconName } from '../ui/charts.ts';
 import type { TabId } from '../ui/shell.ts';
 
-export type OnboardingStepId = 'welcome' | 'today' | 'learn' | 'achievements' | 'compete' | 'profile' | 'placement';
+export type OnboardingStepId = 'welcome' | 'today' | 'learn' | 'progress' | 'compete' | 'profile' | 'placement';
 
 export interface OnboardingStep {
   id: OnboardingStepId;
@@ -19,7 +19,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   { id: 'welcome', icon: 'sparkles', titleKey: 'onboarding.welcomeTitle', textKey: 'onboarding.welcomeText', tab: null },
   { id: 'today', icon: 'sun', titleKey: 'onboarding.todayTitle', textKey: 'onboarding.todayText', tab: 'today' },
   { id: 'learn', icon: 'book', titleKey: 'onboarding.learnTitle', textKey: 'onboarding.learnText', tab: 'learn' },
-  { id: 'achievements', icon: 'medal', titleKey: 'onboarding.achievementsTitle', textKey: 'onboarding.achievementsText', tab: 'achievements' },
+  { id: 'progress', icon: 'bars', titleKey: 'onboarding.progressTitle', textKey: 'onboarding.progressText', tab: 'progress' }, // v14
   { id: 'compete', icon: 'trophy', titleKey: 'onboarding.competeTitle', textKey: 'onboarding.competeText', tab: 'compete' },
   { id: 'profile', icon: 'person', titleKey: 'onboarding.profileTitle', textKey: 'onboarding.profileText', tab: null },
   { id: 'placement', icon: 'target', titleKey: 'onboarding.placementTitle', textKey: 'onboarding.placementText', tab: null },

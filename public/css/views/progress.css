@@ -85,3 +85,47 @@
   .prog-sheet-task { font-size:var(--text-lg); font-weight:var(--weight-semibold); line-height:1.35; overflow-wrap:anywhere; }
   .prog-sheet-detail { font-size:var(--text-sm); color:var(--muted); overflow-wrap:anywhere; }
 }
+
+/* v14 Papier: Startseite des Tabs Fortschritt (src/views/fortschritt.ts) */
+@layer views {
+  .prog-types { display:flex; flex-direction:column; gap:var(--space-1); min-width:0; }
+  .prog-strips { margin:0; padding:0; list-style:none; border-bottom:1px solid var(--border); }
+  .prog-strip { display:flex; flex-direction:column; gap:6px; padding:9px 0; border-top:1px solid var(--border); }
+  .prog-strip-head {
+    display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3);
+    font-size:var(--text-sm); line-height:1.35; font-weight:var(--weight-semibold);
+  }
+  .prog-strip-head .num { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+  .prog-strip.is-weak .prog-strip-head { color:var(--bad); }
+  @media (min-width: 720px) {
+    .screen[data-view="progress"]:not(:has(.cols)) { max-width:var(--content-max); }
+  }
+
+  /* Auf dem Telefon passt die Seite auf einen Bildschirm (390 × 844 und 375 × 667): engere Abstände; auf niedrigen
+     Bildschirmen kleinere Kennzahlen, flachere Streifen und die drei Zeilen als Kacheln nebeneinander (ohne Unterzeile) */
+  @media (max-width: 719px) {
+    .screen[data-view="progress"]:has(> .prog-types) { gap:var(--space-4); }
+    .list.is-plain.prog-rows > .row { min-height:56px; padding-block:6px; }
+  }
+  @media (max-width: 719px) and (max-height: 800px) {
+    .screen[data-view="progress"]:has(> .prog-types) { gap:var(--space-3); padding-top:max(44px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+    .prog-strip { gap:5px; padding-block:7px; }
+    .screen[data-view="progress"] > .prog-go { min-height:50px; }
+  }
+  @media (max-width: 719px) and (max-height: 720px) {
+    .screen[data-view="progress"]:has(> .prog-types) { padding-bottom:calc(var(--tabbar-bottom) + var(--tabbar-h) + var(--space-4)); }
+    html:not(.is-large-text) .screen[data-view="progress"] > .fk-kpis dd { font-size:26px; }
+    .prog-strip { gap:4px; padding-block:6px; }
+    .prog-strip .mc-box { width:11px; height:11px; } /* 21 Felder bleiben auf 375 px in einer Reihe */
+    .screen[data-view="progress"] > .prog-go { min-height:48px; }
+    html:not(.is-large-text) .list.is-plain.prog-rows { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    html:not(.is-large-text) .list.is-plain.prog-rows > .row {
+      flex-direction:column; justify-content:center; gap:4px; min-height:64px; padding:6px 4px; text-align:center;
+    }
+    html:not(.is-large-text) .list.is-plain.prog-rows > .row ~ .row { border-top:0; border-left:1px solid var(--border); }
+    html:not(.is-large-text) .prog-rows :is(.row-icon, .row-lead) { height:26px; align-items:center; justify-content:center; }
+    html:not(.is-large-text) .prog-rows .row-text { flex:none; align-items:center; }
+    html:not(.is-large-text) .prog-rows .row-label { font-size:var(--text-xs); line-height:1.25; }
+    html:not(.is-large-text) .prog-rows :is(.row-sub, .row-value, .row-chevron) { display:none; }
+  }
+}

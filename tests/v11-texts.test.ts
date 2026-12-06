@@ -26,47 +26,46 @@ function uiTexts(): Array<{ where: string; text: string }> {
   return out;
 }
 
-// Wege, die es seit v11 nicht mehr gibt: der Tab „Fortschritt“/„Progress“ und das Profil als Tab
+// Wege, die es seit v11 nicht mehr gibt: das Profil als Tab und die Analyse-Seite.
+// (Den Tab „Fortschritt“ gibt es seit v14 wieder, mit Erfolge und Alle Statistiken darunter.)
 const GONE: RegExp[] = [
-  /Fortschritt\s*(→|->)/, /Progress\s*(→|->)/,
-  /(unter|im|den|Tab)\s+„?Fortschritt“?(-Tab| Tab|\b)(?!\s+(zum|zur|zu))/i,
-  /(under|in the|on the|tab)\s+“?Progress”?\s+(tab|screen)/i,
   /Tab „?Profil/, /Profil-Tab/, /Profile tab/i, /Tab “?Profile/,
   /Analyse-Seite/,
 ];
 
-test('Texte: kein Hinweis auf den früheren Tab „Fortschritt“ oder das Profil als Tab', () => {
+test('Texte: kein Hinweis auf das Profil als Tab oder die Analyse-Seite', () => {
   for (const { where, text } of uiTexts()) {
     for (const re of GONE) {
       const m = text.match(re);
-      // „Fortschritt zum nächsten Level“ u. Ä. sind Wortverwendungen, keine Wegangaben
       assert.equal(m, null, `${where}: ${m?.[0]}`);
     }
   }
 });
 
-test('Texte: Statistik heißt Statistik, Erfolge heißt Erfolge', () => {
-  assert.equal(de.analyse.title, 'Statistik');
-  assert.equal(en.analyse.title, 'Statistics');
-  assert.equal(de.common.tabAchievements, 'Erfolge');
-  assert.equal(en.common.tabAchievements, 'Achievements');
-  assert.match(de.rewards.introToast, /Erfolge/);
-  assert.doesNotMatch(de.rewards.introToast, /Fortschritt/);
-  assert.doesNotMatch(en.rewards.introToast, /Progress/);
+test('Texte (v14): der Tab heißt Fortschritt, darunter Erfolge und Alle Statistiken', () => {
+  assert.equal(de.analyse.title, 'Fortschritt');
+  assert.equal(en.analyse.title, 'Progress');
+  assert.equal(de.common.tabProgress, 'Fortschritt');
+  assert.equal(en.common.tabProgress, 'Progress');
+  assert.equal(de.fokus.achievements, 'Erfolge');
+  assert.equal(en.fokus.achievements, 'Achievements');
+  assert.match(de.rewards.introToast, /Fortschritt › Erfolge/);
+  assert.match(en.rewards.introToast, /Progress › Achievements/);
 });
 
 test('Texte: ungenutzte Erfolge-/Tab-Schlüssel sind entfernt', () => {
   for (const lang of ['de', 'en'] as const) {
     for (const k of ['rowTitle', 'rowSub', 'tabLeague', 'tabCards']) assert.equal(dicts[lang]['rewards']?.[k], undefined, `${lang}.rewards.${k}`);
-    for (const k of ['tabProgress', 'tabProfile']) assert.equal(dicts[lang]['common']?.[k], undefined, `${lang}.common.${k}`);
+    for (const k of ['tabAchievements', 'tabProfile']) assert.equal(dicts[lang]['common']?.[k], undefined, `${lang}.common.${k}`); // v14
+    for (const k of ['achievementsTitle', 'achievementsText']) assert.equal(dicts[lang]['onboarding']?.[k], undefined, `${lang}.onboarding.${k}`);
   }
 });
 
 test('Einführung: Schritte passen zu den Tabs der Leiste (Reihenfolge, nichts fehlt)', () => {
-  const routes: RouteName[] = ['today', 'learn', 'achievements', 'compete', 'profile'];
+  const routes: RouteName[] = ['today', 'learn', 'progress', 'compete', 'profile'];
   const tabs = routes.map((r) => tabOf(r)).filter((x): x is TabId => x !== null);
-  assert.deepEqual(tabs, ['today', 'learn', 'achievements', 'compete']);
-  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'learn', 'achievements', 'compete', 'profile', 'placement']);
+  assert.deepEqual(tabs, ['today', 'learn', 'progress', 'compete']);
+  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'learn', 'progress', 'compete', 'profile', 'placement']);
   assert.deepEqual(ONBOARDING_STEPS.filter((s) => s.tab !== null).map((s) => s.tab), tabs);
   const profile = ONBOARDING_STEPS.find((s) => s.id === 'profile');
   assert.equal(profile?.tab, null, 'Profil ist kein Tab');

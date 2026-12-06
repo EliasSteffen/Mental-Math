@@ -100,7 +100,14 @@ test('Workflows passen zusammen: ios.yml hat den Upload-Schritt, Deploy und PRs 
   const read = (p: string): string => readFileSync(new URL(`../.github/workflows/${p}`, import.meta.url), 'utf8');
   const ios = read(IOS_WORKFLOW);
   assert.match(ios, new RegExp(`- name: ${UPLOAD_STEP.replace(/[()]/g, '\\$&')}\\n`));
-  assert.match(ios, /branches: \[release, develop, 'hotfix\/\*\*'\]/);
+  // release baut nicht selbst: Push auf release und PRs nach release prüft das Gate (TestFlight-Build desselben Codes)
+  assert.match(ios, /push:\n\s+branches: \[develop, 'hotfix\/\*\*'\]/);
+  assert.match(ios, /if: github\.event_name != 'pull_request' \|\| github\.base_ref != 'release'/);
+  // Typen und Tests vor jedem Upload; ohne Upload prüft sie Deploy (Job test) auf Linux
+  const decide = ios.indexOf('- name: Hochladen?');
+  assert.ok(decide > 0 && decide < ios.indexOf('- run: npm run typecheck'), 'Upload-Entscheidung vor den Tests');
+  assert.match(ios, /- run: npm run typecheck\n\s+if: steps\.release\.outputs\.upload == 'true'/);
+  assert.match(ios, /- run: npm test\n\s+if: steps\.release\.outputs\.upload == 'true'/);
   const deploy = read('deploy.yml');
   assert.match(deploy, /uses: \.\/\.github\/workflows\/release-gate\.yml/);
   const step = (name: string): string => {

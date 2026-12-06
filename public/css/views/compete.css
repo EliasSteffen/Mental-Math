@@ -12,21 +12,13 @@
   /* Zurück zum Tab: linksbündig wie der Zurück-Link der anderen Detailseiten */
   .screen:is([data-view="board"], [data-view="challenge"]) > .btn.link:first-child { align-self:flex-start; margin-left:calc(-1 * var(--space-1)); }
 
-  /* Daily als große Karte: ganze Karte ist der Link */
-  .compete-hero { text-decoration:none; color:var(--text); -webkit-tap-highlight-color:transparent; }
-  .compete-hero:focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset:2px; }
-  .compete-hero-head { display:flex; flex-direction:column; gap:6px; min-width:0; }
-  .compete-hero-label { font-size:var(--text-xs); line-height:1.3; color:var(--muted); }
-  .compete-hero-title { font-size:var(--text-lg); font-weight:var(--weight-bold); line-height:1.25; overflow-wrap:anywhere; }
-  .compete-hero-sub { font-size:var(--text-sm); line-height:1.4; color:var(--muted); }
-  .compete-hero-go { pointer-events:none; flex-wrap:wrap; row-gap:0; padding-block:var(--space-2); }
-  .compete-hero-go .btn-label, .compete-hero-go .btn-meta { white-space:nowrap; }
+  /* v14 Papier: Startseite = Rangliste als Balken, Daily-Karte, drei Zeilen; schmal wie die anderen Tab-Seiten */
+  .compete-rank-block { display:flex; flex-direction:column; gap:var(--space-2); min-width:0; margin-top:calc(-1 * var(--space-2)); }
+  .compete-daily-title { margin-top:2px; }
+  .compete-daily-text { margin-top:var(--space-1); }
   .compete-preview:empty { display:none; }
-
   @media (min-width: 720px) {
-    .compete-hero { padding:var(--space-5); gap:var(--space-5); }
-    .compete-hero-title { font-size:var(--text-xl); letter-spacing:-0.01em; }
-    .compete-hero-sub { font-size:var(--text-md); }
+    .screen[data-view="compete"]:not(:has(.cols)) { max-width:var(--content-max); }
   }
 
   /* Rangliste: Platz als runde Marke, eigene Zeile hervorgehoben */
