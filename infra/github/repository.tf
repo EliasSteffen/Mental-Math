@@ -10,10 +10,11 @@ resource "github_repository" "this" {
   has_discussions = false
   is_template     = false
 
-  # Merge-Methoden und Aufräumen nach dem Merge
+  # Merge-Methoden: nur Merge-Commits, wie bisher auf release und develop. Die Commits eines PRs bleiben erhalten, und
+  # release → develop (Rück-Merge nach Hotfixes) braucht ohnehin einen Merge-Commit. Squash und Rebase sind aus.
   allow_merge_commit          = true
-  allow_squash_merge          = true
-  allow_rebase_merge          = true
+  allow_squash_merge          = false
+  allow_rebase_merge          = false
   allow_auto_merge            = true
   allow_update_branch         = false
   delete_branch_on_merge      = true

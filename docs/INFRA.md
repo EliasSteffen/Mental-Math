@@ -148,3 +148,8 @@ die Terraform als Löschen versteht, bricht ab.
      CNAME beim DNS-Anbieter anlegen.
 6. App Store Connect (App anlegen, Schlüssel), Umami (neue Website im geteilten Umami) und Apple-Developer-Konto
    bleiben Handarbeit, siehe README.
+
+## Regeln im Überblick
+
+- **Merge-Methode:** nur Merge-Commits, Squash und Rebase sind aus (`infra/github/repository.tf`). Die Commits eines
+  PRs bleiben so erhalten, und der Rück-Merge `release` → `develop` nach einem Hotfix ist ohnehin ein Merge-Commit.
