@@ -1,0 +1,43 @@
+# Dependabot: wöchentlich (montags) Pull Requests nach develop für Actions, npm und Terraform-Provider, je Ökosystem
+# gebündelt. Sicherheits-Updates kommen zusätzlich sofort (infra/github/repository.tf).
+# Actions sind auf Commit-SHAs gepinnt (Kommentar dahinter = Version); Dependabot hebt SHA und Kommentar gemeinsam an.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
+    ignore:
+      # Version muss zum Playwright-Image in visual.yml und zu den Referenzbildern passen: von Hand, zusammen anheben
+      - dependency-name: '@playwright/test'
+
+  - package-ecosystem: terraform
+    directories:
+      - /infra/github
+      - /infra/cloudflare
+      - /infra/supabase
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+    groups:
+      terraform:
+        patterns: ['*']

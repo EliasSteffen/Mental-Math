@@ -35,11 +35,26 @@ resource "github_branch_default" "this" {
   branch     = local.app.github.default_branch
 }
 
-# Actions an, alle Actions erlaubt
+# Actions an, alle Actions erlaubt, aber nur auf Commit-SHAs gepinnt (ein Tag wie @v4 kann sich unbemerkt ändern).
+# Dependabot hält die SHAs aktuell (.github/dependabot.yml).
 resource "github_actions_repository_permissions" "this" {
-  repository      = github_repository.this.name
-  enabled         = true
-  allowed_actions = "all"
+  repository           = github_repository.this.name
+  enabled              = true
+  allowed_actions      = "all"
+  sha_pinning_required = true
+}
+
+# Dependabot: Warnungen zu verwundbaren Abhängigkeiten und sofortige Sicherheits-Updates als Pull Request
+resource "github_repository_vulnerability_alerts" "this" {
+  repository = github_repository.this.name
+  enabled    = true
+}
+
+resource "github_repository_dependabot_security_updates" "this" {
+  repository = github_repository.this.name
+  enabled    = true
+
+  depends_on = [github_repository_vulnerability_alerts.this]
 }
 
 # GITHUB_TOKEN standardmäßig nur lesend; Workflows fordern mehr per permissions: an. Actions dürfen keine PRs freigeben.

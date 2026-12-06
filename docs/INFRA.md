@@ -29,6 +29,19 @@ wird und *welche Regeln* gelten.
 | DNS von `elias-steffen.de` | Strato | Die Zone liegt nicht bei Cloudflare: Die CNAMEs auf `<projekt>.pages.dev` setzt man bei Strato von Hand. |
 | Apple-Developer-Konto (App-ID, Capabilities, Zertifikate) | developer.apple.com, Xcode | Xcode verwaltet Zertifikate und Profile über den App-Store-Connect-Schlüssel ([README → iOS-App](../README.md#ios-app-app-store)). |
 
+## Abhängigkeiten: Dependabot und gepinnte Actions
+
+- [`.github/dependabot.yml`](../.github/dependabot.yml): montags je ein gebündelter PR für Actions, npm (Minor und
+  Patch; `@playwright/test` von Hand, weil Image und Referenzbilder dazu passen müssen) und die Terraform-Provider.
+- Dependabot-Warnungen und Sicherheits-Updates sind an (`infra/github/repository.tf`).
+- Alle Actions sind auf Commit-SHAs gepinnt, die Version steht als Kommentar dahinter; GitHub lehnt ungepinnte
+  Actions ab (`sha_pinning_required`). Ein Tag wie `@v4` kann der Herausgeber jederzeit auf anderen Code zeigen lassen,
+  ein SHA nicht. **Reihenfolge:** `sha_pinning_required` erst anwenden, wenn die gepinnten Workflows auch auf
+  `release` liegen (nach dem nächsten Release). Sonst scheitern Läufe auf `release` und `hotfix/*` an den alten Tags.
+  Bis dahin `terraform apply -target=…` für die übrigen Änderungen oder die Zeile vorerst auskommentieren.
+- Dependabot-PRs bekommen keine Secrets: Sie laufen ohne Vorschau-Deploy (Job `deploy` übersprungen), die Pflicht-Checks
+  `test`, `ios` und `Bildschirme` laufen normal.
+
 ## Supabase: wo das Schema liegt
 
 Das Schema ist SQL im Repo und wird **von Hand im Supabase-SQL-Editor** eingespielt, in dieser Reihenfolge
