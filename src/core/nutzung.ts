@@ -288,46 +288,27 @@ export function roundData(
 
 export type SendResult = 'ok' | 'drop' | 'retry' | 'pause';
 
-/* ---------- Einwilligung (§ 25 TDDDG, docs/PLAN-v13-fundament.md §5 D1) ---------- */
+/* ---------- Abschalter (Opt-out, docs/PLAN-v13-fundament.md §5 D1) ---------- */
 
 /**
- * Fassung der Einwilligungsfrage (ui/usage-consent.ts). Erhöhen, wenn sich Zweck oder Umfang wesentlich ändern: Dann
- * gilt eine frühere Antwort nicht mehr, die Statistik ist aus, und die App fragt einmal neu.
+ * Wert von `usageAsked`, sobald jemand selbst gewählt hat (Schalter unter Profil → Hilfe; bis 2.6 auch die frühere
+ * Einwilligungsfrage). 0 = nie gewählt.
  */
-export const CONSENT_VERSION = 1;
+export const USAGE_CHOICE = 1;
 
-export interface ConsentState {
-  /** Antwort auf die Frage bzw. Schalter im Profil */
+export interface UsageChoice {
+  /** Schalter unter Profil → Hilfe (bis 2.6: Antwort auf die Einwilligungsfrage) */
   usageStats: boolean;
-  /** Fassung der zuletzt beantworteten Frage; 0 = nie gefragt */
+  /** 0 = nie selbst gewählt; ≥ USAGE_CHOICE = gewählt, dann gilt `usageStats` */
   usageAsked: number;
-}
-
-/** Darf gezählt, gepuffert und gesendet werden? Nur mit einem Ja auf die aktuelle Fassung der Frage. */
-export function usageAllowed(s: ConsentState): boolean {
-  return s.usageStats === true && s.usageAsked >= CONSENT_VERSION;
-}
-
-export interface ConsentAskInput {
-  usageAsked: number;
-  /** Begrüßung erledigt – Neulinge fragt die Begrüßung selbst (app.ts), vor allem anderen */
-  onboardingDone: boolean;
-  /** Rundgang, Demo-Daten, Store-Aufnahme oder Screenshot-Test: nicht fragen */
-  quiet: boolean;
-  /** Tab-Startseite (Heute, Lernen, Wettkampf, Profil) */
-  tabStart: boolean;
-  /** Dialog, Sheet, Toast oder Hinweis liegt darüber */
-  overlay: boolean;
 }
 
 /**
- * Bestandsnutzer (router.ts nach jedem Zeichnen): 'show' jetzt fragen, 'retry' kurz darauf erneut prüfen, 'wait' beim
- * nächsten Zeichnen einer Seite, 'drop' nie mehr (aktuelle Fassung schon beantwortet).
+ * Darf gezählt, gepuffert und gesendet werden? Standard an; aus nur, wenn jemand selbst ausgeschaltet hat (auch ein
+ * früheres Nein auf die Einwilligungsfrage bleibt ein Aus).
  */
-export function consentAskStep(i: ConsentAskInput): 'show' | 'retry' | 'wait' | 'drop' {
-  if (i.usageAsked >= CONSENT_VERSION) return 'drop';
-  if (i.quiet || !i.onboardingDone || !i.tabStart) return 'wait';
-  return i.overlay ? 'retry' : 'show';
+export function usageAllowed(s: UsageChoice): boolean {
+  return s.usageAsked >= USAGE_CHOICE ? s.usageStats === true : true;
 }
 
 export interface TrackerDeps {

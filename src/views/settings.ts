@@ -1,8 +1,8 @@
 // Profil (Ruhiger Fokus): Hauptseite mit Konto und Menü (je Bereich eine Zeile mit dem aktuellen Stand), die Bereiche als
 // Unterseiten (#/profil/:bereich), ab 1024 px Liste und Bereich nebeneinander. Eingaben kommen aus dem Kit, aktualisieren
 // sich lokal und speichern sofort: kein Toast (E21), kein rerender() (Fix A11). Konto-Verwaltung und Kategorien liegen in modalen Sheets.
-import { setUsageConsent } from '../ui/usage-consent.ts'; // v13 M
 import { usageAllowed } from '../core/nutzung.ts'; // v13 M
+import { setUsageStats } from '../features/nutzung.ts'; // v13 M
 import { playerCard } from './profile-card.ts'; // v9 H
 import type { CategoryId, Level, Settings, ThemeSetting, TimerDisplay } from '../types.ts';
 import { getSettings, setSettings, resetAll, exportJSON, getAttempts, getSessions, getProfile, onChange } from '../data/storage.ts';
@@ -422,11 +422,11 @@ function aboutGroup(): HTMLElement {
   const feedback = row({ icon: 'chat', label: t('settings.feedbackSend'), chevron: true, onClick: () => mail('feedback') });
   const bug = row({ icon: 'info', label: t('settings.reportBug'), chevron: true, onClick: () => mail('bug') });
   const privacy = row({ icon: 'key', label: t('settings.privacy'), href: `${publicUrl()}datenschutz`, target: '_blank' });
-  // v13 M: anonyme Nutzungsstatistik und Fehlerberichte – nur mit Einwilligung, nur dieses Gerät (DEVICE_LOCAL_SETTINGS).
-  // Einschalten hier ist eine Einwilligung wie das Ja auf die Frage, Ausschalten ihr Widerruf.
+  // v13 M: anonyme Nutzungsstatistik und Fehlerberichte – Standard an (Opt-out), Abschalter nur für dieses Gerät
+  // (DEVICE_LOCAL_SETTINGS).
   const usage = switchRow({
     label: t('settings.usageStats'), help: t('settings.usageStatsHelp'), checked: usageAllowed(getSettings()),
-    onChange: (on) => { setUsageConsent(on); },
+    onChange: (on) => { setUsageStats(on); },
   });
   // App bewerten (App Store) bzw. auf der Website der Weg zur iOS-App
   const store = isNative()

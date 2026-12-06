@@ -110,7 +110,7 @@ export function buildReport(info: ErrorInfo, where: ErrorWhere, route: string, b
 }
 
 export interface ReporterDeps {
-  /** Einwilligung in Statistik und Fehlerberichte (core/nutzung.ts usageAllowed); ohne sie weder zählen noch melden */
+  /** Statistik und Fehlerberichte an (core/nutzung.ts usageAllowed); aus → weder zählen noch melden */
   enabled(): boolean;
   /** Bericht übergeben (im Betrieb `track('error', …)`) */
   emit(data: EventData): void;
@@ -158,7 +158,7 @@ export function createReporter(deps: ReporterDeps): Reporter {
   const api: Reporter = {
     report(error, where) {
       try {
-        if (!deps.enabled()) return false; // ohne Einwilligung auch keinen Tageszähler auf dem Gerät
+        if (!deps.enabled()) return false; // ausgeschaltet: auch keinen Tageszähler auf dem Gerät
         const info = describeError(error);
         if (isIgnored(info)) return false;
         const data = buildReport(info, where, deps.route(), deps.build());

@@ -148,7 +148,7 @@ test('Startfehler des Wächters werden übernommen (boot), Duplikate und Müll n
   assert.equal(parseBootError('irgendwas').message, 'irgendwas');
 });
 
-test('Ohne Einwilligung: nichts melden und auch keinen Tageszähler auf dem Gerät anlegen (§ 25 TDDDG)', () => {
+test('Ausgeschaltet: nichts melden und auch keinen Tageszähler auf dem Gerät anlegen', () => {
   let allowed = false;
   const t = rig({ enabled: () => allowed });
   assert.equal(t.reporter.report(err('Cannot read item 1 of list'), 'global'), false);

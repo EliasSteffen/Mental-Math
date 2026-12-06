@@ -14,7 +14,6 @@ import { maybeShowWhatsNew } from './features/whats-new.ts';
 import { shouldShowOnboarding } from './features/onboarding.ts';
 import { markNavHintSeen } from './core/nav-hint.ts';
 import { deferWelcome, showWelcome } from './ui/onboarding.ts';
-import { askUsageConsent } from './ui/usage-consent.ts'; // v13 M
 import { appOfferReplacesWelcome, isInviteRoute } from './core/deep-link.ts'; // v13 F
 import { isAppleMobile, readAppOffer } from './core/app-offer.ts'; // v13 F
 import { openAccountOnProfile } from './views/settings.ts';
@@ -112,11 +111,10 @@ if (recording) {
   void import('./features/tour.ts').then((m) => { m.startTour('store', { record: true, shots: recordMode === 'shots' }); });
 } else if (firstRun) {
   // Neuinstallation: Begrüßung mit Rundgang, am Ende das Angebot des Einstufungstests
-  // v13 M: Neulinge zuerst nach der Einwilligung fragen (vor allem anderen, sonst fehlen die ersten Schritte), dann begrüßen
-  const welcome = (): void => askUsageConsent(() => {
+  const welcome = (): void => {
     track('onb', { s: 'welcome' });
     showWelcome(openAccountOnProfile, () => go('#/einstufung'));
-  });
+  };
   // v13 F: Nach einer Einladung erst auf der nächsten Tab-Startseite (ui/onboarding.ts). Website auf iPhone/iPad: dort
   // stattdessen das App-Angebot, wenn es in diesem Start schon kam oder jetzt fällig ist (die App bringt ihre eigene
   // Einführung mit); sonst doch die Begrüßung und, wie beim Erststart, in diesem Start kein App-Angebot mehr.

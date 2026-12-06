@@ -24,7 +24,7 @@ model {
         description '''
           1. Fehlerberichte an, 2. Live-Update anwenden (nur iOS), 3. Daten laden, 4. Theme, Sprache, Plattform,
           5. Router zeichnet, 6. Hintergrunddienste (Konto, Sync, Push, Liga, Hinweise),
-          7. beim ersten Start Einwilligung, Begrüßung und Rundgang.
+          7. beim ersten Start Begrüßung und Rundgang.
         '''
         icon bootstrap:lightning-charge
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/app.ts 'src/app.ts'
@@ -132,7 +132,7 @@ model {
         }
         nutzung = component 'Nutzung & Fehlerberichte' {
           technology 'features/nutzung.ts, fehlerbericht.ts'
-          summary 'Anonyme Ereignisse puffern und gebündelt senden – nur mit Einwilligung.'
+          summary 'Anonyme Ereignisse puffern und gebündelt senden – Standard an, Abschalter im Profil.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/nutzung.ts 'features/nutzung.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/fehlerbericht.ts 'features/fehlerbericht.ts'
         }
@@ -200,7 +200,7 @@ model {
   calchead.web.start -> calchead.web.features.wettkampf 'offene Abgaben senden, Liga melden'
   calchead.web.start -> calchead.web.features.motivation 'Quests, Comeback, Belohnungen anmelden'
   calchead.web.start -> calchead.web.features.nutzung 'Statistik und Fehlerberichte starten'
-  calchead.web.start -> calchead.web.features.rundgang 'Einwilligung, Begrüßung, Was ist neu?'
+  calchead.web.start -> calchead.web.features.rundgang 'Begrüßung, Was ist neu?'
 
   // ---------- Router → Seiten ----------
 

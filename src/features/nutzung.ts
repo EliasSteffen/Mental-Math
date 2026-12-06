@@ -1,13 +1,15 @@
 // Anonyme Nutzungsstatistik, Client (docs/PLAN-v13-fundament.md Paket M): puffert Ereignisse in localStorage, sendet sie
 // gebündelt an /api/n (eigene Domain; der Server reicht an Umami weiter) und zählt Seitenaufrufe und Antippen von
-// Einstiegen (`data-n`). Keine Kennung, keine Inhalte. Blockiert nie und wirft nie nach außen. Nur mit Einwilligung
-// (§ 25 TDDDG): Frage in ui/usage-consent.ts, Schalter unter Profil → Hilfe; ohne Ja wird nichts gepuffert oder
-// gesendet (core/nutzung.ts usageAllowed). Kern und Katalog: src/core/nutzung.ts.
-import { createTracker, normalizeRoute, PLAY_PAGES, roundData, stripReminderSrc, TAP_IDS, usageAllowed } from '../core/nutzung.ts';
+// Einstiegen (`data-n`). Keine Kennung, keine Inhalte. Blockiert nie und wirft nie nach außen. Standard an (Opt-out):
+// Abschalter unter Profil → Hilfe; aus → nichts wird gepuffert oder gesendet (core/nutzung.ts usageAllowed).
+// Kern und Katalog: src/core/nutzung.ts.
+import {
+  createTracker, normalizeRoute, PLAY_PAGES, roundData, stripReminderSrc, TAP_IDS, USAGE_CHOICE, usageAllowed,
+} from '../core/nutzung.ts';
 import type { Batch, EventData, RoundSource, SendResult, Tracker, TrackerDeps, UsagePlatform } from '../core/nutzung.ts';
 import { CATEGORIES, SUBTYPES } from '../core/catalog.ts';
 import { BUILD_INFO } from '../generated/build-info.ts';
-import { getAttempts, getSessions, getSettings, isDemoData, onChange, onSessionAdded } from '../data/storage.ts';
+import { getAttempts, getSessions, getSettings, isDemoData, onChange, onSessionAdded, setDeviceSettings } from '../data/storage.ts';
 import { getLang } from '../i18n/index.ts';
 import { apiUrl, isNative } from '../platform/index.ts';
 
@@ -67,7 +69,7 @@ let tracker: Tracker = createTracker(deps);
 /** Für Tests: Tracker mit eigenen Abhängigkeiten ersetzen. */
 export function _setTracker(t: Tracker): void { tracker = t; }
 
-/** Darf jetzt gezählt und gemeldet werden (Einwilligung, kein Rundgang, keine Aufnahme)? Auch für die Fehlerberichte. */
+/** Darf jetzt gezählt und gemeldet werden (nicht ausgeschaltet, kein Rundgang, keine Aufnahme)? Auch für die Fehlerberichte. */
 export function usageEnabled(): boolean { return deps.enabled(); }
 
 /** Ereignis melden (Katalog: src/core/nutzung.ts); unbekannte oder ungültige werden verworfen, nie ein Fehler. */
@@ -182,10 +184,11 @@ export function startUsage(): void {
 }
 
 /**
- * Einwilligung gegeben oder widerrufen (Frage oder Profil, ui/usage-consent.ts): aus → Puffer leeren; an → die Seite,
- * auf der man gerade ist, und den heutigen Tag melden (vorher war ja nichts gezählt).
+ * Schalter unter Profil → Hilfe (views/settings.ts): die eigene Wahl festhalten (nur dieses Gerät). Aus → Puffer leeren;
+ * wieder an → die Seite, auf der man gerade ist, und den heutigen Tag melden (vorher war ja nichts gezählt).
  */
-export function usageSettingChanged(on: boolean): void {
+export function setUsageStats(on: boolean): void {
+  setDeviceSettings({ usageStats: on, usageAsked: USAGE_CHOICE, usageAskedAt: Date.now() });
   if (!on) { tracker.clear(); return; }
   try {
     if (typeof location !== 'undefined') tracker.page(location.hash);

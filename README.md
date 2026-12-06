@@ -422,7 +422,7 @@ Das **Raketen-Rennen** (`#/rennen`) hat drei Spielweisen: „Reihum“ (ein Ger�
 
 ## Nutzungsstatistik (Umami)
 
-Anonyme Nutzungsstatistik und Fehlerberichte (docs/PLAN-v13-fundament.md, Pakete M und F). Der Client sendet gebündelt an `POST /api/n` (`src/features/nutzung.ts`, Katalog und Prüfung in `src/core/nutzung.ts`); die Pages Function (`server/nutzung.ts`) antwortet sofort und reicht die Ereignisse im Hintergrund (`waitUntil`) an das selbst betriebene Umami weiter (`POST <UMAMI_URL>/api/send`). Kein Skript im Client, keine Cookies, keine Kennung. Nur mit Einwilligung (§ 25 TDDDG): Die App fragt einmal (`src/ui/usage-consent.ts`), ohne Ja wird nichts gepuffert oder gesendet, auch keine Fehlerberichte; ändern unter Profil → Hilfe („Anonyme Nutzungsstatistik“).
+Anonyme Nutzungsstatistik und Fehlerberichte (docs/PLAN-v13-fundament.md, Pakete M und F). Der Client sendet gebündelt an `POST /api/n` (`src/features/nutzung.ts`, Katalog und Prüfung in `src/core/nutzung.ts`); die Pages Function (`server/nutzung.ts`) antwortet sofort und reicht die Ereignisse im Hintergrund (`waitUntil`) an das selbst betriebene Umami weiter (`POST <UMAMI_URL>/api/send`). Kein Skript im Client, keine Cookies, keine Kennung. Standard an (Opt-out, ohne Frage beim Start): ausschalten unter Profil → Hilfe („Anonyme Nutzungsstatistik“, nur dieses Gerät); aus → nichts wird gepuffert oder gesendet, auch keine Fehlerberichte (`usageAllowed` in `src/core/nutzung.ts`).
 
 **Einmalig einrichten**
 

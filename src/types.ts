@@ -203,11 +203,11 @@ export interface Settings {
   /** Einführung gesehen (abgeschlossen oder übersprungen); geräte-lokal */
   onboardingDone: boolean;
   /**
-   * Anonyme Nutzungsstatistik und Fehlerberichte (v13 M/F): Antwort auf die Einwilligungsfrage bzw. Schalter unter
-   * Profil → Hilfe. Standard aus, geräte-lokal; wirksam nur zusammen mit `usageAsked` (core/nutzung.ts usageAllowed).
+   * Anonyme Nutzungsstatistik und Fehlerberichte (v13 M/F): Schalter unter Profil → Hilfe (bis 2.6 auch die Antwort auf
+   * die frühere Einwilligungsfrage). Standard an, geräte-lokal; gilt erst, wenn `usageAsked` gesetzt ist (core/nutzung.ts usageAllowed).
    */
   usageStats: boolean;
-  /** Fassung der beantworteten Einwilligungsfrage (CONSENT_VERSION); 0 = nie gefragt. Geräte-lokal */
+  /** Selbst gewählt (USAGE_CHOICE, core/nutzung.ts); 0 = nie gewählt, dann an. Geräte-lokal */
   usageAsked: number;
   /** Zeitpunkt der letzten Antwort bzw. des letzten Umschaltens im Profil (ms), als Nachweis; 0 = nie. Geräte-lokal */
   usageAskedAt: number;

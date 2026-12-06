@@ -1,8 +1,8 @@
 // Dialog (Bestätigung, „Was ist neu?“) als <dialog> mit showModal(): liegt im Top-Layer und ist damit auch über
 // einem offenen Sheet bedienbar. Fokusfalle und Esc liefert der Browser; Tipp auf den Scrim schließt. Sperrt wie
 // ein Sheet den Seiten-Scroll (gemeinsamer Zähler). Der Startfokus liegt auf der Überschrift statt auf dem ersten
-// Link oder Knopf: Screenreader lesen zuerst die Frage, und nichts ist beim Öffnen hervorgehoben (z. B. der Link
-// „Datenschutzerklärung“ in der Einwilligung); Tab führt zum ersten Bedienelement.
+// Link oder Knopf: Screenreader lesen zuerst die Frage, und nichts ist beim Öffnen hervorgehoben; Tab führt zum ersten
+// Bedienelement.
 import { h, appendChildren } from './dom.ts';
 import { button } from './kit.ts';
 import { isSheetOpen } from './sheet.ts';
@@ -11,7 +11,7 @@ import { t } from '../i18n/index.ts';
 
 export interface ModalAction {
   label: string; onClick?: () => void; primary?: boolean; danger?: boolean; closes?: boolean;
-  /** Gleichwertige Wahl (z. B. Einwilligung: Ja und Nein gleich deutlich) statt eines leisen Nebenknopfs */
+  /** Gleichwertige Wahl (Ja und Nein gleich deutlich) statt eines leisen Nebenknopfs */
   soft?: boolean;
   /** Externer Link statt Knopf: neuer Tab, in der iOS-App der In-App-Browser */
   href?: string;

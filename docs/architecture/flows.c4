@@ -30,7 +30,7 @@ views "Abläufe" {
     calchead.passkeyAuth.client -> calchead.api.auth 'POST /api/auth/refresh' {
       notes 'Ohne Netz bleibt der Status „offline“; sobald das Netz zurück ist, versucht es die App erneut.'
     }
-    calchead.web.start -> calchead.web.features.rundgang 'nur beim ersten Start: Einwilligung, Begrüßung, Einstufungstest'
+    calchead.web.start -> calchead.web.features.rundgang 'nur beim ersten Start: Begrüßung, Einstufungstest'
 
     // Container als Rahmen
     include calchead.web, calchead.offlineSync, calchead.passkeyAuth, calchead.api
