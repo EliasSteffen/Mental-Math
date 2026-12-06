@@ -25,7 +25,7 @@ Unit-Tests (1351 + 111 + 145) und Typecheck sind grün.
 | **E1–E3** | Entscheidungen des PO | 0 |
 | **F** | Schalter wirksam machen (Quests, Trick-Karten, Rundgang, Hinweise) | 1 |
 | **A** | Einmaliger Ausgleich für Quests und Truhen | 1 (nach F) |
-| **P** | Einstellungen „Erweitert“, erster Start, What's new, Update-Hinweise | 1 |
+| **P** | Einstellungen „Erweitert“, What's new nur bei großen Versionen, Store-Hinweis einmal je Version | 1 |
 | **D** | Abhängigkeiten: Dependabot-PRs, `tar` | 1 |
 | **V** | Screenshot-Referenzen über CI neu erzeugen | 2 (nach F, A, P, E1) |
 | **N** | Release Notes und Release-PR 2.6.0 | 3 |
@@ -66,12 +66,44 @@ Ziel: Was aus ist, ist nirgends sichtbar und läuft nicht im Hintergrund (keine 
 - Merker `questPauseCredited` in den synchronisierten Einstellungen (`src/data/schema.ts`, `src/data/remote/mappers.ts`). **XP und Merker in einem `setSettings`-Aufruf schreiben**: Bei zwei Geräten gewinnt beim Sync ein Stand, eine doppelte Gutschrift entsteht nicht. Mit Konto erst nach dem ersten Abgleich gutschreiben.
 - Tests `tests/v14-ausgleich.test.ts`: genau einmal; zweites Gerät nach Sync ohne zweite Gutschrift; ohne Truhen-Fortschritt 0 und kein Hinweis; Schalter wieder an → kein Ausgleich, Quests laufen weiter.
 
-## 4. Paket P – Einstellungen, erster Start, Hinweise
+## 4. Paket P – Einstellungen und Hinweise
 
-- **Einstellungen** (`src/views/settings.ts:563`): Bereiche 7 → 6. **Training** (Schwierigkeit, Tagesziel, Rundenlänge, Kategorien) · **Erinnerungen** · **Darstellung** (Theme, Sprache, Haptik, Ton) · **Erweitert** (In der Runde mit 8 Optionen, Eingabe, Konfetti, reines Schwarz, Einstufungstest) · **Daten** · **Hilfe & Info**. Sichtbar ohne „Erweitert“: 9 (Ziel ≤ 12; ein App-Icon-Schalter existiert noch nicht). **Keine Option entfällt.** Alte Adressen `#/profil/runde` und `#/profil/eingabe` führen nach `#/profil/erweitert` zur passenden Gruppe. Texte de/en unter dem vorhandenen Abschnitt „Erweitert“ in `src/i18n/locales/*/settings.ts`.
-- **What's new** (`src/features/whats-new.ts:59`): `Release` bekommt `highlight?: boolean` (`src/types.ts`). Modal nur, wenn eine der neuen Versionen `highlight` hat; sonst `lastSeenVersion` setzen und einen Punkt am Profil-Knopf zeigen, bis Profil → Hilfe → „Was ist neu?“ geöffnet wurde. Der Toast nach einem Live-Update bleibt.
-- **Update-Hinweise**: Store-Hinweis nur einmal je Version (statt alle 72 h, `src/features/app-update.ts:11,30`). Live-Update je nach E2.
-- Tests `tests/v14-einstellungen.test.ts` (Gruppen, Anzahl sichtbar, Umleitungen) und `tests/v14-hinweise.test.ts` (What's new mit und ohne `highlight`, Store-Hinweis einmal je Version, Begrüßungsablauf).
+Der neue erste Start (Begrüßung → Einstufungstest → erste Runde) gehört zu F (`autoTour`). Der Live-Update-Hinweis bleibt, bis E2 entschieden ist.
+
+### P1 – Einstellungen mit „Erweitert“
+
+| Bereich (Menü) | Inhalt nachher | vorher |
+|---|---|---|
+| Training | Schwierigkeit, Tagesziel, Rundenlänge, Kategorien | dazu Einstufungstest |
+| Erinnerungen | unverändert (nur, wenn Push angeboten wird) | – |
+| Darstellung & Feedback | Theme, Sprache, Haptik, Ton | dazu Reines Schwarz, Konfetti |
+| **Erweitert** (neu) | Gruppen mit Überschrift: **Während der Runde** (8, unverändert) · **Eingabe** (Tastenfeld, Ziffernreihenfolge, auf dem iPad die Position) · **Darstellung** (Reines Schwarz wie bisher nur bei Nacht, System oder OLED; Konfetti) · **Einstufung** (Einstufungstest) | „Während der Runde“ und „Eingabe“ waren eigene Bereiche |
+| Daten, Hilfe & Info | unverändert | – |
+
+- Menü 7 → 6 Zeilen, Reihenfolge wie oben. Sichtbar ohne „Erweitert“: 9 Einstellungen (Ziel ≤ 12; einen App-Icon-Schalter gibt es noch nicht). **Keine Option entfällt**, kein gespeicherter Wert ändert sich.
+- „Erweitert“: Adresse `#/profil/erweitert`, Icon `gear`, Stand im Menü als feste Zeile („Runde, Eingabe, Konfetti, Einstufungstest“).
+- Adressen: neues DOM-freies Modul `src/core/profile-sections.ts` mit der Reihenfolge der Bereiche und `profileSection(id)`; `runde` und `eingabe` → `erweitert`. Der Router schreibt die Adresse um (`canonicalize`) und zeigt „Erweitert“ (`parseRoute`). Die alten `?tab=`-Links bleiben, wie sie sind.
+- Reines Schwarz liegt nicht mehr neben dem Theme-Picker: Der Schalter liest das Theme beim Zeichnen (an → `oled`, aus → `night`); der Picker zeigt `oled` weiter als Nacht.
+- Texte de/en: `settings.advanced`, `introAdvanced`, `summaryAdvanced`, `groupLook`, `groupPlacement`. `placement.foot` verweist auf „Profil → Erweitert“.
+- Rundgang (`src/features/tour-scripts.ts`): Das Kapitel Einstellungen tippt „Erweitert“ statt „Während der Runde“ und „Eingabe“ (ein Text `tour.settingsAdvanced` statt `settingsRound` und `settingsInput`); `V2_IPAD` geht nach `#/profil/erweitert`.
+- Tests `tests/v14-einstellungen.test.ts`: Reihenfolge und Aliasse (`core`), Router nutzt `profileSection`, Training ohne Einstufungstest, Darstellung ohne Konfetti und Reines Schwarz, „Erweitert“ mit allen vier Gruppen, Rundgang ohne alte Bereiche.
+
+### P2 – „Was ist neu?“ nur bei großen Versionen
+
+- `Release.highlight?: true` (`src/types.ts`). Groß ist eine Version mit `highlight` oder mit eigenem Rundgang (`tour`).
+- `src/core/whats-new.ts` (DOM-frei): `whatsNewAction({ seen, current, attempts, since })` →
+  - `none`: schon gesehen; `remember`: neue Person ohne Versuche oder nichts Neues → Version merken;
+  - `modal`: unter den neuen Versionen ist eine große → Fenster wie bisher (höchstens 3 Versionen), danach gemerkt;
+  - `dot`: nur kleine Versionen → **nichts merken**, ein Punkt zeigt die Neuigkeit, bis sie gelesen ist.
+- Punkt (`src/ui/news-dot.ts`) an: Profil-Knopf (Emblem auf dem Telefon), Eintrag „Profil“ der Seitenleiste, Menüzeile „Hilfe & Info“, Zeile „Was ist neu?“. Der Profil-Knopf nennt die Neuigkeit auch im `aria-label`.
+- „Was ist neu?“ öffnen (`openChangelog`) merkt die Version und nimmt alle Punkte weg (`markNewsSeen` in `src/features/news.ts`).
+- Nach einem Live-Update bleibt der Toast „Aktualisiert“ mit „Was ist neu?“ und merkt die Version wie bisher.
+- `src/releases.ts`: 2.6.0 bekommt `highlight: true` (Texte folgen mit N). README, Release-Schritt 2: wann `highlight`.
+- Tests `tests/v14-hinweise.test.ts`: alle vier Aktionen, Rundgang zählt als groß, eine große unter mehreren kleinen.
+
+### P3 – Store-Hinweis einmal je Version
+
+- `shouldNotify` (`src/features/app-update.ts`): nur eine neuere Store-Version, die noch nicht gemeldet wurde; dieselbe Version nicht nach 72 h erneut (`RENOTIFY_MS` entfällt). `tests/app-update.test.ts` anpassen.
 
 ## 5. Paket D – Abhängigkeiten
 
@@ -80,10 +112,19 @@ Ziel: Was aus ist, ist nirgends sichtbar und läuft nicht im Hintergrund (keine 
 
 ## 6. Paket V – Screenshot-Referenzen über CI
 
-- In der Cloud-Session gibt es keinen Docker-Daemon, lokal auf Apple Silicon ist das Image emuliert und langsam. Daher bekommt `.github/workflows/visual.yml` beim `workflow_dispatch` eine Eingabe `update`: dann `playwright test --update-snapshots` im selben Image und Upload von `tests/visual/__screenshots__` als Artefakt `visual-references`. Rechte bleiben `contents: read`.
-- Ablauf: Workflow auf dem Arbeits-Branch starten → Artefakt laden → Bilder prüfen und committen. Die Vorher/Nachher-Bilder im PR sind die Abnahme durch den PO (PLAN-v14 §7).
-- Erst nach F, A, P und E1: Alle ändern Bildschirme, und E1 entscheidet über die `einwilligung-*`-Bilder.
-- README „Screenshot-Tests“ um den Weg über CI ergänzen.
+Der letzte Lauf (PR #53) scheiterte an 68 von 95 Bildvergleichen; axe, Konsole und Überlauf waren grün. Es fehlen also nur neue Referenzbilder.
+
+- In der Cloud-Session gibt es keinen Docker-Daemon, lokal auf Apple Silicon ist das Image emuliert und langsam. Daher erzeugt CI die Bilder im selben Image wie der Vergleich.
+- `.github/workflows/visual.yml`, `workflow_dispatch` mit Eingabe **`update`** (Ja/Nein, Standard Nein):
+  - Ja → statt Bildvergleich und Themes-Lauf `npx playwright test --update-snapshots=changed`: Nur Bilder über der Toleranz (`maxDiffPixelRatio` 0,002) werden neu geschrieben, die übrigen bleiben Byte für Byte gleich. axe, Konsole und Überlauf prüfen weiter und lassen den Lauf scheitern.
+  - Die Job-Zusammenfassung listet die geänderten und neuen Bilder (`git status --porcelain`).
+  - Upload von `tests/visual/__screenshots__/` als Artefakt **`visual-references`** (7 Tage).
+  - Rechte bleiben `contents: read`: Der Workflow schreibt nicht ins Repo, committet wird nach dem Ansehen.
+  - Nein (Standard) und Zeitplan: wie bisher.
+- Ablauf: *Actions → Visual → Run workflow* auf dem Branch mit „update“ (oder `gh api -X POST repos/EliasSteffen/Mental-Math/actions/workflows/visual.yml/dispatches -f ref=<branch> -f 'inputs[update]=true'`) → Artefakt laden und nach `tests/visual/__screenshots__/` entpacken → Bilder ansehen → committen. Die Vorher/Nachher-Bilder im PR sind die Abnahme durch den PO (PLAN-v14 §7).
+- Bilder von Bildschirmen, die es nicht mehr gibt, löscht `changed` nicht: von Hand entfernen (z. B. `einwilligung-*` je nach E1).
+- **Zeitpunkt:** jetzt einmal nach P (die 68 roten Bilder und das geänderte Profil); nach F, A und E1 noch einmal.
+- README bekommt einen Abschnitt „Screenshot-Tests“ mit beiden Wegen (Docker lokal, CI).
 
 ## 7. Paket N – Release 2.6.0
 
