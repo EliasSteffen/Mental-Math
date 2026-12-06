@@ -1,9 +1,9 @@
-// Update-Hinweis der iOS-App (features/app-update.ts): Drossel, Versionsvergleich, Meldepause, Ablauf um Runden herum.
+// Update-Hinweis der iOS-App (features/app-update.ts): Drossel, Versionsvergleich, einmal je Version, Ablauf um Runden herum.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  RENOTIFY_MS, STORE_CHECK_INTERVAL_MS, createStoreUpdateFlow, isNewer, shouldCheck, shouldNotify, storeVersionOf,
+  STORE_CHECK_INTERVAL_MS, createStoreUpdateFlow, isNewer, shouldCheck, shouldNotify, storeVersionOf,
   type StoreUpdateDeps, type StoreUpdateState,
 } from '../src/features/app-update.ts';
 import { APP_BUNDLE_ID, APP_STORE_ID, APP_STORE_URL, fetchStoreVersion, openStorePage, requestStoreReview } from '../src/platform/index.ts';
@@ -34,17 +34,14 @@ test('isNewer: SemVer-Vergleich, ungültige Angaben nie neuer', () => {
   assert.equal(isNewer('1.15.0', ''), false);
 });
 
-test('shouldNotify: neuere Version, andere als zuletzt gemeldet oder ≥ 72 h seit der Meldung', () => {
-  assert.equal(RENOTIFY_MS, 72 * H);
-  const base = { store: '1.15.0', current: '1.14.0', notifiedVersion: '', notifiedAt: 0, now: T0 };
+test('shouldNotify (v14): neuere Version, einmal je Version – dieselbe nie erneut', () => {
+  const base = { store: '1.15.0', current: '1.14.0', notifiedVersion: '' };
   assert.equal(shouldNotify(base), true);
   assert.equal(shouldNotify({ ...base, store: '1.14.0' }), false, 'nicht neuer');
-  const same = { ...base, notifiedVersion: '1.15.0', notifiedAt: T0 - 71 * H };
-  assert.equal(shouldNotify(same), false, 'dieselbe Version innerhalb von 72 h');
-  assert.equal(shouldNotify({ ...same, notifiedAt: T0 - 72 * H }), true, 'dieselbe Version nach 72 h');
+  const same = { ...base, notifiedVersion: '1.15.0' };
+  assert.equal(shouldNotify(same), false, 'dieselbe Version schon gemeldet');
   assert.equal(shouldNotify({ ...same, store: '1.15.1' }), true, 'neuere Version sofort');
-  assert.equal(shouldNotify({ ...same, notifiedAt: T0 + H }), true, 'Uhr zurückgestellt');
-  assert.equal(shouldNotify({ ...same, current: '1.15.0', notifiedAt: 0 }), false, 'schon aktualisiert');
+  assert.equal(shouldNotify({ ...same, current: '1.15.0', notifiedVersion: '' }), false, 'schon aktualisiert');
 });
 
 test('storeVersionOf: Objekt oder JSON-Text, sonst null', () => {
@@ -165,7 +162,7 @@ test('Ablauf: Start fragt, Hinweis → „Aktualisieren“ öffnet den Store; re
   assert.deepEqual(h.log, ['fetch', 'show', 'store']);
 });
 
-test('Ablauf: dieselbe Version erst nach 72 h erneut, eine neuere sofort; ohne Store-Eintrag nichts', async () => {
+test('Ablauf (v14): dieselbe Version nie erneut, eine neuere sofort; ohne Store-Eintrag nichts', async () => {
   const h = harness();
   const flow = createStoreUpdateFlow(h.deps);
   await flow.check();
@@ -173,7 +170,10 @@ test('Ablauf: dieselbe Version erst nach 72 h erneut, eine neuere sofort; ohne S
   h.set({ now: T0 + 25 * H });
   await flow.check();
   assert.deepEqual(h.log, ['fetch', 'show', 'store', 'fetch'], 'nach 25 h: abgefragt, aber nicht gemeldet');
-  h.set({ now: T0 + 50 * H, store: '1.15.1' });
+  h.set({ now: T0 + 100 * H });
+  await flow.check();
+  assert.deepEqual(h.log, ['fetch', 'show', 'store', 'fetch', 'fetch'], 'auch nach 100 h nicht noch einmal');
+  h.set({ now: T0 + 130 * H, store: '1.15.1' });
   await flow.check();
   assert.deepEqual(h.log.slice(-2), ['fetch', 'show']);
   h.click();

@@ -35,6 +35,9 @@ export const common = {
   tabProgress: 'Fortschritt', // v14: dritter Tab (Statistik, darunter Erfolge)
   profileButton: 'Profil und Einstellungen',
   profileEntry: 'Profil',
+  // v14: Punkt für ungelesene Neuigkeiten (ui/news-dot.ts)
+  newsUnread: 'Neuigkeiten ungelesen',
+  newsLabel: '{label} – Neuigkeiten ungelesen',
   profileClose: 'Schließen',
   navHintText: 'Neu sortiert: Profil und Einstellungen findest du jetzt hinter deinem Liga-Emblem oben rechts. Fortschritt heißt jetzt Erfolge.',
   navHintTextSide: 'Neu sortiert: Profil und Einstellungen findest du jetzt hier unten in der Seitenleiste. Fortschritt heißt jetzt Erfolge.',

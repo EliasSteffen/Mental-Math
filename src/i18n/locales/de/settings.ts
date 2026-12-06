@@ -8,12 +8,16 @@ export const settings = {
   input: 'Eingabe',
   appearanceFeedback: 'Darstellung & Feedback',
   aboutHelp: 'Hilfe & Info',
+  // v14: seltener Gebrauchtes in einem Bereich, darin Gruppen mit Überschrift
+  advanced: 'Erweitert',
+  groupLook: 'Darstellung',
+  groupPlacement: 'Einstufung',
   // Menü des Profils: ein Satz je Bereich, Stand in einer Zeile
   introTraining: 'Wie schwer es wird, wie viel du dir vornimmst und was du übst.',
-  introRound: 'Was während einer Runde passiert: Zeitanzeige, Abgabe und Hilfen.',
-  introInput: 'Wie du deine Antworten eingibst.',
   introReminders: 'Wann dich die App ans Üben erinnert.',
   introAppearance: 'Wie die App aussieht, sich anfühlt und klingt.',
+  introAdvanced: 'Seltener gebraucht: was während einer Runde passiert, wie du eingibst, Konfetti und der Einstufungstest.',
+  summaryAdvanced: 'Runde, Eingabe, Konfetti, Einstufungstest',
   introData: 'Deine Daten sichern, auf ein anderes Gerät bringen oder löschen.',
   introHelp: 'Rundgang, Neuigkeiten und Kontakt.',
   summaryTasks: '{n} Aufgaben',

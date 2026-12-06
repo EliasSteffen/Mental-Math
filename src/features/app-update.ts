@@ -7,8 +7,6 @@ import { isRoundRunning } from './pwa-update.ts';
 const HOUR_MS = 3_600_000;
 /** Höchstens eine Store-Abfrage je Zeitraum (ms). */
 export const STORE_CHECK_INTERVAL_MS = 24 * HOUR_MS;
-/** Dieselbe Version frühestens nach dieser Pause erneut melden (ms). */
-export const RENOTIFY_MS = 72 * HOUR_MS;
 
 const VERSION_RE = /^\d+(?:\.\d+){0,2}$/;
 
@@ -22,12 +20,11 @@ export function isNewer(store: string, current: string): boolean {
   return VERSION_RE.test(store) && VERSION_RE.test(current) && compareVersions(store, current) > 0;
 }
 
-export interface NotifyInput { store: string; current: string; notifiedVersion: string; notifiedAt: number; now: number }
+export interface NotifyInput { store: string; current: string; notifiedVersion: string }
 
-/** Hinweis zeigen: Store-Version neuer und (andere Version als zuletzt gemeldet oder ≥ 72 h seit dieser Meldung). */
+/** Hinweis zeigen: Store-Version neuer und noch nicht gemeldet – einmal je Version (v14, docs/PLAN-v14-abschluss.md §4 P3). */
 export function shouldNotify(s: NotifyInput): boolean {
-  if (!isNewer(s.store, s.current)) return false;
-  return s.store !== s.notifiedVersion || s.now < s.notifiedAt || s.now - s.notifiedAt >= RENOTIFY_MS;
+  return isNewer(s.store, s.current) && s.store !== s.notifiedVersion;
 }
 
 /** Version aus der Antwort von itunes.apple.com/lookup (Objekt oder JSON-Text, Content-Type text/javascript); sonst null. */
@@ -89,7 +86,7 @@ export function createStoreUpdateFlow(deps: StoreUpdateDeps): StoreUpdateFlow {
       found = null;
       const s = deps.load();
       const now = deps.now();
-      if (!pending && shouldNotify({ store, current: deps.current, notifiedVersion: s.updateNotifiedVersion, notifiedAt: s.updateNotifiedAt, now })) {
+      if (!pending && shouldNotify({ store, current: deps.current, notifiedVersion: s.updateNotifiedVersion })) {
         deps.save({ updateNotifiedVersion: store, updateNotifiedAt: now });
         pending = true;
       }
