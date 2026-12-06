@@ -1,0 +1,150 @@
+# Infrastruktur als Code (Terraform)
+
+`infra/` beschreibt Repo-Regeln und Infrastruktur mit [Terraform](https://developer.hashicorp.com/terraform). Drei
+voneinander unabhängige Module, je mit eigenem Token und eigenem State:
+
+| Modul | Provider | Was |
+|---|---|---|
+| [`infra/github`](../infra/github) | `integrations/github` | Repo-Einstellungen, Rulesets, Environments, Actions-Rechte und -Variablen, Namen der Secrets |
+| [`infra/cloudflare`](../infra/cloudflare) | `cloudflare/cloudflare` | Pages-Projekte `mental-math` und `mental-math-preview` mit Domain und Durable-Object-Bindings, die Worker `mental-math-rate-limiter` und `mental-math-race-room` |
+| [`infra/supabase`](../infra/supabase) | `supabase/supabase` | das Supabase-Projekt (EU) |
+
+Alles App-Spezifische steht in [`infra/app.yaml`](../infra/app.yaml). Die öffentlichen Live-Update-Schlüssel und die
+Apple-Team-ID liest `infra/github` aus [`config/live-update-keys.json`](../config/live-update-keys.json), wie die lokalen
+Builds auch.
+
+Code-Deploys laufen weiter über die Workflows (wrangler, Xcode, fastlane). Terraform beschreibt nur, *wohin* deployt
+wird und *welche Regeln* gelten.
+
+## Was bewusst nicht in Terraform steht
+
+| Was | Wo stattdessen | Warum |
+|---|---|---|
+| **Werte** von Secrets (GitHub, Cloudflare, Supabase) | `gh secret set`, `npx wrangler pages secret put`, Passwort-Manager | Terraform würde sie in den State schreiben. `infra/github/secrets.tf` kennt nur die **Namen** und warnt bei jedem `plan`, wenn eins fehlt. |
+| Variablen und Secrets der Pages Functions (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_JWT_KEY`, `AUTH_RP_ID`, `AUTH_RP_NAME`, `AUTH_ORIGINS`, `GOOGLE_API_KEY`, `GEMINI_MODEL`, `UMAMI_URL`, `UMAMI_WEBSITE_ID`, `PUSH_SUBJECT`, `CHAMPION_COUNT`) | Cloudflare-Dashboard oder wrangler ([README → Einmalige Einrichtung der Vorschau](../README.md#einmalige-einrichtung-der-vorschau)) | Secrets und die Umami-Adresse gehören nicht ins öffentliche Repo. `ignore_changes` in `pages.tf` sorgt dafür, dass Terraform sie nie anfasst. |
+| Code der Worker, Durable-Object-Klassen und deren Migrationen | `workers/*/wrangler.toml`, Workflows `deploy-rate-limiter.yml` und `deploy-race-room.yml` | wrangler ist das Werkzeug dafür; doppelt verwaltet hieße doppelt deployt. |
+| Schema, RLS, Funktionen und Cron-Jobs in Supabase | SQL im Repo (siehe [Supabase](#supabase-wo-das-schema-liegt)) | Datenbank-Migrationen sind kein Terraform-Thema. |
+| **App Store Connect** (App, Store-Texte, Screenshots, Einreichung, TestFlight) | fastlane ([`fastlane/`](../fastlane), `app-store.yml`) und `ios.yml` | fastlane ist dort das Standardwerkzeug; einen gepflegten Terraform-Provider für App Store Connect gibt es nicht. |
+| **Umami** (Vercel-Projekt, Neon-Datenbank) | eigenes Vercel-Projekt | wird von mehreren Apps geteilt und gehört keiner einzelnen; die Adresse steht nie im Repo. Eine App braucht nur ihre Website-ID in Umami ([README → Nutzungsstatistik](../README.md#nutzungsstatistik-umami)). |
+| DNS von `elias-steffen.de` | Strato | Die Zone liegt nicht bei Cloudflare: Die CNAMEs auf `<projekt>.pages.dev` setzt man bei Strato von Hand. |
+| Apple-Developer-Konto (App-ID, Capabilities, Zertifikate) | developer.apple.com, Xcode | Xcode verwaltet Zertifikate und Profile über den App-Store-Connect-Schlüssel ([README → iOS-App](../README.md#ios-app-app-store)). |
+
+## Supabase: wo das Schema liegt
+
+Das Schema ist SQL im Repo und wird **von Hand im Supabase-SQL-Editor** eingespielt, in dieser Reihenfolge
+([README → Daten](../README.md#daten)):
+
+1. `packages/passkey-auth/sql/001_passkey_auth.sql`
+2. `packages/offline-sync/sql/offline_sync_guard.sql`
+3. `sql/002_training_data.sql`
+4. `packages/passkey-auth/sql/003_recovery_codes.sql`
+5. `sql/004_push.sql`, `sql/005_push_cron.sql` (Erinnerungen, `pg_cron` und `pg_net`)
+6. `sql/006_challenges.sql`, `sql/007_league.sql`, `sql/008_races.sql` (Wettbewerbe, Liga, Rennen)
+
+Alle Skripte sind idempotent. Supabase selbst verbucht davon nur eine Migration (`challenges_daily_competitions_groups`,
+eingespielt über die Supabase-Verbindung); welche Skripte in welcher Fassung laufen, steht also nirgends in der
+Datenbank. Ein nächster Schritt wäre die Supabase CLI (`supabase/migrations/`, `supabase db push`), mit diesen Dateien
+als erster Migration. Das ist ein eigenes Vorhaben, Terraform ändert daran nichts.
+
+## Zugänge
+
+Jedes Modul braucht sein eigenes Token als Umgebungsvariable. Tokens gehören nie ins Repo und nie in eine Datei im
+Repo-Ordner.
+
+| Modul | Variable | Rechte |
+|---|---|---|
+| github | `GITHUB_TOKEN` | lokal `export GITHUB_TOKEN=$(gh auth token)`; braucht Admin am Repo (Rulesets, Environments) |
+| github | `TF_VAR_supabase_publishable_key` | `$(gh variable get PUBLIC_SUPABASE_ANON_KEY)`; öffentlich gedacht, steht aber nicht im Repo |
+| cloudflare | `CLOUDFLARE_API_TOKEN` | eigener Token, nicht der aus GitHub: *Account · Cloudflare Pages · Edit* und *Account · Workers Scripts · Edit* (für `plan` reicht *Read*) |
+| cloudflare | `TF_VAR_cloudflare_account_id` | Account-ID (Dashboard → *Workers & Pages*, rechte Spalte) |
+| supabase | `SUPABASE_ACCESS_TOKEN` | Personal Access Token (supabase.com → *Account → Access Tokens*) |
+| supabase | `TF_VAR_supabase_database_password` | für ein übernommenes Projekt egal (wird ignoriert); nur beim Anlegen eines neuen Projekts das echte Passwort |
+
+## State
+
+Der State liegt in **HCP Terraform** (Free-Stufe), die Ausführung bleibt lokal: Die Tokens verlassen den eigenen Rechner
+nicht, HCP speichert nur den State, verschlüsselt und versioniert, mit Sperre gegen gleichzeitige Läufe. Ein eigenes
+Backend braucht es nicht.
+
+Grenzen der Free-Stufe (Stand Dezember 2026, laut
+[HashiCorp](https://developer.hashicorp.com/terraform/cloud-docs/overview) und
+[IBM-Support](https://www.ibm.com/support/pages/hcp-terraform-limits)):
+
+- bis **500 verwaltete Ressourcen** je Organisation (diese App: rund 25), unbegrenzt viele Mitglieder, aber keine Teams
+- **ein** Lauf gleichzeitig (bei lokaler Ausführung unerheblich)
+- mindestens die letzten 100 State-Versionen bleiben erhalten, ältere sechs Monate
+- keine Kostenschätzung, kein Audit-Log; Policies (Sentinel/OPA) nicht oder nur stark begrenzt
+- Der alte Free-Plan endete am 31.03.2026; Organisationen darauf wurden auf die heutige Free-Stufe umgestellt.
+
+Einrichten (einmalig):
+
+1. Konto auf [app.terraform.io](https://app.terraform.io) und eine Organisation anlegen.
+2. `terraform login` (legt ein Token in `~/.terraform.d/credentials.tfrc.json` ab, außerhalb des Repos).
+3. `export TF_CLOUD_ORGANIZATION=<organisation>`, dann je Modul `terraform init`. Die Workspaces
+   `mental-math-github`, `mental-math-cloudflare` und `mental-math-supabase` legt `init` an.
+4. In jedem Workspace *Settings → General → Execution Mode* auf **Local** stellen.
+
+**Alternative ohne HCP:** S3-Backend auf Cloudflare R2 (10 GB frei). Statt des `cloud`-Blocks in `versions.tf`:
+
+```hcl
+backend "s3" {
+  bucket                      = "terraform-state"
+  key                         = "mental-math/github.tfstate"
+  region                      = "auto"
+  endpoints                   = { s3 = "https://<account-id>.r2.cloudflarestorage.com" }
+  use_lockfile                = true
+  skip_credentials_validation = true
+  skip_region_validation      = true
+  skip_requesting_account_id  = true
+  skip_metadata_api_check     = true
+  skip_s3_checksum            = true
+  use_path_style              = true
+}
+```
+
+Zugang über `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` eines R2-API-Tokens (nur dieser Bucket). Nachteile: Bucket,
+Versionierung und Zugriffsrechte pflegt man selbst, und R2 verschlüsselt zwar gespeicherte Daten, aber jeder mit dem
+Token liest den State im Klartext.
+
+## Erster Lauf
+
+Bevor Terraform etwas ändern darf, muss es die Wirklichkeit ohne Unterschied beschreiben:
+
+```bash
+cd infra/github
+```
+
+```bash
+terraform init
+```
+
+```bash
+terraform plan
+```
+
+Erwartet: `Plan: 14 to import, 0 to add, 0 to change, 0 to destroy.` (github, geprüft). Für cloudflare und supabase
+ebenso nur Importe, 0 to change. Diese beiden Module sind noch nicht gegen die Wirklichkeit geprüft: Zeigt `plan` dort
+Änderungen, erst die Beschreibung anpassen, nie die Wirklichkeit. Erst dann `terraform apply`. Es übernimmt nur in den
+State und ändert nichts. Danach zeigt `plan` „No changes“, und jede Änderung an Regeln oder Einstellungen läuft über
+einen Pull Request mit `plan`-Ausgabe.
+
+`prevent_destroy` schützt Repo, Pages-Projekte, Worker und Supabase-Projekt: Ein `destroy` oder eine Umbenennung,
+die Terraform als Löschen versteht, bricht ab.
+
+## Neue App aus dieser Vorlage
+
+1. Repo anlegen (aus diesem als Vorlage oder als Kopie) und den App-Namen im Code ersetzen.
+2. `infra/app.yaml` anpassen: GitHub-Owner und Repo, Pages-Projekte und Domains, Worker-Namen, Supabase-Organisation,
+   Name und Region. In `infra/*/versions.tf` die Workspace-Namen.
+3. `infra/*/imports.tf` löschen: Sie übernehmen nur die Ressourcen dieses Repos. Terraform legt dann alles neu an.
+4. `config/live-update-keys.json` mit `npm run local:keys` neu erzeugen (eigene Schlüssel je App).
+5. Reihenfolge der Module:
+   - **supabase**: `TF_VAR_supabase_database_password` aus dem Passwort-Manager; legt das Projekt an. Dann das SQL
+     einspielen.
+   - **github**: legt Regeln, Environments und Variablen an. Danach die Secrets mit `gh secret set` (die `check`-Blöcke
+     sagen, welche fehlen).
+   - **cloudflare**: erst die Worker einmal mit wrangler deployen (die Durable Objects entstehen mit der Migration,
+     die Bindings brauchen ihre IDs), dann `terraform apply`. Danach die Function-Variablen setzen und den
+     CNAME beim DNS-Anbieter anlegen.
+6. App Store Connect (App anlegen, Schlüssel), Umami (neue Website im geteilten Umami) und Apple-Developer-Konto
+   bleiben Handarbeit, siehe README.
