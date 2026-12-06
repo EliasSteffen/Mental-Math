@@ -117,7 +117,7 @@ Der letzte Lauf (PR #53) scheiterte an 68 von 95 Bildvergleichen; axe, Konsole u
 - In der Cloud-Session gibt es keinen Docker-Daemon, lokal auf Apple Silicon ist das Image emuliert und langsam. Daher erzeugt CI die Bilder im selben Image wie der Vergleich.
 - `.github/workflows/visual.yml`, `workflow_dispatch` mit Eingabe **`update`** (Ja/Nein, Standard Nein):
   - Ja → statt Bildvergleich und Themes-Lauf `npx playwright test --update-snapshots=changed`: Nur Bilder über der Toleranz (`maxDiffPixelRatio` 0,002) werden neu geschrieben, die übrigen bleiben Byte für Byte gleich. axe, Konsole und Überlauf prüfen weiter und lassen den Lauf scheitern.
-  - Die Job-Zusammenfassung listet die geänderten und neuen Bilder (`git status --porcelain`).
+  - Die Job-Zusammenfassung listet die geänderten und neuen Bilder (Vergleich mit einer Kopie von vorher per `cmp`; das Image hat kein git).
   - Upload von `tests/visual/__screenshots__/` als Artefakt **`visual-references`** (7 Tage).
   - Rechte bleiben `contents: read`: Der Workflow schreibt nicht ins Repo, committet wird nach dem Ansehen.
   - Nein (Standard) und Zeitplan: wie bisher.
@@ -125,6 +125,7 @@ Der letzte Lauf (PR #53) scheiterte an 68 von 95 Bildvergleichen; axe, Konsole u
 - Bilder von Bildschirmen, die es nicht mehr gibt, löscht `changed` nicht: von Hand entfernen (z. B. `einwilligung-*` je nach E1).
 - **Zeitpunkt:** jetzt einmal nach P (die 68 roten Bilder und das geänderte Profil); nach F, A und E1 noch einmal.
 - README bekommt einen Abschnitt „Screenshot-Tests“ mit beiden Wegen (Docker lokal, CI).
+- **Stand 2026-12-06:** Option gebaut, erster Lauf auf `claude/keen-hopper-gt52ax` grün (95 von 95, Artefakt hochgeladen). Aus der Cloud-Session lässt sich das Artefakt nicht laden (Proxy sperrt den Speicher-Host `productionresults…blob.core.windows.net`). Dort läuft aber `dockerd`: Die 73 Bilder (68 rote, 5 Profil) sind im selben Image `playwright:v1.65.2-noble` (x86-64) mit `--update-snapshots=changed` entstanden und committet; der Vergleich in CI bestätigt sie.
 
 ## 7. Paket N – Release 2.6.0
 
