@@ -10,6 +10,7 @@ export const RELEASES: Release[] = [
     highlights: [
       { de: 'Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.', en: 'The app is now called Calchead everywhere: on your Home Screen, in the app and on the website. On the App Store you’ll find it as “Calchead: Mental Math”.' },
       { de: 'Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.', en: 'Shared results, invites and challenges carry the new name. You now allow notifications in your iPhone Settings under Calchead.' },
+      { de: 'Im App Store steht jetzt Englisch neben Deutsch als Sprache der App. Ist dein iPhone auf Englisch eingestellt, fragt die App auch auf Englisch, ob sie deine Ergebniskarte in den Fotos sichern darf.', en: 'The App Store now lists English alongside German as the app’s languages. If your iPhone is set to English, the app also asks in English before saving your result card to your Photos.' },
       { de: 'Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.', en: 'Your data, your streak and your account stay as they are.' },
     ],
   },

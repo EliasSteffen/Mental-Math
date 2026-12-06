@@ -93,3 +93,23 @@ test('iOS: iPad freigeschaltet, iPhone bleibt hochkant', () => {
   // Ohne alle vier Ausrichtungen lehnt App Store Connect eine iPad-App mit Multitasking ab
   assert.equal([...ipad.matchAll(/<string>/g)].length, 4);
 });
+
+test('iOS: jede Sprache der App hat ein .lproj im Build (App Store → Sprachen), Berechtigungsfragen übersetzt', () => {
+  const plist = read('../ios/App/App/Info.plist');
+  const pbx = read('../ios/App/App.xcodeproj/project.pbxproj');
+  const langs = [...(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(plist)?.[1] ?? '')
+    .matchAll(/<string>([^<]+)<\/string>/g)].map((m) => m[1]);
+  // Die App-Sprachen aus src/i18n – der App Store liest sie nicht aus CFBundleLocalizations, sondern aus den .lproj-Ordnern
+  assert.deepEqual(langs.sort(), ['de', 'en']);
+  // Texte aus Info.plist, die Nutzer sehen: Name und jede Frage nach einer Berechtigung
+  const keys = ['CFBundleDisplayName', ...[...plist.matchAll(/<key>(NS\w+UsageDescription)<\/key>/g)].map((m) => m[1])];
+  const known = /knownRegions = \(([^)]*)\);/.exec(pbx)?.[1] ?? '';
+  for (const lang of langs) {
+    const strings = read(`../ios/App/App/${lang}.lproj/InfoPlist.strings`);
+    for (const key of keys) assert.match(strings, new RegExp(`^"${key}" = "[^"]+";$`, 'm'), `${lang}.lproj/InfoPlist.strings: ${key}`);
+    // Ohne Eintrag im Projekt landet der Ordner nicht im Build
+    assert.ok(pbx.includes(`path = ${lang}.lproj/InfoPlist.strings;`), `${lang}.lproj im Xcode-Projekt`);
+    assert.match(known, new RegExp(`\\b${lang},`), `${lang} in knownRegions`);
+  }
+  assert.match(pbx, /\/\* InfoPlist\.strings in Resources \*\/,/, 'InfoPlist.strings in der Phase Resources');
+});
