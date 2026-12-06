@@ -32,6 +32,9 @@ jobs:
     # (eine Xcode-Hauptversion pro Image), daher das eigene Image xcode-27 (macOS 27, Standard ist die aktuelle 27.x).
     runs-on: xcode-27
     timeout-minutes: 45
+    # Die App-Store-Connect-Secrets liegen im Environment testflight, das nur develop und hotfix/* öffnet
+    # (infra/github/environments.tf). Pull Requests und release bauen ohne Environment, also ohne Schlüssel.
+    environment: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix/')) && 'testflight' || '' }}
     env:
       PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
       PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}

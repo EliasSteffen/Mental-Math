@@ -21,6 +21,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Cloudflare-Secrets im Environment production: Worker gehen nur von release live (infra/github/environments.tf)
+    environment: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

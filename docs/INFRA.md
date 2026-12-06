@@ -60,6 +60,29 @@ Repo-Ordner.
 | supabase | `SUPABASE_ACCESS_TOKEN` | Personal Access Token (supabase.com → *Account → Access Tokens*) |
 | supabase | `TF_VAR_supabase_database_password` | für ein übernommenes Projekt egal (wird ignoriert); nur beim Anlegen eines neuen Projekts das echte Passwort |
 
+## Secrets: nur in Environments
+
+Kein Secret liegt auf Repo-Ebene. Jedes liegt in den Environments, deren Jobs es brauchen, und jedes Environment
+lässt nur bestimmte Branches zu (`infra/github/environments.tf`, `secrets.tf`):
+
+| Environment | Branches | Secrets | Jobs |
+|---|---|---|---|
+| `production` | `release` | `ASC_*`, `CLOUDFLARE_*`, `LIVE_UPDATE_SIGNING_KEY` | `deploy` (release), `app-store`, `deploy-rate-limiter`, `deploy-race-room` |
+| `preview` | alle | `CLOUDFLARE_*`, `LIVE_UPDATE_SIGNING_KEY` (Beta-Schlüssel) | `deploy` (develop, PRs) |
+| `testflight` | `develop`, `hotfix/*` | `ASC_*` (optional `IOS_CERT_*`) | `ios` bei Push und *Run workflow* |
+
+Pull Requests und `release` bauen `ios` ohne Environment, also ohne App-Store-Connect-Schlüssel (dort lädt nichts hoch).
+
+**Umzug** (einmalig, in dieser Reihenfolge; GitHub zeigt gespeicherte Secret-Werte nie wieder an, man braucht also
+die Originale aus dem Passwort-Manager bzw. legt neue Schlüssel an):
+
+1. `terraform apply` in `infra/github`: legt `testflight` mit seinen Branch-Regeln an. Vorher würde ein Workflow, der
+   `environment: testflight` nennt, das Environment ohne Regeln selbst anlegen.
+2. Werte setzen, z. B. `gh secret set ASC_KEY_P8 --env testflight < AuthKey_XXXX.p8`, ebenso für `production`
+   und `CLOUDFLARE_*` in `production` und `preview`.
+3. Diesen PR mergen (die Workflows nennen ihre Environments).
+4. Repo-Secrets löschen: `gh secret delete ASC_KEY_P8` usw. Danach zeigt `terraform plan` keine Warnung mehr.
+
 ## State
 
 Der State liegt in **HCP Terraform** (Free-Stufe), die Ausführung bleibt lokal: Die Tokens verlassen den eigenen Rechner
