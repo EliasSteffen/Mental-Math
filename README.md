@@ -52,6 +52,13 @@ npm test           # Tests (node --test, TypeScript direkt per Type-Stripping)
 
 > Einmalige Migration für bestehende Klone: `git rm -r --cached public/js public/sw.js public/precache.json`
 
+### Screenshot-Tests
+
+Jeder Pull Request nach `develop` vergleicht die Bildschirme in vier Größen mit den Referenzbildern in `tests/visual/__screenshots__` ([`visual.yml`](.github/workflows/visual.yml); dazu axe, Konsole und Überlauf). Referenzbilder entstehen nur im Playwright-Image (dieselben Schriften wie in CI). Nach einer gewollten Änderung der Oberfläche gibt es zwei Wege zu neuen Bildern:
+
+- **Über CI** (ohne Docker): *Actions → Visual → Run workflow*, den Branch wählen und „Referenzbilder neu erzeugen“ anhaken – oder `gh api -X POST repos/EliasSteffen/Mental-Math/actions/workflows/visual.yml/dispatches -f ref=<branch> -f 'inputs[update]=true'`. Neu geschrieben werden nur Bilder über der Toleranz; die Zusammenfassung des Laufs listet sie. Artefakt **visual-references** laden, nach `tests/visual/__screenshots__/` entpacken, die geänderten Bilder ansehen und committen. Bilder von Bildschirmen, die es nicht mehr gibt, von Hand löschen.
+- **Lokal per Docker**: `npm run test:visual:update` (auf Apple Silicon emuliert und langsamer), danach ebenso ansehen und committen. `npm run test:visual` vergleicht.
+
 ## Deployment (GitHub Actions → Cloudflare Pages)
 
 - **Repo:** `mental-math`
