@@ -51,12 +51,19 @@ check "no_repository_level_secrets" {
   }
 }
 
+locals {
+  # Fehlende Secrets je Environment. try(…, names): Ein Environment, das Terraform in diesem Lauf nicht gelesen hat, gilt
+  # als vollständig. `terraform import` eines einzelnen Environments liest nur dessen Secrets, ein direkter Index auf die
+  # anderen bräche den Import ab (Invalid index).
+  environment_secrets_missing = {
+    for env, names in local.environment_secrets :
+    env => sort(setsubtract(names, try(data.github_actions_environment_secrets.this[env].secrets[*].name, names)))
+  }
+}
+
 check "environment_secrets" {
   assert {
-    condition = alltrue([
-      for env, names in local.environment_secrets :
-      length(setsubtract(names, data.github_actions_environment_secrets.this[env].secrets[*].name)) == 0
-    ])
-    error_message = "Environment-Secrets fehlen: ${join("; ", [for env, names in local.environment_secrets : "${env}: ${join(", ", setsubtract(names, data.github_actions_environment_secrets.this[env].secrets[*].name))}" if length(setsubtract(names, data.github_actions_environment_secrets.this[env].secrets[*].name)) > 0])}"
+    condition     = alltrue([for names in values(local.environment_secrets_missing) : length(names) == 0])
+    error_message = "Environment-Secrets fehlen: ${join("; ", [for env, names in local.environment_secrets_missing : "${env}: ${join(", ", names)}" if length(names) > 0])}"
   }
 }

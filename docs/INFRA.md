@@ -114,11 +114,14 @@ Grenzen der Free-Stufe (Stand Dezember 2026, laut
 
 Einrichten (einmalig):
 
-1. Konto auf [app.terraform.io](https://app.terraform.io) und eine Organisation anlegen.
-2. `terraform login` (legt ein Token in `~/.terraform.d/credentials.tfrc.json` ab, außerhalb des Repos).
-3. `export TF_CLOUD_ORGANIZATION=<organisation>`, dann je Modul `terraform init`. Die Workspaces
+1. Terraform aus HashiCorps Tap installieren: `brew tap hashicorp/tap`, dann `brew install hashicorp/tap/terraform`.
+   Homebrews eigenes `terraform` bleibt seit dem Lizenzwechsel bei 1.5.7, die Module verlangen mindestens 1.10.
+2. Konto auf [app.terraform.io](https://app.terraform.io) und eine Organisation anlegen. Dort *Settings → General →
+   Default Execution Mode* auf **Local** stellen, bevor `init` die Workspaces anlegt. Sonst startet `plan` auf den
+   Servern von HCP, ohne die Tokens.
+3. `terraform login` (legt ein Token in `~/.terraform.d/credentials.tfrc.json` ab, außerhalb des Repos).
+4. `export TF_CLOUD_ORGANIZATION=<organisation>`, dann je Modul `terraform init`. Die Workspaces
    `mental-math-github`, `mental-math-cloudflare` und `mental-math-supabase` legt `init` an.
-4. In jedem Workspace *Settings → General → Execution Mode* auf **Local** stellen.
 
 **Alternative ohne HCP:** S3-Backend auf Cloudflare R2 (10 GB frei). Statt des `cloud`-Blocks in `versions.tf`:
 
@@ -187,11 +190,36 @@ terraform init
 terraform plan
 ```
 
-Erwartet: `Plan: 14 to import, 0 to add, 0 to change, 0 to destroy.` (github, geprüft). Für cloudflare und supabase
-ebenso nur Importe, 0 to change. Diese beiden Module sind noch nicht gegen die Wirklichkeit geprüft: Zeigt `plan` dort
-Änderungen, erst die Beschreibung anpassen, nie die Wirklichkeit. Erst dann `terraform apply`. Es übernimmt nur in den
-State und ändert nichts. Danach zeigt `plan` „No changes“, und jede Änderung an Regeln oder Einstellungen läuft über
-einen Pull Request mit `plan`-Ausgabe.
+`plan` zeigt Importe und Änderungen zusammen. Für github war das am 2026-12-06
+`Plan: 14 to import, 6 to add, 3 to change, 0 to destroy.`: Die 14 Importe übernehmen das Bestehende, die 6 neuen und 3
+geänderten Ressourcen sind die neuen Regeln (nur Merge-Commits, Dependabot, `testflight`, develop nur per PR,
+Tag-Schutz, SHA-Pinning). Ein `terraform apply` würde beides auf einmal tun. Deshalb in zwei Schritten:
+
+1. **Nur übernehmen** mit `terraform import`, je Eintrag in `imports.tf` (Adresse und ID von dort). Das schreibt nur in
+   den State und ändert nichts:
+
+   ```bash
+   terraform import github_repository.this Mental-Math
+   ```
+
+   ```bash
+   terraform import 'github_actions_variable.this["APPLE_TEAM_ID"]' Mental-Math:APPLE_TEAM_ID
+   ```
+
+   Nicht `terraform apply -target=…`: `-target` nimmt die Abhängigkeiten mit, bei fast allem also
+   `github_repository.this` samt seiner anstehenden Änderungen. In zsh die ID in einer Schleife als `${repo}:…`
+   schreiben; `$repo:A…` liest zsh als Pfad-Modifikator.
+2. **Ändern**, Regel für Regel, nach den Voraussetzungen in den Abschnitten oben (Secrets-Umzug, Release-Bot vor dem
+   develop-Ruleset und dem Tag-Schutz, SHA-Pinning erst nach dem nächsten Release). Einen Teil anwenden:
+   `terraform plan -target=… -out=teil.tfplan`, die Ausgabe prüfen, dann `terraform apply teil.tfplan`. Weil fast alles
+   vom Repo abhängt, nimmt jedes `-target` dessen Änderung (nur Merge-Commits) mit; die also zuerst entscheiden.
+
+Danach zeigt `plan` „No changes“, und jede Änderung an Regeln oder Einstellungen läuft über einen Pull Request mit
+`plan`-Ausgabe.
+
+Stand: github ist übernommen (2026-12-06, 14 Ressourcen, noch keine Änderung angewendet). cloudflare und supabase sind
+noch nicht gegen die Wirklichkeit geprüft: Zeigt `plan` dort Änderungen an Bestehendem, erst die Beschreibung anpassen,
+nie die Wirklichkeit.
 
 `prevent_destroy` schützt Repo, Pages-Projekte, Worker und Supabase-Projekt: Ein `destroy` oder eine Umbenennung,
 die Terraform als Löschen versteht, bricht ab.
