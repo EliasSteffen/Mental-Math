@@ -7,6 +7,9 @@ github:
   repository: Mental-Math
   default_branch: develop
   release_branch: release
+  # GitHub App, die an Regeln vorbei auf develop pushen darf (version.yml) – GITHUB_TOKEN kann das nicht.
+  # Nach dem Anlegen ihre App-ID eintragen (docs/INFRA.md → Release-Bot). null = noch keine.
+  release_bot_app_id: null
 
 cloudflare:
   # Pages-Projekte. „branch“ ist der Produktions-Branch bei Cloudflare (nicht der Git-Branch): deploy.yml deployt

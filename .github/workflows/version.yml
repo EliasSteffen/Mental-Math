@@ -1,7 +1,9 @@
 # Versionsnummer automatisch (scripts/version-bump.ts): Der erste Push auf develop nach einem Release setzt die nächste
 # Minor-Version (2.5.0 → 2.6.0), der erste auf hotfix/* die nächste Patch-Version. Der Workflow committet sie auf den
-# Branch und startet dann den TestFlight-Build (ios.yml) für diesen Stand: Commits mit dem GITHUB_TOKEN lösen selbst
-# keine Workflows aus, Run workflow schon – und das Release-Gate zählt solche Läufe.
+# Branch. develop nimmt nur Pull Requests an; pushen darf dort nur der Release-Bot (GitHub App, Variable
+# RELEASE_BOT_APP_ID, Secret RELEASE_BOT_PRIVATE_KEY; docs/INFRA.md → Release-Bot). Sein Push löst ios.yml selbst aus.
+# Ohne Bot (Rückfall) pusht der GITHUB_TOKEN; dessen Commits lösen keine Workflows aus, deshalb startet der Workflow
+# den TestFlight-Build dann per Run workflow – das Release-Gate zählt beides.
 # Major-Version: von Hand in package.json setzen, die Automatik senkt nie. README → Branches, Vorschau & Release.
 name: Version
 
@@ -24,9 +26,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Token des Release-Bots
+        id: bot
+        if: vars.RELEASE_BOT_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          token: ${{ steps.bot.outputs.token || github.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -45,9 +55,16 @@ jobs:
         env:
           BRANCH: ${{ github.ref_name }}
           VERSION: ${{ steps.bump.outputs.version }}
+          BOT: ${{ steps.bot.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -n "$BOT" ]; then
+            git config user.name "$BOT[bot]"
+            git config user.email "$(gh api "/users/$BOT%5Bbot%5D" --jq .id)+$BOT[bot]@users.noreply.github.com"
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          fi
           git commit -q -am "chore(version): $VERSION"
           git push -q origin "HEAD:$BRANCH" || { git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH"; }
           {
@@ -55,8 +72,9 @@ jobs:
             echo "Release Notes für $VERSION in src/releases.ts ergänzen, bevor der Pull Request auf release gemergt wird."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Nur ohne Release-Bot: Sein Push startet ios.yml schon selbst (sonst zwei Uploads)
       - name: TestFlight-Build starten (ios.yml)
-        if: steps.bump.outputs.changed == 'true'
+        if: steps.bump.outputs.changed == 'true' && steps.bot.outputs.token == ''
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}

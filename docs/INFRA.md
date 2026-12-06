@@ -129,6 +129,35 @@ Zugang über `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` eines R2-API-Tokens (nu
 Versionierung und Zugriffsrechte pflegt man selbst, und R2 verschlüsselt zwar gespeicherte Daten, aber jeder mit dem
 Token liest den State im Klartext.
 
+## develop nur per Pull Request (Release-Bot)
+
+`develop` nimmt nur Pull Requests an (nur Merge-Commits), mit grünen Checks `test` (deploy.yml), `ios` (ios.yml) und
+`Bildschirme` (visual.yml, so heißt der Job). Nie löschen, nie force-pushen. Das gilt auch für den Rück-Merge
+`release` → `develop` nach einem Hotfix: PR mit `release` als Quelle; bei einem Konflikt in `package.json` einen
+Branch `merge/release-into-develop` von `develop`, dort mergen und die höhere Version behalten.
+
+Die eine Ausnahme ist `version.yml`, das die Versionsnummer direkt auf `develop` committet. Was GitHub in einem
+Nutzer-Repo als Ausnahme zulässt ([Doku](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository),
+[REST](https://docs.github.com/en/rest/repos/rules)): Repo-Rollen, GitHub Apps, Deploy-Keys und einzelne Nutzer.
+Organisationsrollen und Teams gibt es hier nicht, und der `GITHUB_TOKEN` (App „GitHub Actions“) ist nicht vorgesehen.
+
+| Weg | Für | Gegen |
+|---|---|---|
+| **GitHub App „Release-Bot“** (gewählt) | Ausnahme genau für diese App; kurzlebige Tokens; ihre Pushes lösen Workflows aus (kein `gh workflow run` mehr) | App einmal anlegen, privater Schlüssel als Secret |
+| Deploy-Key mit Schreibrecht | schnell angelegt | Die Ausnahme gilt für *alle* Deploy-Keys mit Schreibrecht (GitHub speichert sie ohne ID), nur Modus „immer“; SSH-Schlüssel im Workflow |
+| `version.yml` öffnet einen PR | keine Ausnahme nötig | PRs des `GITHUB_TOKEN` lösen keine Checks aus, der PR bliebe hängen; braucht also doch eine App, und die Versionsnummer käme verzögert |
+| Admin-Rolle als Ausnahme | nichts anzulegen | hilft `version.yml` nicht, der `GITHUB_TOKEN` ist kein Admin |
+
+**Release-Bot anlegen** (einmalig, vor dem `apply`):
+
+1. *GitHub → Settings → Developer settings → GitHub Apps → New GitHub App*: Name z. B. `calchead-release-bot`,
+   Webhook aus, *Repository permissions → Contents: Read and write*, nur dieses Konto.
+2. *Install App* → nur dieses Repo.
+3. App-ID in `infra/app.yaml` (`release_bot_app_id`) eintragen und als Variable setzen:
+   `gh variable set RELEASE_BOT_APP_ID --body <app-id>`.
+4. *Private keys → Generate*, dann `gh secret set RELEASE_BOT_PRIVATE_KEY < <datei>.pem` und die Datei löschen.
+5. `terraform apply` in `infra/github`. Bis dahin pusht `version.yml` wie bisher mit dem `GITHUB_TOKEN`.
+
 ## Erster Lauf
 
 Bevor Terraform etwas ändern darf, muss es die Wirklichkeit ohne Unterschied beschreiben:
