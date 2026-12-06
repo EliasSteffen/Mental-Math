@@ -6,6 +6,8 @@ node_modules
 .dev.vars
 # Build-Output (aus src/ via tsc, public/ kopiert, precache) – nicht versioniert
 dist/
+# Architektur-Seite aus docs/architecture (npm run arch:build)
+dist-architektur/
 # Erzeugt von scripts/build-info.ts
 src/generated/
 # fastlane (fastlane/Fastfile): Gems lokal, Berichte. Die Release Notes erzeugt scripts/store-metadata.ts aus

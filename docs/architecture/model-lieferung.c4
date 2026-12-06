@@ -1,0 +1,119 @@
+// Build & Release: vom Commit zur Website, zur iOS-App in TestFlight und in den App Store.
+// Branches: develop = nächste Version (Vorschau), release = live, hotfix/* = Patch. Details: README → Branches, Vorschau & Release.
+
+model {
+
+  lieferung = system 'Build & Release' {
+    summary 'Repository, GitHub Actions, Build-Skripte, Tests und fastlane.'
+    description '''
+      Die Website geht erst live, wenn genau dieser Code als iOS-Build in TestFlight liegt (Release-Gate).
+      Ohne GitHub Actions laufen dieselben Schritte lokal: `npm run local:preview | local:testflight | local:production`.
+    '''
+    icon tech:github
+    link https://github.com/EliasSteffen/Mental-Math/tree/develop/.github/workflows '.github/workflows'
+
+    repo = container 'Git-Repository' {
+      technology 'GitHub: develop, release, hotfix/*'
+      summary 'develop ist Standard und Vorschau; release ist, was live ist (nur per PR).'
+      icon tech:github
+      link https://github.com/EliasSteffen/Mental-Math 'EliasSteffen/Mental-Math'
+    }
+
+    ci = container 'GitHub Actions' {
+      technology 'GitHub Actions'
+      summary 'Prüft, baut und veröffentlicht – je Ziel ein Workflow.'
+      icon tech:github-actions
+
+      deploy = workflow 'Deploy' {
+        technology 'deploy.yml'
+        summary 'Tests, Build und Deploy: PR-Vorschau, develop → Vorschau, release → Produktion; dazu das Live-Update.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/deploy.yml 'deploy.yml'
+      }
+      ios = workflow 'iOS' {
+        technology 'ios.yml (Xcode-Runner)'
+        summary 'Baut die App und lädt sie zu TestFlight hoch, solange die Version neuer ist als auf release.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/ios.yml 'ios.yml'
+      }
+      gate = workflow 'Release-Gate' {
+        technology 'release-gate.yml'
+        summary 'Release Notes und Store-Texte da? Gleicher Git-Tree als TestFlight-Build hochgeladen?'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/release-gate.yml 'release-gate.yml'
+      }
+      version = workflow 'Version' {
+        technology 'version.yml'
+        summary 'Erster Push nach einem Release setzt die nächste Version und startet den TestFlight-Build.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/version.yml 'version.yml'
+      }
+      appstore = workflow 'App Store' {
+        technology 'app-store.yml'
+        summary 'Lädt Store-Texte hoch, ordnet den Build zu und reicht ihn zur Prüfung ein.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/app-store.yml 'app-store.yml'
+      }
+      visual = workflow 'Visual' {
+        technology 'visual.yml'
+        summary 'Screenshot-Vergleich aller Bildschirme (PRs, wöchentlich alle Themes).'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/visual.yml 'visual.yml'
+      }
+      workers = workflow 'Deploy Worker' {
+        technology 'deploy-race-room.yml, deploy-rate-limiter.yml'
+        summary 'Deployt die Worker bei Änderungen unter workers/ auf release.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/deploy-race-room.yml 'deploy-race-room.yml'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/deploy-rate-limiter.yml 'deploy-rate-limiter.yml'
+      }
+    }
+
+    skripte = container 'Build-Skripte' {
+      technology 'scripts/*.ts (node, tsc, esbuild)'
+      summary 'build-info → tsc → copy-static → pages → bundle → precache; dazu Release- und Store-Skripte.'
+      description '''
+        `npm run build` erzeugt `dist/`: Konfiguration und Version (`build-info.ts`), Typprüfung und Übersetzung (`tsc`),
+        statische Dateien samt `apple-app-site-association` (`copy-static.ts`), öffentliche Seiten
+        `/datenschutz`, `/hilfe`, `/neuigkeiten` (`pages.ts`), das Bundle (`bundle.ts`) und die Precache-Liste (`precache.ts`).
+      '''
+      icon tech:esbuild
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/scripts 'scripts/'
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/package.json 'package.json (npm-Skripte)'
+    }
+
+    tests = container 'Tests' {
+      technology 'node --test, PGlite, Playwright'
+      summary 'Unit- und SQL-Tests ohne Build direkt mit Node; Screenshot-Tests im Docker-Image.'
+      icon tech:playwright
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/tests 'tests/'
+    }
+
+    fastlane = container 'fastlane' {
+      technology 'fastlane deliver (Ruby)'
+      summary 'Store-Texte, Screenshots und Einreichung bei App Store Connect.'
+      icon tech:fastlane
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/fastlane 'fastlane/'
+    }
+  }
+
+  lieferung.repo -[async]-> lieferung.ci 'Push und PR lösen Workflows aus'
+
+  lieferung.ci.deploy -> lieferung.tests 'typecheck und npm test'
+  lieferung.ci.deploy -> lieferung.skripte 'npm run build'
+  lieferung.ci.deploy -> lieferung.ci.gate 'Produktion nur nach dem Gate'
+  lieferung.ci.deploy -[http]-> cloudflare 'wrangler pages deploy'
+  lieferung.ci.deploy -> calchead.ota 'signiertes Manifest (production bzw. beta)'
+
+  lieferung.ci.ios -> lieferung.skripte 'npm run ios:sync'
+  lieferung.ci.ios -[http]-> apple.asc 'Upload zu TestFlight'
+
+  lieferung.ci.gate -[http]-> apple.asc 'sucht den TestFlight-Build mit gleichem Git-Tree'
+
+  lieferung.ci.version -> lieferung.repo 'committet die neue Version'
+  lieferung.ci.version -> lieferung.ci.ios 'startet den TestFlight-Build'
+
+  lieferung.ci.appstore -> lieferung.ci.gate 'prüft das Gate'
+  lieferung.ci.appstore -> lieferung.fastlane 'deliver'
+  lieferung.fastlane -[http]-> apple.asc 'Texte, Screenshots, Einreichung'
+
+  lieferung.ci.visual -> lieferung.tests 'Screenshot-Vergleich'
+
+  lieferung.ci.workers -[http]-> cloudflare 'wrangler deploy'
+
+  lieferung.skripte -> calchead.web 'baut dist/'
+  lieferung.skripte -> calchead.ios 'kopiert dist/ ins Xcode-Projekt (cap sync)'
+}

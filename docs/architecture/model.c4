@@ -1,0 +1,153 @@
+// Kontext: wer Calchead nutzt, woraus es besteht und mit welchen fremden Diensten es spricht.
+// Die Container sind auf mehrere Dateien verteilt (model-*.c4) und hängen sich mit `extend calchead` an.
+// Links auf den Code zeigen auf den Branch develop; tests/architecture-model.test.ts prüft, dass es die Pfade gibt.
+
+model {
+
+  lernende = person 'Lernende' {
+    summary 'Übt Kopfrechnen für Case Interviews.'
+    description '''
+      Übt im Browser, als installierte PWA oder in der iOS-App.
+      Ohne Konto bleibt alles auf dem Gerät; mit Konto (Passkey) synchronisiert die App
+      die Trainingsdaten und schaltet Wettkämpfe frei.
+    '''
+    icon bootstrap:person
+  }
+
+  entwickler = person 'Entwickler' {
+    summary 'Pflegt Code, Releases und Konfiguration.'
+    description '''
+      Arbeitet per Pull Request auf `develop`, veröffentlicht per Release-PR nach `release`.
+      Richtet Cloudflare, Supabase und App Store Connect einmalig ein (README).
+    '''
+    icon bootstrap:person-workspace
+  }
+
+  calchead = system 'Calchead' {
+    summary 'Kopfrechen-Trainer als PWA und iOS-App, offline-first.'
+    description '''
+      Eine Web-App für beides: Website/PWA und – in einer Capacitor-Hülle – die iOS-App
+      „Calchead: Mental Math“. Die Fachlogik steckt DOM-frei in [[calchead.core]] und wird von der
+      Oberfläche, den Pages Functions und den Workern gemeinsam genutzt.
+
+      Alle optionalen Teile (Konto, KI, Erinnerungen, Wettkampf, Live-Rennen) schalten sich ab,
+      wenn ihre Konfiguration fehlt – die App bleibt dann ein lokaler Trainer.
+    '''
+    link https://github.com/EliasSteffen/Mental-Math 'Repository'
+    link https://mental-math.elias-steffen.de 'Website (Produktion)'
+
+    sw = container 'Service Worker' {
+      #nurWeb
+      technology 'Service Worker (src/sw.ts)'
+      summary 'Offline-Cache der App-Shell und Empfänger der Web-Push-Erinnerungen.'
+      description '''
+        Precache-Liste aus `/precache.json` (erzeugt beim Build). Ein neues Deploy wartet im Worker,
+        bis die Seite „Neu laden“ anbietet – nie mitten in einer Runde.
+        Zeigt Push-Erinnerungen an und erneuert das Abo, wenn der Browser es austauscht.
+      '''
+      icon bootstrap:hdd-stack
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/sw.ts 'src/sw.ts'
+    }
+
+    lokal = datastore 'Gerätespeicher' {
+      technology 'IndexedDB (Fallback localStorage)'
+      summary 'Alle Trainingsdaten, Einstellungen und die Sync-Outbox – auf dem Gerät.'
+      description '''
+        Versuche, Sitzungen, Einstellungen, Wiederholungen (Schlüssel `mm:v3:*`) samt Sync-Metadaten
+        und Änderungsprotokoll. Ohne Konto die einzige Kopie der Daten.
+      '''
+      icon bootstrap:database
+    }
+
+    ota = artifact 'Live-Update-Kanal' {
+      #nurApp
+      technology 'signiertes ota/manifest.json + Bundle-Dateien'
+      summary 'Neue Web-Schicht für die iOS-App ohne Store-Release.'
+      description '''
+        Liegt neben der Website auf Cloudflare Pages: `production` (von `release`) und `beta` (von `develop`).
+        Das Manifest ist signiert; die öffentlichen Schlüssel stehen in `config/live-update-keys.json`.
+        Not-Aus über die Variable `LIVE_UPDATE` (off/reset).
+      '''
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-live-updates.md 'Plan Live-Updates'
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/scripts/live-update.ts 'scripts/live-update.ts'
+    }
+
+    raceRoom = worker 'Race Room' {
+      #optional
+      technology 'Worker mental-math-race-room, Durable Object RaceRoom'
+      summary 'Treffpunkt und Taktgeber der Live-Rennen: Lobby, Countdown, Positionen.'
+      description '''
+        Eine Instanz je Rennen (`idFromName(raceId)`), WebSocket-Hibernation, Zustand im Storage.
+        Keine öffentliche Adresse: nur über das Pages-Binding `RACE_ROOM` erreichbar, deshalb vertraut
+        es den Identitäts-Headern der Pages Function. Gewertet wird nicht hier, sondern über `/api/challenge`.
+      '''
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/workers/race-room/src/index.ts 'workers/race-room'
+    }
+
+    rateLimiter = worker 'Rate Limiter' {
+      technology 'Worker mental-math-rate-limiter, Durable Object RateLimiter'
+      summary 'Zählt Anfragen global über alle Pages-Instanzen.'
+      description '''
+        Gleitende Zeitfenster je Schlüssel, eine Objekt-Instanz je Route („explain“, „auth“ …).
+        Fehlt das Binding `RATE_LIMITER`, zählt jede Instanz für sich (Fallback im Speicher).
+      '''
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/workers/rate-limiter/src/index.ts 'workers/rate-limiter'
+    }
+  }
+
+  // ---------- Fremde Dienste ----------
+
+  gemini = extern 'Google Gemini API' {
+    #optional
+    technology 'generativelanguage.googleapis.com'
+    summary 'Erzeugt die KI-Erklärungen (nur auf Knopfdruck).'
+    description 'Modell `gemini-flash-lite-latest` (überschreibbar per `GEMINI_MODEL`). Der Schlüssel liegt nur serverseitig.'
+    icon tech:google-gemini
+  }
+
+  umami = extern 'Umami' {
+    #optional
+    technology 'selbst betrieben'
+    summary 'Cookielose Nutzungsstatistik und Fehlerberichte.'
+    description 'Bekommt nur gebündelte, anonyme Ereignisse über `/api/n`, nie direkt vom Gerät. Adresse nur in den Pages-Variablen.'
+    icon bootstrap:bar-chart
+  }
+
+  pushdienste = extern 'Push-Dienste der Browser' {
+    technology 'Web Push (Apple, Google, Mozilla …)'
+    summary 'Stellen Erinnerungen an Browser und PWA zu.'
+    icon bootstrap:bell
+  }
+
+  apple = extern 'Apple' {
+    summary 'App Store, TestFlight und App Store Connect.'
+    icon tech:apple
+
+    appstore = extern 'App Store' {
+      summary 'Verteilt die iOS-App „Calchead: Mental Math“.'
+    }
+    asc = extern 'App Store Connect / TestFlight' {
+      summary 'Builds, Store-Texte, Screenshots, Prüfung.'
+    }
+    lookup = extern 'iTunes Lookup API' {
+      technology 'itunes.apple.com/lookup'
+      summary 'Liefert die aktuelle Store-Version (Hinweis „Neue Version“).'
+    }
+
+    asc -[async]-> appstore 'gibt die geprüfte Version frei'
+  }
+
+  cloudflare = extern 'Cloudflare' {
+    summary 'Hosting: Pages (Website + Functions) und Workers.'
+    description 'Zwei Pages-Projekte (`mental-math`, `mental-math-preview`) und zwei Worker mit Durable Objects. Details in der Verteilungs-Ansicht.'
+    icon tech:cloudflare
+  }
+
+  // ---------- Wer nutzt was ----------
+
+  lernende -[http]-> calchead.web 'übt im Browser oder als PWA'
+  lernende -> calchead.ios 'übt in der iOS-App'
+  lernende -> apple.appstore 'lädt die App'
+  apple.appstore -[async]-> calchead.ios 'installiert und aktualisiert'
+  entwickler -> lieferung.repo 'pusht, öffnet Pull Requests'
+}
