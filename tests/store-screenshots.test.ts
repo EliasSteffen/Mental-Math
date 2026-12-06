@@ -107,17 +107,17 @@ test('Upload: fastlane ersetzt Screenshots nur auf Wunsch, CI wünscht es bei Ä
   assert.match(fastfile, /overwrite_screenshots: shots,/);
   assert.match(fastfile, /screenshots_path: screenshots_dir,/);
   const wf = read('.github/workflows/app-store.yml');
-  assert.match(wf, /fetch-depth: 2/);
-  // Basis ist die letzte erfolgreiche Einreichung, nicht der vorige Stand von release: Ein gescheiterter Lauf (2.5.0)
-  // lud nie Screenshots hoch, der nächste muss sie nachholen
-  assert.match(wf, /gh run list -R "\$REPO" --workflow app-store\.yml --branch release --event push --status success --limit 1/);
+  // Basis ist die letzte erfolgreiche Einreichung (scripts/app-review.ts lastSubmission), nicht release: Ein gescheiterter
+  // Lauf (2.5.0) lud nie Screenshots hoch, der nächste muss sie nachholen
+  assert.match(wf, /BASE=\$\(node scripts\/app-review\.ts shots-base\)/);
   assert.match(wf, /if \[ -z "\$BASE" \]; then\n\s+changed=true/);
   assert.match(wf, /git diff --quiet "\$BASE" HEAD -- fastlane\/screenshots/);
-  assert.match(wf, /GH_TOKEN: \$\{\{ github\.token \}\}/);
   assert.match(wf, /actions: read/);
   assert.match(wf, /SHOTS: \$\{\{ steps\.shots\.outputs\.changed == 'true' \}\}/);
-  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:"\$SUBMIT" screenshots:"\$SHOTS"/);
+  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:true auto_release:false screenshots:"\$SHOTS"/);
+  // Per Hand (nur Store-Texte): Screenshots auf Wunsch
   assert.match(wf, /screenshots:\n\s+description: .+\n\s+type: boolean\n\s+default: false/);
+  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:false screenshots:"\$SHOTS"/);
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
   assert.equal(pkg.scripts['store:screenshots'], 'node scripts/store-screenshots.ts');
 });

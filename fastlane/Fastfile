@@ -2,10 +2,11 @@
 # .github/workflows/ios.yml (scripts/asc-upload.ts) – hier geht kein Binary hoch.
 #
 #   release            Store-Texte aus fastlane/metadata hochladen, den TestFlight-Build der Version zuordnen und zur
-#                      Prüfung einreichen. Nach Apples Freigabe geht die Version automatisch live.
+#                      Prüfung einreichen. auto_release:false = nach Apples Freigabe auf die Veröffentlichung warten.
 #                      Die Prüfungsfragen beantwortet das Repo: Altersfreigabe aus fastlane/age_rating.json,
 #                      Exportkonformität und Rechte an Inhalten aus fastlane/submission.json.
-#                      CI: .github/workflows/app-store.yml nach jedem Push auf release (Build-Nummer vom Release-Gate).
+#                      CI: .github/workflows/app-store.yml für jeden Release-PR auf release (Build-Nummer vom Release-Gate,
+#                      auto_release:false – nach der Freigabe mergt scripts/app-review.ts den PR und gibt die Version frei).
 #                      Lokal: bundle exec fastlane release build:<Build-Nummer>   (submit:false = nur Texte hochladen)
 #                      screenshots:true ersetzt zusätzlich die Screenshots in App Store Connect durch fastlane/screenshots
 #                      (erzeugt von npm run store:screenshots); CI setzt das, wenn sie sich seit der letzten erfolgreichen
@@ -126,13 +127,16 @@ platform :ios do
     submit = options[:submit].to_s != 'false'
     version = (options[:version] || package_version).to_s
     shots = options[:screenshots].to_s == 'true'
+    # auto_release:false (CI, app-store.yml): Nach Apples Freigabe wartet die Version; scripts/app-review.ts mergt dann den
+    # Release-PR und gibt sie zusammen mit Website und Live-Update frei. Ohne Angabe (lokal) wie bisher sofort live.
+    auto_release = options[:auto_release].to_s != 'false'
     if shots && Dir.glob(File.join(screenshots_dir, '*', '*.jpg')).empty?
       UI.user_error!('fastlane/screenshots ist leer: zuerst npm run store:screenshots (README → App-Store-Einreichung)')
     end
     # Prüfungsfragen aus dem Repo – fehlt eine Datei, bleibt die Angabe in App Store Connect, wie sie ist
     rating = File.exist?(age_rating_path) ? age_rating_path : nil
     submission = File.exist?(submission_path) ? read_json(submission_path) : nil
-    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, Screenshots ersetzen: #{shots}")
+    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, nach der Freigabe sofort live: #{auto_release}, Screenshots ersetzen: #{shots}")
     UI.message("Altersfreigabe: #{rating ? 'fastlane/age_rating.json' : 'unverändert'}, Angaben beim Einreichen: #{submission ? submission.keys.join(', ') : 'keine'}")
 
     asc_login
@@ -152,8 +156,8 @@ platform :ios do
       app_rating_config_path: rating,
       submission_information: submission,
       submit_for_review: submit,
-      # Nach Apples Freigabe sofort live, wie die Website nach dem Release
-      automatic_release: true,
+      # CI: false – nach der Freigabe gibt scripts/app-review.ts die Version frei, sobald der Release-PR gemergt ist
+      automatic_release: auto_release,
       phased_release: false,
       # Wartet noch eine ältere Version auf die Prüfung (mehrere Releases am Tag), ersetzt diese sie
       reject_if_possible: true,

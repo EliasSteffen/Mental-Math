@@ -1,28 +1,42 @@
-# App Store: Nach jedem Release (Push auf release) die Store-Texte hochladen, den TestFlight-Build desselben Codes der
-# Version zuordnen und zur Prüfung einreichen – mit fastlane deliver (fastlane/Fastfile). Gebaut und zu TestFlight
-# hochgeladen hat ihn vorher ios.yml; das Release-Gate findet ihn und liefert seine Build-Nummer. Nach Apples Freigabe
-# geht die Version automatisch live.
+# App Store: Ein Release geht erst zu Apple, dann nach release (scripts/app-review.ts). Der Stand steht am Release-PR im
+# Status „Apple-Prüfung“; in den Regeln von release als erforderliche Prüfung eingetragen, lässt sich der PR erst nach
+# Apples Freigabe mergen.
+#   Pull Request auf release → Spur bestimmen (Job „Spur“):
+#       ohne Label „live-update“: Das Release-Gate wartet auf den TestFlight-Build desselben Codes (ios.yml), dann lädt
+#       fastlane die Store-Texte hoch, ordnet den Build der Version zu und reicht ihn zur Prüfung ein – mit manueller
+#       Veröffentlichung, die Version wartet nach der Freigabe. Neuer Commit → neuer Build ersetzt die Einreichung.
+#       mit Label „live-update“: nichts geht zu Apple; der Status ist sofort grün, solange sich keine nativen Teile
+#       geändert haben. Nach dem Merge gehen Website und Live-Update sofort live (deploy.yml), der App Store bleibt.
+#   alle 30 Minuten → Stand in App Store Connect abfragen (Job „Stand abfragen“). Freigegeben: Status grün, PR mergen,
+#       Deploy von release starten (Website + Live-Update) und die Version im App Store freigeben – alles zusammen.
+#       Abgelehnt: Status rot und ein Kommentar am PR.
+#   Run workflow → „Stand abfragen“ (sofort statt in bis zu 30 Minuten) oder auf release „Nur Store-Texte hochladen“.
 # Store-Texte: fastlane/metadata/<Sprache>/*.txt (einmalig mit `bundle exec fastlane download_metadata` holen);
 # Prüfungsfragen: fastlane/age_rating.json (Altersfreigabe) und fastlane/submission.json (Exportkonformität, Rechte);
-# der Werbetext geht schon vorher live (store-promo.yml);
-# die Release Notes erzeugt scripts/store-metadata.ts aus src/releases.ts.
-# Screenshots: fastlane/screenshots/<Sprache>/ (npm run store:screenshots). Sie gehen nur hoch, wenn sie sich seit der
-# letzten erfolgreichen Einreichung geändert haben, und ersetzen dann die bisherigen in App Store Connect.
-# Per Hand: Actions → App Store → Run workflow (Branch release); „Zur Prüfung einreichen“ aus = nur Texte hochladen.
-# Einrichtung: README.md → iOS-App → App-Store-Einreichung.
+# der Werbetext geht schon vorher live (store-promo.yml); die Release Notes erzeugt scripts/store-metadata.ts aus
+# src/releases.ts. Screenshots: fastlane/screenshots/<Sprache>/ (npm run store:screenshots). Sie gehen nur hoch, wenn
+# sie sich gegenüber release geändert haben, und ersetzen dann die bisherigen in App Store Connect.
+# Einrichtung: README.md → Branches, Vorschau & Release und → iOS-App → App-Store-Einreichung.
 name: App Store
 
 on:
-  push:
+  pull_request:
     branches: [release]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
+  schedule:
+    # Alle 30 Minuten, nicht zur vollen Stunde (dann starten geplante Läufe oft verspätet)
+    - cron: '13,43 * * * *'
   workflow_dispatch:
     inputs:
-      submit:
-        description: Zur Prüfung einreichen (aus = nur die Store-Texte hochladen)
-        type: boolean
-        default: true
+      aktion:
+        description: Was tun?
+        type: choice
+        options:
+          - Stand abfragen
+          - Nur Store-Texte hochladen (Branch release)
+        default: Stand abfragen
       screenshots:
-        description: Screenshots aus fastlane/screenshots hochladen (ersetzt die bisherigen)
+        description: 'Nur Store-Texte: auch die Screenshots aus fastlane/screenshots hochladen (ersetzt die bisherigen)'
         type: boolean
         default: false
 
@@ -30,101 +44,200 @@ permissions:
   contents: read
   actions: read
 
-# Nie zwei Einreichungen gleichzeitig, und eine laufende nicht abbrechen (sonst bleibt sie halb fertig liegen)
-concurrency:
-  group: app-store
-  cancel-in-progress: false
-
 jobs:
-  # Nur release: genau dieser Code muss als Build in TestFlight liegen
-  release-gate:
-    name: Release-Gate
-    if: github.ref == 'refs/heads/release'
-    uses: ./.github/workflows/release-gate.yml
-
-  app-store:
-    name: App Store
-    needs: release-gate
+  # Release-PR: App Store oder nur Live-Update? Setzt den Status „Apple-Prüfung“ (Forks: keine Secrets, nichts zu tun)
+  lane:
+    name: Spur
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: write
+    outputs:
+      submit: ${{ steps.lane.outputs.submit }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 2
+          node-version: lts/*
+      # Für „live-update“: Fingerprint der nativen Teile (ios/native-version.json) mit release vergleichen
+      - run: git fetch --no-tags --depth=1 origin release
+      - name: Spur bestimmen
+        id: lane
+        run: node scripts/app-review.ts lane
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_LABEL: ${{ github.event.label.name }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels) }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+
+  # Genau dieser Code muss als Build in TestFlight liegen; liefert dessen Build-Nummer
+  release-gate:
+    name: Release-Gate
+    needs: lane
+    if: >-
+      ${{ !cancelled() && (needs.lane.outputs.submit == 'true'
+      || (github.event_name == 'workflow_dispatch' && startsWith(inputs.aktion, 'Nur Store-Texte') && github.ref == 'refs/heads/release')) }}
+    uses: ./.github/workflows/release-gate.yml
+
+  submit:
+    name: Bei Apple einreichen
+    needs: [lane, release-gate]
+    if: ${{ !cancelled() && needs.lane.outputs.submit == 'true' && needs.release-gate.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      statuses: write
+      pull-requests: write
+    # Nie zwei Einreichungen gleichzeitig (auch nicht mit store-promo.yml), und eine laufende nicht abbrechen (sonst bleibt
+    # sie halb fertig liegen). Nur dieser Job: Das Warten des Gates und die Abfragen blockieren nichts.
+    concurrency:
+      group: app-store
+      cancel-in-progress: false
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BUILD: ${{ needs.release-gate.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
 
       - name: Schlüssel vorhanden?
-        id: key
         shell: bash
         env:
           HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
         run: |
           if [ "$HAS_KEY" != true ]; then
-            echo "::warning::App Store übersprungen: Secrets für App Store Connect fehlen (README → iOS-App)"
+            echo "::error::Einreichen geht nicht: Secrets für App Store Connect fehlen (README → iOS-App)"
+            exit 1
           fi
-          echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
 
-      # Push: geändert seit der letzten erfolgreichen Einreichung? Scheitert ein Lauf, holt der nächste die Screenshots
-      # nach; gab es noch keine, gehen sie hoch. Per Hand: Schalter „Screenshots“.
+      # Noch der neueste Commit des PRs und nicht schon eingereicht (Label-Änderungen starten den Workflow erneut)?
+      - name: Einreichung beginnen
+        id: begin
+        run: node scripts/app-review.ts begin
+
+      # Basis ist die letzte erfolgreiche Einreichung, nicht release: Eine gescheiterte (2.5.0) lud nie Screenshots hoch,
+      # und Live-Update-Releases gehen gar nicht zu Apple – die nächste Einreichung muss sie nachholen
       - name: Screenshots geändert?
         id: shots
-        if: steps.key.outputs.ok == 'true'
+        if: steps.begin.outputs.skip == 'false'
         shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-          INPUT: ${{ inputs.screenshots }}
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
         run: |
-          if [ "$EVENT" != push ]; then
-            changed=$INPUT
+          BASE=$(node scripts/app-review.ts shots-base)
+          if [ -z "$BASE" ]; then
+            changed=true
           else
-            BASE=$(gh run list -R "$REPO" --workflow app-store.yml --branch release --event push --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
-            if [ -z "$BASE" ]; then
-              changed=true
-            else
-              git fetch --no-tags --depth=1 origin "$BASE"
-              if git diff --quiet "$BASE" HEAD -- fastlane/screenshots; then changed=false; else changed=true; fi
-            fi
+            git fetch --no-tags --depth=1 origin "$BASE"
+            if git diff --quiet "$BASE" HEAD -- fastlane/screenshots; then changed=false; else changed=true; fi
           fi
           echo "Screenshots hochladen: $changed"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       - name: Store-Texte prüfen, Release Notes erzeugen
-        if: steps.key.outputs.ok == 'true'
+        if: steps.begin.outputs.skip == 'false'
         run: node scripts/store-metadata.ts
 
       - uses: ruby/setup-ruby@v1
-        if: steps.key.outputs.ok == 'true'
+        if: steps.begin.outputs.skip == 'false'
         with:
           ruby-version: '4.0'
           bundler-cache: true
 
       - name: Zur Prüfung einreichen (fastlane deliver)
-        if: steps.key.outputs.ok == 'true'
+        if: steps.begin.outputs.skip == 'false'
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          SHOTS: ${{ steps.shots.outputs.changed == 'true' }}
+          LC_ALL: en_US.UTF-8
+          LANG: en_US.UTF-8
+        run: bundle exec fastlane release build:"$BUILD" submit:true auto_release:false screenshots:"$SHOTS"
+
+      - name: Eingereicht
+        if: steps.begin.outputs.skip == 'false'
+        run: node scripts/app-review.ts submitted
+
+      - name: Fehlgeschlagen
+        if: failure() && steps.begin.outputs.skip != 'true'
+        run: node scripts/app-review.ts failed
+
+  # Per Hand auf release: nur die Store-Texte (und auf Wunsch die Screenshots) der Version hochladen, nichts einreichen
+  texts:
+    name: Nur Store-Texte
+    needs: release-gate
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.release-gate.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: app-store
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Store-Texte prüfen, Release Notes erzeugen
+        run: node scripts/store-metadata.ts
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - name: Store-Texte hochladen (fastlane deliver)
         shell: bash
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUILD: ${{ needs.release-gate.outputs.build }}
-          SUBMIT: ${{ github.event_name == 'push' || inputs.submit }}
-          SHOTS: ${{ steps.shots.outputs.changed == 'true' }}
+          SHOTS: ${{ inputs.screenshots }}
           LC_ALL: en_US.UTF-8
           LANG: en_US.UTF-8
         run: |
-          version=$(node -p "require('./package.json').version")
-          bundle exec fastlane release build:"$BUILD" submit:"$SUBMIT" screenshots:"$SHOTS"
-          if [ "$SUBMIT" = true ]; then
-            echo "### Eingereicht: Version $version (Build $BUILD)" >> "$GITHUB_STEP_SUMMARY"
-            echo "Nach Apples Freigabe geht die Version automatisch live. Stand: App Store Connect → Apps → Vertrieb." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "### Store-Texte hochgeladen: Version $version (nicht eingereicht)" >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane release build:"$BUILD" submit:false screenshots:"$SHOTS"
+          echo "### Store-Texte hochgeladen: Version $(node -p "require('./package.json').version") (nicht eingereicht)" >> "$GITHUB_STEP_SUMMARY"
+
+  # Alle 30 Minuten: Stand in App Store Connect; freigegeben → PR mergen, Deploy starten, App-Store-Version freigeben.
+  # Der Merge mit dem GITHUB_TOKEN löst selbst keine Workflows aus, deshalb startet app-review.ts deploy.yml per Run workflow.
+  poll:
+    name: Stand abfragen
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.aktion == 'Stand abfragen')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+      actions: write
+    concurrency:
+      group: app-review-poll
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Stand abfragen
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ "$HAS_KEY" != true ]; then
+            echo "::warning::Übersprungen: Secrets für App Store Connect fehlen (README → iOS-App)"
+            exit 0
           fi
-          if [ "$SHOTS" = true ]; then
-            echo "Screenshots aus fastlane/screenshots ersetzt." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Screenshots unverändert gelassen." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          node scripts/app-review.ts poll
