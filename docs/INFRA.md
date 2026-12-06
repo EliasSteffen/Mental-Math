@@ -183,6 +183,14 @@ einen Pull Request mit `plan`-Ausgabe.
 `prevent_destroy` schützt Repo, Pages-Projekte, Worker und Supabase-Projekt: Ein `destroy` oder eine Umbenennung,
 die Terraform als Löschen versteht, bricht ab.
 
+## Tags und GitHub-Releases
+
+Nach jedem Merge auf `release` setzt [`release-tag.yml`](../.github/workflows/release-tag.yml) das Tag `vX.Y.Z`
+(Version aus `package.json`) auf genau diesen Commit und legt ein GitHub-Release mit den Release Notes aus
+`src/releases.ts` an (deutsch und englisch). Tags `v*` darf nur der Release-Bot setzen, ändern oder löschen
+(Ruleset `version_tags`); der `GITHUB_TOKEN` kann keine Ausnahme von Rulesets bekommen. Der Bot ist derselbe wie für
+`version.yml` (siehe develop nur per Pull Request, Release-Bot anlegen); ohne ihn läuft der Workflow nicht.
+
 ## Neue App aus dieser Vorlage
 
 1. Repo anlegen (aus diesem als Vorlage oder als Kopie) und den App-Namen im Code ersetzen.

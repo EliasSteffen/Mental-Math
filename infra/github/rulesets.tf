@@ -118,3 +118,34 @@ check "release_bot" {
     error_message = "develop verlangt Pull Requests, aber in infra/app.yaml fehlt release_bot_app_id: version.yml könnte die Versionsnummer nicht pushen. Erst den Release-Bot anlegen (docs/INFRA.md → Release-Bot), dann apply."
   }
 }
+
+# Tags v*: setzt nur der Release-Bot (release-tag.yml, nach jedem Merge auf release). Niemand sonst legt sie an,
+# verschiebt oder löscht sie, auch nicht von Hand. Ohne eingetragenen Bot (infra/app.yaml) gäbe es gar keine.
+resource "github_repository_ruleset" "version_tags" {
+  name        = "Tags v*: nur der Release-Bot"
+  repository  = github_repository.this.name
+  target      = "tag"
+  enforcement = "active"
+
+  dynamic "bypass_actors" {
+    for_each = try(local.app.github.release_bot_app_id, null) == null ? [] : [local.app.github.release_bot_app_id]
+    content {
+      actor_type  = "Integration"
+      actor_id    = bypass_actors.value
+      bypass_mode = "always"
+    }
+  }
+
+  conditions {
+    ref_name {
+      include = ["refs/tags/v*"]
+      exclude = []
+    }
+  }
+
+  rules {
+    creation = true
+    update   = true
+    deletion = true
+  }
+}
