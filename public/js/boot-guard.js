@@ -24,14 +24,14 @@
 
   var de = (navigator.language || 'de').toLowerCase().indexOf('de') === 0;
   var T = de ? {
-    title: 'Mental Math startet nicht',
+    title: 'Calchead startet nicht',
     text: 'Die App hat sich nicht aufgebaut. Deine Daten sind sicher. Meist hilft es, den App-Cache zu leeren.',
     none: 'Kein Fehler aufgezeichnet.',
     blocker: 'Ein Teil der App wurde nicht geladen. Nutzt du einen Werbe- oder Tracking-Blocker? Dann schalte ihn für diese Seite aus und lade neu.',
     reload: 'Neu laden',
     reset: 'App-Cache leeren und neu laden'
   } : {
-    title: 'Mental Math did not start',
+    title: 'Calchead did not start',
     text: 'The app did not build its page. Your data is safe. Clearing the app cache usually helps.',
     none: 'No error recorded.',
     blocker: 'Part of the app did not load. Are you using an ad or tracking blocker? Then turn it off for this site and reload.',

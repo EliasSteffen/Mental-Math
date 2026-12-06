@@ -11,7 +11,7 @@ export const onboarding: Record<keyof typeof De, string> = {
   createAccount: 'Create account',
   openAccount: 'Open account',
   replay: 'Show introduction',
-  welcomeTitle: 'Welcome to Mental Math',
+  welcomeTitle: 'Welcome to Calchead',
   welcomeText: 'Practice mental math in short rounds – a few minutes a day is enough. Everything works offline, no account needed.',
   todayTitle: 'Today',
   todayText: 'Start the daily challenge and your training here. After your first rounds, the recommendation adapts to you.',

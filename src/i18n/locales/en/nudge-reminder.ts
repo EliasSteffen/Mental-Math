@@ -11,7 +11,7 @@ export const nudgeReminder: Record<keyof typeof De, string> = {
   'reminder.okText': 'Change it under Profile → Reminders.',
   'reminder.okLink': 'Go to reminders',
   'reminder.deniedTitle': 'Notifications are off',
-  'reminder.deniedApp': 'You can allow them in your iPhone Settings under Notifications → Mental Math.',
+  'reminder.deniedApp': 'You can allow them in your iPhone Settings under Notifications → Calchead.',
   'reminder.deniedWeb': 'You can allow them in your browser’s site settings.',
   'reminder.failTitle': 'That didn’t work',
   'reminder.failText': 'Try again later under Profile → Reminders.',

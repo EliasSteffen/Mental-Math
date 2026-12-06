@@ -91,7 +91,7 @@ export function buildShareCard(input: TrainCardInput | ParallelCardInput, url: s
       date: cardDate(new Date(input.ts)),
       footer,
       text: t('core.card.text', { app: APP_TITLE, title, score: `${main.value} ${main.label}`, url }),
-      fileName: `mental-math-parallel-${dayKey(input.ts)}.png`,
+      fileName: `calchead-parallel-${dayKey(input.ts)}.png`,
     };
   }
 
@@ -115,7 +115,7 @@ export function buildShareCard(input: TrainCardInput | ParallelCardInput, url: s
     date: cardDate(daily ?? new Date(input.ts)),
     footer,
     text,
-    fileName: input.dailyKey ? `mental-math-daily-${input.dailyKey}.png` : `mental-math-${dayKey(input.ts)}.png`,
+    fileName: input.dailyKey ? `calchead-daily-${input.dailyKey}.png` : `calchead-${dayKey(input.ts)}.png`,
   };
 }
 

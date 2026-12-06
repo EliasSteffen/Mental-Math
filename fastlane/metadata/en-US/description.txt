@@ -1,12 +1,13 @@
-Mental math that holds up in the case.
+A few minutes a day, calm and focused, until the numbers stick.
 
-In a consulting interview every second counts: 15% of 2.4 million, growth over three years, the break-even volume – without a calculator and under pressure. Calchead trains exactly these calculations, a few minutes a day, until they stick.
+Calchead is your daily mental math training: from the times tables to percentages, large numbers and estimation. Every day the app suggests what will move you forward most.
 
-TASKS LIKE IN THE CASE
+A FEW MINUTES EVERY DAY
 • 13 categories: multiplication, division, large numbers, percentages, fractions, growth, business (payback, break-even, TCO, FTE, SLA …), estimation, units, orders of magnitude, calculation tricks, exhibits and the times tables as a drill
-• Exhibits: read charts and tables and calculate from them – shares, growth, weighted averages
 • A target time for every task, and the difficulty adapts automatically
 • Daily Challenge, chain calculation, estimate mode and custom rounds
+• Daily goal in minutes, a streak and a recommendation for what to practice today
+• Reminders at your preferred time – and “Save your streak” in the evening
 
 LEARN INSTEAD OF GUESSING
 • After every answer, the solution path – with the numbers from your task
@@ -20,16 +21,24 @@ IMPROVE WHERE IT COUNTS
 • Weakness detection with tips and its own practice mode
 • Mistakes come back after 1, 2, 4, 7 and 14 days until they stick
 • Progress with a weekly goal, history and error patterns
+• Three quests a day, leagues, levels and achievements
 
-STAY ON TRACK
-• Daily goal in minutes, a streak and a recommendation for what to practice today
-• Reminders at your preferred time – and “Save your streak” in the evening
+PRACTICE TOGETHER
+• Rocket races taking turns on one device, for 2 to 6 players and without an account
+• Challenge friends: you play first, your friend gets the same tasks via a link
+• With a free account: daily and weekly leaderboards, groups with their own competitions and live races
+
+FOR CASE INTERVIEWS
+Calchead started with these calculations: 15% of 2.4 million, growth over three years, the break-even volume – without a calculator and under time pressure.
+• Business tasks, orders of magnitude and estimation like in a consulting interview
+• Exhibits: read charts and tables and calculate from them – shares, growth, weighted averages
+• Mini cases: one case with several calculation steps that build on each other, ending in a decision
+
+CALM AND PRIVATE
 • Calm design with light and dark themes, plus haptic feedback
-
-YOUR DATA STAYS WITH YOU
 • Works offline and without an account – everything stays on your device
 • No ads, no tracking
 • Optional: an account with a passkey (no email, no password) to sync several devices
 • In English and German
 
-For everyone preparing for case interviews in management consulting – and for everyone who wants to calculate faster and more confidently in their head.
+For everyone who wants to calculate faster and more confidently in their head: in everyday life, in an aptitude test or in a case interview.

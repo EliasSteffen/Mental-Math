@@ -44,7 +44,7 @@ describe('readAuthConfig', () => {
     const cfg = readAuthConfig(VALID);
     assert.ok(cfg);
     assert.equal(cfg.rpId, 'localhost');
-    assert.equal(cfg.rpName, 'Mental Math');
+    assert.equal(cfg.rpName, 'Calchead');
     assert.deepEqual(cfg.origins, ['http://localhost:8788']);
     assert.equal(cfg.jwt.key, VALID.AUTH_JWT_KEY);
     assert.equal(cfg.jwt.issuer, 'http://localhost:8788/api/auth');

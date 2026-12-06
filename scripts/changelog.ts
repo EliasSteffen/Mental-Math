@@ -7,7 +7,7 @@ export function renderChangelog(): string {
   const lines: string[] = [
     '# Changelog',
     '',
-    'Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).',
+    'Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).',
     '',
     '<!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->',
     '',

@@ -8,7 +8,7 @@ export const tour: Record<keyof typeof De, string> = {
   back: 'Previous chapter',
   next: 'Next chapter',
   skip: 'End',
-  welcomeTitle: 'Welcome to Mental Math',
+  welcomeTitle: 'Welcome to Calchead',
   welcomeText: 'Train mental math for case interviews: in short rounds, offline and without an account. Shall I show you what it can do?',
   welcomeStart: 'Start the tour · about 90 seconds',
   welcomeLater: 'Explore on my own',
@@ -71,5 +71,5 @@ export const tour: Record<keyof typeof De, string> = {
   store4: 'Learn the tricks',
   store5: 'Compete with others. Leaderboards with a free account',
   store6: 'Collect achievements and watch yourself improve',
-  store7: 'Mental Math',
+  store7: 'Calchead',
 };

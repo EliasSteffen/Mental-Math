@@ -433,7 +433,7 @@ Dazu `-soft`-Varianten (≈ 15 % Deckkraft der Farbe über `color-mix`), `--glow
 - **Einstellungen `#/settings`:** Darstellung (Theme-Swatches System/Neon/OLED/Pastel) · Training (Tagesziel 5/10/15/20/30/45/60 min, Schwierigkeit Automatisch/Leicht/Mittel/Schwer, Rundenlänge 5/10/20/30, Timer an/aus) · Feedback (Haptik, Sound) · Daten (Export, Zurücksetzen) · Über (Version, GitHub-Link).
 
 ## PWA
-`public/manifest.webmanifest` (name „Mental Math“, short_name „Mental Math“, start_url „/“, display „standalone“, theme/background #121214, Icons 192/512 PNG + maskable), `public/sw.js` (Precache der statischen Dateien, Stale-While-Revalidate, `/api/` nie cachen, Versions-Konstante), `public/js/pwa.js` → `registerSW()`. `index.html`: manifest-Link, `theme-color`, `apple-touch-icon` (180 PNG), `apple-mobile-web-app-capable`. `_headers`: `/sw.js` mit `Cache-Control: no-cache`, `/manifest.webmanifest` mit `Content-Type: application/manifest+json`.
+`public/manifest.webmanifest` (name „Calchead“, short_name „Calchead“, start_url „/“, display „standalone“, theme/background #121214, Icons 192/512 PNG + maskable), `public/sw.js` (Precache der statischen Dateien, Stale-While-Revalidate, `/api/` nie cachen, Versions-Konstante), `public/js/pwa.js` → `registerSW()`. `index.html`: manifest-Link, `theme-color`, `apple-touch-icon` (180 PNG), `apple-mobile-web-app-capable`. `_headers`: `/sw.js` mit `Cache-Control: no-cache`, `/manifest.webmanifest` mit `Content-Type: application/manifest+json`.
 
 ---
 
