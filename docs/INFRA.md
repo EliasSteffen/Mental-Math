@@ -91,8 +91,9 @@ die Originale aus dem Passwort-Manager bzw. legt neue Schlüssel an):
 
 1. `terraform apply` in `infra/github`: legt `testflight` mit seinen Branch-Regeln an. Vorher würde ein Workflow, der
    `environment: testflight` nennt, das Environment ohne Regeln selbst anlegen.
-2. Werte setzen, z. B. `gh secret set ASC_KEY_P8 --env testflight < AuthKey_XXXX.p8`, ebenso für `production`
-   und `CLOUDFLARE_*` in `production` und `preview`.
+2. Werte setzen mit [`infra/github/scripts/environment-secrets.sh`](../infra/github/scripts/environment-secrets.sh):
+   Es fragt jeden fehlenden Wert einmal ab (Tokens verdeckt, Schlüssel als Pfad zur Datei) und setzt ihn in allen
+   Environments, die ihn brauchen. `--dry-run` zeigt nur, was fehlt.
 3. Diesen PR mergen (die Workflows nennen ihre Environments).
 4. Repo-Secrets löschen: `gh secret delete ASC_KEY_P8` usw. Danach zeigt `terraform plan` keine Warnung mehr.
 
@@ -164,15 +165,24 @@ Organisationsrollen und Teams gibt es hier nicht, und der `GITHUB_TOKEN` (App �
 | `version.yml` öffnet einen PR | keine Ausnahme nötig | PRs des `GITHUB_TOKEN` lösen keine Checks aus, der PR bliebe hängen; braucht also doch eine App, und die Versionsnummer käme verzögert |
 | Admin-Rolle als Ausnahme | nichts anzulegen | hilft `version.yml` nicht, der `GITHUB_TOKEN` ist kein Admin |
 
-**Release-Bot anlegen** (einmalig, vor dem `apply`):
+**Release-Bot anlegen** (einmalig, vor dem `apply`) mit
+[`infra/github/scripts/release-bot.sh`](../infra/github/scripts/release-bot.sh), über GitHubs
+[App-Manifest](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest):
 
-1. *GitHub → Settings → Developer settings → GitHub Apps → New GitHub App*: Name z. B. `calchead-release-bot`,
-   Webhook aus, *Repository permissions → Contents: Read and write*, nur dieses Konto.
-2. *Install App* → nur dieses Repo.
-3. App-ID in `infra/app.yaml` (`release_bot_app_id`) eintragen und als Variable setzen:
-   `gh variable set RELEASE_BOT_APP_ID --body <app-id>`.
-4. *Private keys → Generate*, dann `gh secret set RELEASE_BOT_PRIVATE_KEY < <datei>.pem` und die Datei löschen.
-5. `terraform apply` in `infra/github`. Bis dahin pusht `version.yml` wie bisher mit dem `GITHUB_TOKEN`.
+1. Das Skript öffnet GitHubs Seite „Create GitHub App“ mit allen Einstellungen (Name `<repo>-release-bot`, privat,
+   ohne Webhook, *Contents: Read and write*). Dort ein Klick.
+2. GitHub springt zum Skript zurück (`http://127.0.0.1:8765/callback`). Es setzt die App-ID als Variable
+   `RELEASE_BOT_APP_ID` und in `infra/app.yaml` und den privaten Schlüssel direkt als Secret `RELEASE_BOT_PRIVATE_KEY`.
+   Der Schlüssel erscheint nirgends und landet in keiner Datei. Klappt der Rücksprung nicht: den Wert `code=…` aus der
+   Adresszeile mit `--code` übergeben (innerhalb einer Stunde).
+3. Es öffnet die Installationsseite: *Only select repositories* → dieses Repo → *Install*.
+4. `infra/app.yaml` committen, dann `terraform apply` in `infra/github`. Bis dahin pusht `version.yml` wie bisher mit
+   dem `GITHUB_TOKEN`.
+
+Von Hand geht es ebenso: *GitHub → Settings → Developer settings → GitHub Apps → New GitHub App* mit denselben
+Einstellungen, *Install App* nur für dieses Repo, App-ID in `infra/app.yaml` und
+`gh variable set RELEASE_BOT_APP_ID --body <app-id>`, *Private keys → Generate*, dann
+`gh secret set RELEASE_BOT_PRIVATE_KEY < <datei>.pem` und die Datei löschen.
 
 ## Erster Lauf
 
@@ -217,9 +227,23 @@ Tag-Schutz, SHA-Pinning). Ein `terraform apply` würde beides auf einmal tun. De
 Danach zeigt `plan` „No changes“, und jede Änderung an Regeln oder Einstellungen läuft über einen Pull Request mit
 `plan`-Ausgabe.
 
-Stand: github ist übernommen (2026-12-06, 14 Ressourcen, noch keine Änderung angewendet). cloudflare und supabase sind
-noch nicht gegen die Wirklichkeit geprüft: Zeigt `plan` dort Änderungen an Bestehendem, erst die Beschreibung anpassen,
-nie die Wirklichkeit.
+Stand 2026-12-06: github ist übernommen (14 Ressourcen), angewendet sind nur Merge-Commits und Dependabot; `plan` zeigt
+noch `4 to add, 2 to change`. cloudflare und supabase sind noch nicht gegen die Wirklichkeit geprüft: Zeigt `plan` dort
+Änderungen an Bestehendem, erst die Beschreibung anpassen, nie die Wirklichkeit.
+
+**Fahrplan für den Rest** (in dieser Reihenfolge; „von Hand“ heißt: braucht Geheimnisse, einen Klick oder eine
+Freigabe des Repo-Inhabers):
+
+| # | Schritt | Von Hand | Geprüft durch |
+|---|---|---|---|
+| 1 | `testflight` mit Branch-Regeln anlegen: `terraform plan -target=github_repository_environment.testflight -target=github_repository_environment_deployment_policy.testflight -out=teil.tfplan`, dann `terraform apply teil.tfplan` | – | Plan genau `3 to add, 0 to change` |
+| 2 | `infra/github/scripts/environment-secrets.sh` | 5 Werte: `.p8`-Datei, Key-ID und Issuer-ID (App Store Connect), Account-ID und API-Token (Cloudflare) | Skript meldet alle drei Environments vollständig |
+| 3 | `infra/github/scripts/release-bot.sh` | „Create GitHub App“ und „Install“ (nur dieses Repo) | Variable `RELEASE_BOT_APP_ID`, Secret `RELEASE_BOT_PRIVATE_KEY` |
+| 4 | `infra/app.yaml` mit der App-ID committen, `terraform plan` | – | nur noch die Warnung „Noch auf Repo-Ebene …“ |
+| 5 | Diesen PR nach `develop` mergen (Merge-Commit) | Freigabe | Lauf auf `develop`: `version.yml` pusht als Bot, `ios.yml` lädt mit `testflight` hoch |
+| 6 | develop-Ruleset und Tag-Schutz anwenden (gespeicherter Plan wie in 1) | – | Plan genau `1 to add, 1 to change` |
+| 7 | Die 5 Repo-Secrets löschen (`gh secret delete …`) | Freigabe, endgültig | `terraform plan` ohne Secret-Warnungen |
+| 8 | Nach dem nächsten Release: SHA-Pinning anwenden | – | `plan`: „No changes“ |
 
 `prevent_destroy` schützt Repo, Pages-Projekte, Worker und Supabase-Projekt: Ein `destroy` oder eine Umbenennung,
 die Terraform als Löschen versteht, bricht ab.
