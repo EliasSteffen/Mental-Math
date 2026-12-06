@@ -12,7 +12,7 @@
     margin:0; padding:var(--space-5) var(--space-4);
     font-size:var(--text-sm); line-height:1.45; color:var(--muted); text-align:center; overflow-wrap:anywhere;
   }
-  .learn-empty:empty { padding:0; }
+  .learn-empty:empty { position:absolute; padding:0; } /* leer aus dem Fluss: kein Abstand, bleibt aber Live-Region */
 
   /* ---------- v14: Abschnitte (Grundlagen, Prozente & Co, Business, Exhibits) als Zeilen mit Balken ---------- */
   .learn-search { height:48px; border-radius:14px; }
@@ -23,7 +23,7 @@
     font-size:var(--text-md); line-height:1.45; font-weight:500; overflow-wrap:anywhere;
   }
   .learn-sec-title { margin-bottom:calc(-1 * var(--space-3)); }
-  .learn-sections > .learn-sec-row { min-height:62px; padding-block:10px; }
+  .list.is-plain.learn-sections > .learn-sec-row { min-height:62px; padding-block:10px; }
   .learn-sec-top { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); min-width:0; }
   .learn-sec-count { flex:none; font-size:var(--text-sm); color:var(--muted); font-weight:500; }
   .learn-sec-count.is-weak { color:var(--bad); font-weight:var(--weight-semibold); }
@@ -35,6 +35,32 @@
   .learn-sec-body[hidden] { display:none; }
   @media (min-width: 720px) {
     .screen[data-view="learn"]:not(:has(.split)) { max-width:var(--content-max); }
+  }
+
+  /* v14: Die Liste passt auf dem Telefon auf einen Bildschirm (390 × 844 und 375 × 667, Abschnitte zugeklappt): engere
+     Abstände, die Idee der Empfehlung höchstens zwei Zeilen; auf niedrigen Bildschirmen fallen Idee und Untertitel weg */
+  @media (max-width: 719px) {
+    .screen[data-view="learn"]:has(> .learn-sections) { gap:var(--space-4); }
+    .learn-rec.fk-card { padding:18px; }
+    .learn-rec > .learn-rec-idea { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
+    .learn-rec > .fk-go { margin-top:var(--space-3); }
+    .learn-sec-title { margin-bottom:calc(-1 * var(--space-1)); }
+    .list.is-plain.learn-sections > .learn-sec-row { min-height:54px; padding-block:8px; }
+  }
+  @media (max-width: 719px) and (max-height: 800px) {
+    .screen[data-view="learn"]:has(> .learn-sections) { gap:var(--space-3); padding-top:max(44px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+    .learn-search { height:44px; }
+    .learn-rec > .learn-rec-example { margin-top:var(--space-2); padding:8px 12px; }
+    .learn-sec-title { margin-bottom:0; }
+  }
+  @media (max-width: 719px) and (max-height: 720px) {
+    .screen[data-view="learn"]:has(> .learn-sections) { padding-bottom:calc(var(--tabbar-bottom) + var(--tabbar-h) + var(--space-4)); }
+    html:not(.is-large-text) .learn-rec > .learn-rec-example { display:none; } /* bleibt: die Idee in zwei Zeilen */
+    html:not(.is-large-text) .learn-rec .fk-title { font-size:22px; }
+    html:not(.is-large-text) .screen[data-view="learn"] > .large-title .large-title-sub { display:none; }
+    .learn-rec.fk-card { padding:14px 16px 16px; }
+    .learn-rec > .fk-go { min-height:48px; }
+    .list.is-plain.learn-sections > .learn-sec-row { min-height:48px; padding-block:6px; }
   }
 
   /* Master-Detail ab 1024 px (renderSplit, Grundgerüst .split in layout.css): kompakte Liste ohne Tipp-Zeile */

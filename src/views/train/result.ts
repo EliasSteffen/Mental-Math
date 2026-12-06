@@ -1,6 +1,7 @@
 // Rundenergebnis (v14 Papier, höchstens sechs Blöcke): Kopf (Modus, „8 von 10 richtig“, Ø-Zeit), Duell oder Hinweis, eine
 // Karte „Neu sicher“ bzw. „Dein Stand“ mit den Säulen, die Zahlenleiste (Tagesziel, XP, Skill), Belohnungen und die Fehler
-// (Erkenntnis E20, falsche zuerst, richtige aufklappbar). Dock: Nochmal · Fertig · „…“ (Fehler üben, Bild teilen, Herausfordern).
+// (Erkenntnis E20; die Aufgaben, falsche zuerst, im Sheet hinter „Aufgaben ansehen“).
+// Dock: Nochmal · Fertig · „…“ (Fehler üben, Bild teilen, Herausfordern).
 import type { Task } from '../../types.ts';
 import { fmt, fmtSeconds } from '../../core/numbers.ts';
 import { SUBTYPES } from '../../core/catalog.ts';
@@ -18,7 +19,7 @@ import { toast } from '../../ui/toast.ts';
 import { h } from '../../ui/dom.ts';
 import { setTitle } from '../../ui/title.ts';
 import { isModalOpen } from '../../ui/modal.ts';
-import { button, card, group, icon, insight, list, resultRow, resultSegments, steps } from '../../ui/kit.ts';
+import { button, card, group, icon, insight, list, resultRow, resultSegments, row, steps } from '../../ui/kit.ts';
 import { dock } from '../../ui/dock.ts';
 import { isSheetOpen, openSheet } from '../../ui/sheet.ts';
 import { safeSteps } from '../../ui/widgets.ts';
@@ -130,6 +131,16 @@ export function openSolutionSheet(task: Task): void {
 }
 
 const openTaskSheet = (r: TrainResult): void => openSolutionSheet(r.task);
+
+/** v14: eine ruhige Zeile „Aufgaben ansehen · 2 falsch · 8 richtig“; öffnet die Liste im Sheet. */
+function reviewList(right: number, wrong: number, onClick: () => void): HTMLElement {
+  const el = list([row({
+    label: t('fokus.reviewTasks'), sub: t('fokus.reviewSub', { wrong, right }), onClick, chevron: true,
+    attrs: { 'aria-haspopup': 'dialog', 'data-n': 'result.tasks' },
+  })]);
+  el.classList.add('is-plain', 'result-review');
+  return el;
+}
 
 /** Zeile einer Aufgabe: Punkt (richtig/falsch), Aufgabe, darunter deine/richtige Antwort bzw. Zeit. */
 function taskRow(r: TrainResult): HTMLElement {
@@ -310,27 +321,12 @@ export function showResult(ctx: TrainCtx): void {
     return out;
   };
 
-  // Aufgaben: falsche zuerst; richtige hinter „N richtige anzeigen“
-  const wrongRows = results.filter((r) => !r.ev.correct).map(taskRow);
-  const rightRows = results.filter((r) => r.ev.correct).map((r) => {
-    const el = taskRow(r);
-    el.hidden = true;
-    return el;
-  });
-  let toggle: HTMLButtonElement | null = null;
-  if (rightRows.length) {
-    let open = false;
-    const label = h('span', null, t('train.showCorrect', { n: rightRows.length }));
-    toggle = h('button', {
-      type: 'button', class: 'train-more press', 'aria-expanded': 'false',
-      onclick: () => {
-        open = !open;
-        toggle?.setAttribute('aria-expanded', String(open));
-        label.textContent = open ? t('train.hideCorrect') : t('train.showCorrect', { n: rightRows.length });
-        for (const el of rightRows) el.hidden = !open;
-      },
-    }, label, h('span', { class: 'train-more-chevron' }, icon('chevron-down', 18)));
-  }
+  // v14: Die Aufgaben stehen im Sheet hinter „Aufgaben ansehen“ (falsche zuerst), damit das Ergebnis auf einen Bildschirm
+  // passt; die Erkenntnis bleibt auf der Seite. Die Zeilen entstehen bei jedem Öffnen neu (das Sheet räumt sie ab).
+  const openTasks = (): void => {
+    const rows = [...results.filter((r) => !r.ev.correct), ...results.filter((r) => r.ev.correct)].map(taskRow);
+    openSheet({ title: t('train.tasks'), children: [list(rows)] });
+  };
 
   const attemptsAfter = getAttempts();
   const attemptsBefore = attemptsAfter.filter((a) => a.sessionId !== ctx.sessionId);
@@ -396,9 +392,9 @@ export function showResult(ctx: TrainCtx): void {
       n ? masteryCard(map, recap) : null, // v14
       n ? resultStrip(habitNow, recap) : null, // v14
       rewards,
-      n ? group({ title: errors === 0 ? t('fokus.allRight') : errors === 1 ? t('fokus.errorsOne') : t('fokus.errors', { n: errors }), meta: wrongRows.length ? t('train.wrongFirst') : undefined },
+      n ? group(errors === 0 ? t('fokus.allRight') : errors === 1 ? t('fokus.errorsOne') : t('fokus.errors', { n: errors }),
         ins ? insightCard(ins) : null,
-        list([...wrongRows, toggle, ...rightRows])) : null),
+        reviewList(n - errors, errors, openTasks)) : null),
     dock(h('div', { class: 'result-actions' },
       again,
       button({ label: t('train.done'), href: '#/', n: 'result.done', class: 'result-done' }),

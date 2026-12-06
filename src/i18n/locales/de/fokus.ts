@@ -88,6 +88,8 @@ export const fokus = {
   errors: '{n} Fehler',
   errorsOne: '1 Fehler',
   allRight: 'Alle richtig',
+  reviewTasks: 'Aufgaben ansehen',
+  reviewSub: '{wrong} falsch · {right} richtig · mit Lösungsweg',
   moreActions: 'Mehr: Fehler üben, Bild teilen, Freund herausfordern',
   done: 'Fertig',
 } as const;

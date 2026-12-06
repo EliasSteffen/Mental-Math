@@ -15,6 +15,10 @@ export const ANY_DEPTH_ROOTS: readonly string[] = ['profil', 'settings', 'fortsc
 /** Seiten mit Zurück erst ab Tiefe 2: die Startseiten der Tabs „Lernen“ und „Erfolge“ haben keins, ihre Unterseiten schon. */
 export const SUBPAGE_ROOTS: readonly string[] = ['lernen', 'erfolge'];
 
+/** v14: Tabs mit Zurück erst auf Unterseiten (#/fortschritt/statistik, #/wettbewerbe/gruppen) und die Unterseite „Erfolge“ (#/erfolge). */
+export const V14_TAB_ROOTS: readonly string[] = ['fortschritt', 'wettbewerbe'];
+export const V14_SUBPAGE_ROOT = 'erfolge';
+
 /** Wie vor v10–v12 in Swift (App-Builds ohne SwipeBack-Plugin): dort macht WebKit die Geste schon selbst. */
 export const LEGACY_SUBPAGE_ROOTS: readonly string[] = ['lernen', 'profil'];
 export const LEGACY_ANY_DEPTH_ROOTS: readonly string[] = ['custom', 'rangliste'];
@@ -48,6 +52,12 @@ export function swipeBackAllowed(path: string, previousPath: string | null): boo
   if (previousPath === null || isSessionPath(previousPath)) return false;
   const p = parse(path);
   if (!p) return false;
+  // v14: „Fortschritt“ ist wieder ein Tab (Startseite ohne Zurück, Unterseite „Alle Statistiken“), „Erfolge“ eine
+  // Unterseite davon, und „Wettkampf“ hat die Unterseite „Ranglisten & Gruppen“. Die Listen oben bleiben wie in Swift
+  // (feste Regel älterer Builds); die App folgt dieser Entscheidung über das Plugin (reportSwipeBack), die feste
+  // Swift-Regel zieht mit dem nächsten nativen Release nach.
+  if (V14_TAB_ROOTS.includes(p.root)) return p.depth > 1;
+  if (p.root === V14_SUBPAGE_ROOT) return true;
   if (ANY_DEPTH_ROOTS.includes(p.root)) return true;
   if (SUBPAGE_ROOTS.includes(p.root)) return p.depth > 1;
   return p.root === 'case' && p.depth === 1; // Auswahl ohne ID

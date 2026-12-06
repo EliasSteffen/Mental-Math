@@ -33,6 +33,17 @@
     @keyframes swipe-arrive { from { transform:translateX(-14px); opacity:.6; } to { transform:none; opacity:1; } }
   }
 
+  /* Wischen zwischen den Tabs (ui/tab-swipe.ts): die Seite folgt dem Finger ohne Schatten, die Tab-Leiste bleibt stehen;
+     die neue Seite gleitet aus der Wischrichtung herein */
+  html.is-tab-swiping, html.is-tab-swiping body { overflow-x:hidden; }
+  #app.is-tab-swiping { box-shadow:none; }
+  @media (prefers-reduced-motion: no-preference) {
+    #app.tab-arrive-next { animation:tab-arrive-next var(--dur-enter) var(--ease-out); }
+    #app.tab-arrive-prev { animation:tab-arrive-prev var(--dur-enter) var(--ease-out); }
+    @keyframes tab-arrive-next { from { transform:translateX(56px); opacity:0; } to { transform:none; opacity:1; } }
+    @keyframes tab-arrive-prev { from { transform:translateX(-56px); opacity:0; } to { transform:none; opacity:1; } }
+  }
+
   /* Seitenleiste: Eintrag „Profil“ nur ab 720 px, abgesetzt am unteren Rand */
   .tabbar-profile { display:none; }
   .tab-sub { display:none; }

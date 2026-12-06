@@ -88,6 +88,8 @@ export const fokus = {
   errors: '{n} mistakes',
   errorsOne: '1 mistake',
   allRight: 'All correct',
+  reviewTasks: 'Review tasks',
+  reviewSub: '{wrong} wrong · {right} right · with solutions',
   moreActions: 'More: practise mistakes, share image, challenge a friend',
   done: 'Done',
 } as const;

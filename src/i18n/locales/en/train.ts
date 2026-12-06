@@ -55,8 +55,6 @@ export const train: Record<keyof typeof De, string> = {
   avgPerTask: 'Avg. {time} per task',
   tasks: 'Tasks',
   wrongFirst: 'mistakes first',
-  showCorrect: 'Show {n} correct',
-  hideCorrect: 'Hide correct ones',
   rowWrong: 'yours {given} · correct {right}',
   rowSkipped: 'skipped · correct {right}',
   practiceMistakes: 'Practice mistakes',

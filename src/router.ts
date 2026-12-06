@@ -310,8 +310,10 @@ function isTransitionAbort(e: unknown): boolean {
 /** View Transition (Cross-Fade) nur beim Wechsel zwischen zwei Tabs, nie im Fokus-Modus oder bei Reduced Motion. */
 function withTransition(from: TabId | null | undefined, to: TabId | null, update: () => void): void {
   const start = (document as Document & { startViewTransition?: StartViewTransition }).startViewTransition;
-  // Rundgang: Der Schnappschuss des Übergangs läge über dem Touch-Punkt, und Ziele müssen sofort da sein
-  if (typeof start !== 'function' || !from || !to || from === to || reducedMotion() || isDemoData()) {
+  // Rundgang: Der Schnappschuss des Übergangs läge über dem Touch-Punkt, und Ziele müssen sofort da sein.
+  // Wisch zwischen den Tabs (ui/tab-swipe.ts): Die Seite gleitet selbst herein, keine Überblendung dazu.
+  const swiping = document.documentElement.classList.contains('is-tab-swiping');
+  if (typeof start !== 'function' || !from || !to || from === to || reducedMotion() || isDemoData() || swiping) {
     update();
     return;
   }
