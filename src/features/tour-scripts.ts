@@ -12,7 +12,7 @@ const wait = (ms: number): TourStep => ({ kind: 'wait', ms });
 const TRAIN = '#/train/retry';
 const NEXT = '.sheet .btn.primary';
 const BACK = '.back-link';
-const sectionRow = (id: string): string => `a[href="#/profil/${id}"]`;
+const sectionRow = (id: string): string => `.prof-menu a[href="#/profil/${id}"]`; // v16: die Serien-Zeile führt auch nach Training
 const SECTION_BODY = '.prof-head + .group';
 
 const START: TourChapter = {
