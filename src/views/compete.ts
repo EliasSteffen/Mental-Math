@@ -355,8 +355,13 @@ function inviteCard(code: string, signIn: () => void): HTMLElement {
 
 /* ---------- Seite ---------- */
 
-/** Kopf der Startseite: kleiner Umschalter der Rangliste über dem Titel (sonst die Unterzeile). */
-function head(o: { pick?: () => void; label?: string } = {}): HTMLElement {
+/** Kopf der Startseite: v16 Zurück zu Spiele (Unterseite von „Mit Freunden“), darüber der Titel. */
+function head(o: { pick?: () => void; label?: string } = {}): HTMLElement[] {
+  return [backLink({ label: t('common.tabGames'), href: '#/spiele' }), titleHead(o)];
+}
+
+/** Titel der Startseite: kleiner Umschalter der Rangliste über dem Titel (sonst die Unterzeile). */
+function titleHead(o: { pick?: () => void; label?: string }): HTMLElement {
   const sub = o.pick && o.label
     ? h('button', { type: 'button', class: 'fk-switch large-title-sub', 'aria-haspopup': 'dialog', 'aria-label': `${t('fokus.boardSwitch')}: ${o.label}`, onclick: o.pick },
       h('span', null, o.label), icon('chevron-down', 14))
@@ -393,7 +398,7 @@ export function renderCompete(query: URLSearchParams, groupsPage = false): void 
   if (groupsPage) { renderGroups(isAlive); return; }
 
   if (!accountEnabled() || st.status === 'disabled') {
-    app.replaceChildren(head(), hubRows({ groups: null, practice: true, groupsPage: false }), notice(t('compete.noAccountBuild')));
+    app.replaceChildren(...head(), hubRows({ groups: null, practice: true, groupsPage: false }), notice(t('compete.noAccountBuild')));
     return;
   }
   if (st.status !== 'signed-in') {
@@ -415,7 +420,7 @@ export function renderCompete(query: URLSearchParams, groupsPage = false): void 
         },
       });
     };
-    app.replaceChildren(head(),
+    app.replaceChildren(...head(),
       st.status === 'loading'
         ? notice(t('compete.loading'))
         : join && st.status === 'signed-out'
@@ -432,9 +437,9 @@ export function renderCompete(query: URLSearchParams, groupsPage = false): void 
 
   // Nachgeladene Fassungen ersetzen den Kopf: das Profil-Emblem (sonst vom Router gesetzt) kommt jedes Mal wieder dazu
   const paint = (...nodes: Node[]): void => { app.replaceChildren(...nodes); };
-  app.replaceChildren(head(), notice(t('compete.loading')));
+  app.replaceChildren(...head(), notice(t('compete.loading')));
   void loadOverview().then((o) => { if (alive) draw(o); }, (e: unknown) => {
-    if (alive) paint(head(), notice(errorText(e), { label: t('compete.retry'), onClick: () => rerender() }));
+    if (alive) paint(...head(), notice(errorText(e), { label: t('compete.retry'), onClick: () => rerender() }));
   });
 
   function draw(o: Overview): void {
@@ -443,7 +448,7 @@ export function renderCompete(query: URLSearchParams, groupsPage = false): void 
     if (scope.groupId && !o.groups.some((g) => g.id === scope.groupId)) scope = { kind: 'day', groupId: null, groupName: null };
     const ranks = rankBlock(o.daily.id, o.groups, isAlive, () => { if (alive) draw(o); });
     paint(
-      head({ pick: ranks.pick, label: scopeLabel(scope) }),
+      ...head({ pick: ranks.pick, label: scopeLabel(scope) }),
       ranks.el,
       dailyCard(o.daily),
       hubRows({ groups: o.groups, practice: false, groupsPage: true }));
