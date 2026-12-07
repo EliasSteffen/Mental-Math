@@ -6,7 +6,7 @@ import type { BrainProfile, DomainScore } from '../core/brain-profile.ts';
 import { currentProfile } from '../features/workout.ts';
 import { currentHabit } from '../features/habit.ts';
 import { h } from '../ui/dom.ts';
-import { card, icon, list, row } from '../ui/kit.ts';
+import { card, group, icon, list, row } from '../ui/kit.ts';
 import { progressBar } from '../ui/charts.ts';
 import { domainMark } from '../ui/domain.ts';
 import { t } from '../i18n/index.ts';
@@ -46,16 +46,18 @@ export function brainCard(profile: BrainProfile = currentProfile()): HTMLElement
 }
 
 /** Serie mit Rekord und Tagesziel. */
+/** Serie (Tipp: Tagesziel ändern), Fortschritt und Erfolge unter der Überschrift „Serie & Fortschritt“. */
 export function streakCard(): HTMLElement {
   const habit = currentHabit();
   const title = habit.streak === 0 ? t('brain.streakNone') : t(habit.streak === 1 ? 'brain.streakTitleOne' : 'brain.streakTitle', { n: habit.streak });
-  return list([
+  return group(t('brain.groupProgress'), list([
     row({
       leading: h('span', { class: 'fk-flame bp-flame' }, icon('flame', 22)), label: title,
       sub: t('brain.streakGoal', { n: habit.goalRounds }),
       value: habit.best > 0 ? t('brain.streakBest', { n: habit.best }) : undefined,
+      href: '#/profil/training',
     }),
     row({ icon: 'bars', label: t('brain.progressRow'), sub: t('brain.progressRowSub'), href: '#/fortschritt' }),
     row({ icon: 'medal', label: t('brain.achievementsRow'), sub: t('brain.achievementsRowSub'), href: '#/erfolge' }),
-  ]);
+  ]));
 }

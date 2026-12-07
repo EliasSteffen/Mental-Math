@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PROFILE_SECTIONS, profileSection, sectionAlias } from '../src/core/profile-sections.ts';
+import { PROFILE_GROUPS, PROFILE_SECTIONS, profileSection, sectionAlias } from '../src/core/profile-sections.ts';
 import { dict as de } from '../src/i18n/locales/de/index.ts';
 import { dict as en } from '../src/i18n/locales/en/index.ts';
 
@@ -24,6 +24,14 @@ const labels = (name: string): string[] =>
 test('Bereiche: sechs in fester Reihenfolge, „Erweitert“ vor Daten und Hilfe', () => {
   assert.deepEqual([...PROFILE_SECTIONS], ['training', 'erinnerungen', 'darstellung', 'erweitert', 'daten', 'hilfe']);
   assert.match(settingsSrc, /PROFILE_SECTIONS\.map\(\(id\) => \(\{ id, \.\.\.SECTION_DEFS\[id\] \}\)\)/, 'Menü folgt der Reihenfolge aus core');
+});
+
+test('v16: Menü in zwei Gruppen mit Überschrift, zusammen genau alle Bereiche in derselben Reihenfolge', () => {
+  assert.deepEqual(PROFILE_GROUPS.flatMap((g) => g.sections), [...PROFILE_SECTIONS]);
+  assert.deepEqual(PROFILE_GROUPS.map((g) => g.id), ['einstellungen', 'hilfe']);
+  for (const k of ['groupProgress', 'groupSettings', 'groupHelp'] as const) {
+    assert.ok(de.brain[k] && en.brain[k], k);
+  }
 });
 
 test('Alte Adressen: „runde“ und „eingabe“ führen nach „erweitert“, Unbekanntes zur Profil-Startseite', () => {
