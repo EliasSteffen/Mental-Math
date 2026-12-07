@@ -45,7 +45,7 @@ Daraus folgt, was **wegfällt oder leiser wird** (Prinzip aus v14: erst ausblend
 | **Heute** | `#/` | Begrüßung, Serie, Gehirnprofil-Wert; Karte **„Dein Workout heute“** (3 Spiele, Grund, ein Knopf); Zeilen *Case Interview* und offene Einladungen |
 | **Spiele** | `#/spiele` | Ziel *Case Interview*; Bereiche *Rechnen*, *Fokus*, *Gedächtnis* mit ihren Spielen (Level, Linie bis 20); *Mit Freunden*; *Bald dabei* |
 | | `#/spiele/<bereich>` | Bereich: Wert, Verlauf, Spiele mit Level-Leiter, ehrlicher Hinweis „Was Training kann“ |
-| **Lernen** | `#/lernen` | wie bisher: Methoden, dazu Case-Wissen und „Was Gehirntraining kann“ |
+| **Lernen** | `#/lernen` | Methoden; je Fokus- und Gedächtnisspiel eine Erklärseite (`#/lernen/spiel/<spiel>`) und „Was Gehirntraining kann – und was nicht“ (`#/lernen/wissen/training`); Case-Wissen offen |
 | **Profil** | `#/profil` | Gehirnprofil, Serie, Freunde, darunter Einstellungen; Unterseiten Statistik (`#/fortschritt`), Erfolge (`#/erfolge`), Bereiche (`#/profil/<bereich>`) |
 | (ohne Tab) | `#/workout` | Ablauf des Workouts im Fokus-Modus: Übergang → Spiel → Übergang → … → Ergebnis |
 | (ohne Tab) | `#/sprint` | Rechenspiel Sprint einzeln (Spielstart → Spiel → Ergebnis) |
@@ -146,12 +146,47 @@ Regeln für Farbe:
 - **Nutzungsdaten** (`TAP_IDS` in `src/core/nutzung.ts`): neu `today.workout`, `today.pick`, `today.case`,
   `games.<spiel>`, `games.case|free|custom|placement|duel|race|compete` und `domain.play`; `/workout` und `/sprint`
   zählen als Spielseiten (`PLAY_PAGES`).
-- **Zurück-Wisch** (`src/core/swipe-back.ts`): Workout und Sprint sind laufende Runden (nie dorthin zurück), Profil
-  und Spiele Tab-Startseiten, Fortschritt und Wettbewerbe Unterseiten. Die feste Swift-Liste (`sessionRoutes`) zieht
-  mit dem nächsten nativen Release nach; bis dahin entscheidet die App über das Plugin.
+- **Zurück-Wisch** (`src/core/swipe-back.ts`): Workout, Sprint und Fokus-Spiele (`#/fokus?spiel=` startet direkt)
+  sind laufende Runden (nie dorthin zurück), Profil und Spiele Tab-Startseiten, Fortschritt und Wettbewerbe
+  Unterseiten. Die feste Swift-Liste (`sessionRoutes`) zieht mit dem nächsten nativen Release nach; bis dahin
+  entscheidet die App über das Plugin.
+- **Verlauf** (`src/core/nav-mode.ts`, `navigate()` in `src/router.ts`): Ein Tab-Wechsel legte bisher einen
+  Verlaufseintrag an; „Zurück“ (Browser, Wisch vom Rand) lief dann durch alte Tabs oder aus der App. Jetzt gilt:
+  Tab-Startseiten ersetzen den Eintrag (der Verlauf fällt auf den untersten zurück), Unterseiten legen einen an, ein
+  Link zum direkten Vorgänger geht per `history.back()`, Sitzungen werden beim Verlassen ersetzt. Zurück führt so
+  immer eine Ebene hinauf. Interne Links laufen über einen Klick-Abfänger im Router.
+- **Wischen mit Vorschau** (`src/ui/tab-swipe.ts`, `src/ui/tab-peek.ts`): Beim Verlassen einer Tab-Startseite merkt
+  sich der Router eine Momentaufnahme (DOM-Klon mit Scroll-Position). Beim Ziehen liegt der Nachbar-Tab daneben
+  (ohne Aufnahme ein Skelett mit Titel), statt einer leeren Fläche. Auf Unterseiten mit Zurück-Link führt ein Wisch
+  nach rechts eine Ebene hinauf, die übergeordnete Seite liegt darunter.
+- **Lernen** (`src/views/lernen-games.ts`, Namespace `wissen`): je Bereich die Spiele mit Seite (Worum es geht, So
+  spielst du, Level bzw. Serie, Tipp, Was das Spiel übt) und der Artikel mit Quellen. Neue Bereiche erscheinen dort,
+  sobald ihre Spiele in `GUIDED` stehen und Texte haben.
+- **Profil**: unter dem Gehirnprofil Gruppen mit Überschrift – Serie & Fortschritt, Konto, Einstellungen, Daten &
+  Hilfe (`PROFILE_GROUPS` in `src/core/profile-sections.ts`).
 - **Rundgang** (`src/features/tour-scripts.ts`): neues Kapitel „Spiele“, Profil über den Tab statt über das Emblem,
   Erfolge ohne Spielerkarte und Shop.
 - **Fokus-Spiele direkt**: `#/fokus?spiel=<id>` startet ein Spiel ohne Auswahl; „Fertig“ führt dann zur Bereichsseite.
+
+## 6b. Vorschlag: erste Spiele für Logik, Sprache, Reaktion (Paket B2)
+
+Jedes Spiel wie die Fokus-Spiele: Kern DOM-frei mit RNG (Tests), Level-Leiter 1–20, feste Dauer (60–90 s), damit es
+ins Workout passt, und eine Erklärseite in Lernen. Reihenfolge = Empfehlung.
+
+| Bereich | Spiel | Idee | Leiter | Anmerkung |
+|---|---|---|---|---|
+| Logik | **Zahlenfolgen** | „2, 6, 12, 20, ?“ – die nächste Zahl | +k → ×k → abwechselnd → zweite Differenzen → zwei verschränkte Folgen | passt zur Marke, Eingabe wie im Training, Aufgaben erzeugbar |
+| Logik | **Waage** | Zwei, drei Waagen mit Formen; welche Form gleicht die letzte aus? | mehr Formen und Waagen, Gleichungen statt Vergleiche | schließendes Denken, SVG |
+| Logik | Muster-Matrix | 3 × 3 Formen, eine fehlt (Raven-ähnlich) | Regeln: Drehung, Anzahl, Füllung, kombiniert | mehr Grafikarbeit, später |
+| Sprache | **Wortsalat** | Buchstaben ordnen zu einem Wort | Wortlänge 4 → 8, weniger Zeit, Ablenk-Buchstaben | kuratierte Wortlisten je Sprache (de, en) |
+| Sprache | **Gegenteil** | „warm → ?“ aus vier Wörtern wählen, auf Zeit | seltenere Wörter, Synonym statt Gegenteil, ähnliche Ablenker | kuratierte Paare je Sprache |
+| Sprache | Wortflüssigkeit | Wörter mit „St…“ in 60 s | – | braucht ein Wörterbuch zum Prüfen, später |
+| Reaktion | **Pfeile (Flanker)** | „<< > <<“ – wohin zeigt der mittlere Pfeil? | weniger Zeit, mehr widersprüchliche Pfeile, mehr Nachbarn | Eriksen-Flanker; ohne Farben, also farbenblind-sicher |
+| Reaktion | **Los / Stopp** | Grün → tippen, Rot → nicht tippen | kürzere Fenster, mehr Stopp, ähnliche Ablenk-Farben | Go/No-Go; Farben mit Symbol, Zeit per `performance.now()` |
+| Reaktion | Stroop | Farbwort in anderer Farbe, die Farbe tippen | – | Farbenblindheit und Bereichsfarben, später |
+
+Ehrlich bleiben: Die Spiele messen und üben genau diese Aufgaben. Reaktionszeiten hängen vom Gerät ab (Bildschirm,
+Touch-Latenz); verglichen wird daher nur mit dir selbst, bis es Werte je Gerät gibt.
 
 ## 7. Offene Punkte
 

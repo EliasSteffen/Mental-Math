@@ -36,8 +36,13 @@ model {
         description '''
           Vier Tabs (v16): *Heute · Spiele · Lernen · Profil*. Fortschritt und Erfolge sind Unterseiten von Profil,
           Wettbewerbe, Duell und Rennen stehen unter Spiele → Mit Freunden. Auf den Tab-Startseiten wechselt ein
-          waagerechter Wisch den Tab (`ui/tab-swipe.ts`, Entscheidungen in `core/tab-swipe.ts`); der Zurück-Wisch vom
-          Rand folgt `core/swipe-back.ts` (Workout und Sprint sind laufende Runden).
+          waagerechter Wisch den Tab (`ui/tab-swipe.ts`, Entscheidungen in `core/tab-swipe.ts`); dabei liegt der
+          Nachbar-Tab als Momentaufnahme daneben (`ui/tab-peek.ts`), statt einer leeren Fläche. Auf Unterseiten mit
+          Zurück-Link führt ein Wisch nach rechts eine Ebene hinauf. Der Zurück-Wisch vom Rand folgt
+          `core/swipe-back.ts` (Workout, Sprint und Fokus-Spiele sind laufende Runden).
+          Verlauf (`core/nav-mode.ts`): Tab-Startseiten ersetzen den Eintrag statt ihn zu stapeln, Unterseiten legen
+          einen an, der direkte Vorgänger wird per `history.back()` erreicht. So führt Browser- oder System-Zurück
+          eine Ebene hinauf und nie durch alte Tabs oder aus der App.
           Zeichnet fehlertolerant (Fehlerkarte statt leerer Seite) und meldet jede Seite der Nutzungsstatistik.
         '''
         icon bootstrap:signpost
@@ -45,6 +50,8 @@ model {
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/nav.ts 'src/core/nav.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/ui/tab-swipe.ts 'src/ui/tab-swipe.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/swipe-back.ts 'src/core/swipe-back.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/nav-mode.ts 'src/core/nav-mode.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/ui/tab-peek.ts 'src/ui/tab-peek.ts'
       }
 
       seiten = component 'Seiten' {
@@ -98,8 +105,9 @@ model {
         }
         lernen = component 'Lernen' {
           technology '#/lernen · views/lernen*.ts'
-          summary 'Methode, Vorgehen, Trick und typische Fehler für jeden Aufgabentyp.'
+          summary 'Methode, Vorgehen, Trick und typische Fehler für jeden Aufgabentyp; jedes Fokus- und Gedächtnisspiel erklärt (#/lernen/spiel/…) und „Was Gehirntraining kann – und was nicht“.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/lernen.ts 'views/lernen.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/lernen-games.ts 'views/lernen-games.ts'
         }
         fortschritt = component 'Fortschritt & Erfolge' {
           technology '#/fortschritt, #/erfolge · views/fortschritt.ts, progress.ts, achievements*.ts'
@@ -116,7 +124,7 @@ model {
         }
         profil = component 'Profil' {
           technology '#/profil · views/settings.ts, brain-card.ts'
-          summary 'Tab Profil: Gehirnprofil je Bereich, Serie und Tagesziel, Wege zu Fortschritt und Erfolgen; darunter Konto, Daten, Erinnerungen, Theme, Sprache, Hilfe.'
+          summary 'Tab Profil: Gehirnprofil je Bereich, darunter Gruppen mit Überschrift – Serie & Fortschritt, Konto, Einstellungen (Training, Erinnerungen, Darstellung, Erweitert), Daten & Hilfe.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/settings.ts 'views/settings.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/brain-card.ts 'views/brain-card.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/account-sheet.ts 'views/account-sheet.ts'
@@ -286,6 +294,8 @@ model {
 
   calchead.web.seiten.lernen -> calchead.core.aufgaben 'Methoden, Tricks, Beispiele'
   calchead.web.seiten.lernen -> calchead.web.features.ki 'Methode erklären lassen'
+  calchead.web.seiten.lernen -> calchead.core.gehirn 'Bereiche und Spiele, Level-Stand'
+  calchead.web.seiten.lernen -> calchead.web.seiten.fokus 'Spiel starten'
 
   calchead.web.seiten.fortschritt -> calchead.core.motivation 'Orden, Quests, Serie'
   calchead.web.seiten.fortschritt -> calchead.core.bewertung 'Meisterung, Statistik, Fehlermuster'

@@ -23,7 +23,7 @@ dahinter stehen in [PLAN-v16-gehirn-workout.md](../../PLAN-v16-gehirn-workout.md
 | `Workout-Fertig.dc.html` | Workout geschafft: Runden, Profil vorher → nachher | `src/views/workout.ts` (`showDone`) |
 | `Spiele.dc.html` | Tab Spiele: Case Interview, je Bereich die Spiele, Mit Freunden, Bald dabei | `src/views/games.ts` (`renderGames`) |
 | `Bereich-Fokus.dc.html` | Bereichsseite (hier Fokus): Wert, Spiele mit Level, „Runde spielen“ | `src/views/games.ts` (`renderDomain`) |
-| `Lernen.dc.html` | Tab Lernen mit „Passt zu deinem Spiel“ und Case-Wissen | noch nicht (Lernen ist unverändert) |
+| `Lernen.dc.html` | Tab Lernen mit „Passt zu deinem Spiel“, Case-Wissen, Fokus & Gedächtnis | `src/views/lernen.ts`, `src/views/lernen-games.ts` (Fokus & Gedächtnis, Artikel) |
 | `Profil.dc.html` | Tab Profil: Gehirnprofil, Serie, Freunde, Einstellungen | `src/views/brain-card.ts`, `src/views/settings.ts` |
 | `Bereiche.dc.html` | Bereiche, Farben und Symbole, hell und dunkel | `public/css/tokens.css` (`--d-*`, `.dom-*`), `src/ui/domain.ts` |
 
@@ -35,7 +35,10 @@ dahinter stehen in [PLAN-v16-gehirn-workout.md](../../PLAN-v16-gehirn-workout.md
 - **Prozent-Sprint:** Das Board zeigt einen Sprint auf Prozente. Im Code wählt das Workout die Kategorie des Sprints
   nach dem Profil (zuerst ungespielte Kategorien in Katalog-Reihenfolge, dann die schwächste), mit Case-Ziel aus
   Business und Exhibits.
-- **Lernen** bleibt in v16 wie in v14; die Board-Ideen (Empfehlung passend zum letzten Spiel, Case-Wissen, „Was
-  Gehirntraining kann“) sind offen.
+- **Lernen**: Fokus und Gedächtnis stehen je Bereich mit allen Spielen da (eine Seite je Spiel statt der zwei
+  Sammelartikel des Boards), dazu „Was Gehirntraining kann – und was nicht“. Offen sind die Empfehlung passend zum
+  letzten Spiel und das Case-Wissen („So läuft ein Case ab“, „Exhibits lesen“, „Größenordnungen“).
+- **Profil**: Unter dem Gehirnprofil stehen Gruppen mit Überschrift (Serie & Fortschritt, Konto, Einstellungen,
+  Daten & Hilfe) statt nur „Einstellungen“ mit zwei Zeilen; Freunde fehlen noch (siehe oben).
 - **Farben:** Rechnen, Fokus und Gedächtnis haben je einen Ton; Logik, Sprache und Reaktion sind als Token schon da und
   erscheinen nur unter „Bald dabei“.
