@@ -13,7 +13,7 @@ test('tabOf: jede Route gehört zum richtigen Tab (v16: Heute · Spiele · Lerne
     learn: 'learn',
     profile: 'profile', achievements: 'profile', progress: 'profile', // v16: Profil ist ein Tab
     chain: null, parallel: null, focus: null, placement: null, train: null, 'race-reihum': null, 'race-group': null, 'race-live': null,
-    workout: null, sprint: null, // v16: Fokus-Modus
+    workout: null, sprint: null, drill: null, // v16: Fokus-Modus (Denkspiele #/spiel/<id>)
   };
   for (const [name, tab] of Object.entries(expected)) assert.equal(tabOf(name as RouteName), tab, name);
   assert.equal(tabOf('case', { caseId: 'random' }), null, 'Mini-Case im Spiel: Fokus-Modus');
