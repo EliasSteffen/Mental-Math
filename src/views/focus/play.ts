@@ -2,13 +2,16 @@
 // oder Flug. Vor dem Start ein kurzes 3-2-1 über dem (noch verdeckten) Feld, damit niemand vorab sucht.
 // Ringe: je Ring ein Element (ein Punkt in der Mitte, damit die Drehung nichts über den Rand schiebt), per --rot gedreht;
 // die Zahlen drehen gegen und bleiben aufrecht. Flug: die Physik in core/focus.ts (stepSwarm), hier nur --x/--y je Frame.
+// Verschwinden: die Tafel, deren Beschriftungen nach dem ersten Blick der Reihe nach verschwinden (core vanishAt); am Ende
+// zeigt das Feld noch einmal, wo jede Zahl lag.
 // Gefundene Zahlen werden auf den ersten Leveln blass; danach bleiben sie stehen, und ein Tipp darauf ist ein Fehlgriff.
 // Fehlgriffe bekommen kurz einen ockerfarbenen Rand – kein Shake, kein Ton (ruhiges Feedback).
 import type { FocusPlay, FocusSpec } from '../../core/focus.ts';
 import {
-  createFocusPlay, createSwarm, foundCount, gridLayout, remainingMs, ringAngle, ringLayout, stepSwarm, tapValue, tickFocus,
-  tokenPosition,
+  createFocusPlay, createSwarm, foundCount, gridLayout, hiddenCount, remainingMs, ringAngle, ringLayout, stepSwarm, tapValue,
+  tickFocus, tokenPosition,
 } from '../../core/focus.ts';
+import { fmtSeconds } from '../../core/numbers.ts';
 import { app, h, appendChildren } from '../../ui/dom.ts';
 import { focusHead, timeLine } from '../../ui/kit.ts';
 import { haptic } from '../../ui/fx.ts';
@@ -22,6 +25,8 @@ const LINE_TICK_MS = 250;
 const MISS_MS = 360;
 /** Pause zwischen letztem Treffer bzw. Ablauf und Ergebnis (das Feld kommt zur Ruhe) */
 const END_DELAY_MS = 600;
+/** Verschwinden: länger, damit man sieht, wo die Zahlen lagen */
+const REVEAL_DELAY_MS = 1600;
 /** Countdown 3-2-1: Dauer je Ziffer */
 const COUNT_STEP_MS = 650;
 /** Ohne Ausgrauen: ein zweiter Tipp so kurz nach dem Treffer auf dieselbe Zahl ist ein Doppeltipp, kein Fehlgriff */
@@ -29,8 +34,10 @@ const DOUBLE_TAP_MS = 400;
 
 interface Board {
   el: HTMLElement;
-  /** Je Frame: Ringe drehen, Zahlen fliegen (Tafel: nichts) */
+  /** Je Frame: Ringe drehen, Zahlen fliegen, Beschriftungen verschwinden (Tafel: nichts) */
   frame(elapsedMs: number): void;
+  /** Am Ende: alle Beschriftungen wieder zeigen (nur Verschwinden) */
+  reveal?(): void;
 }
 
 type OnTap = (value: number, btn: HTMLButtonElement) => void;
@@ -55,6 +62,38 @@ function gridBoard(spec: FocusSpec, onTap: OnTap): Board {
   el.style.setProperty('--side', String(spec.side));
   for (const v of values) el.append(tokenButton(v, 'fx-cell num', onTap));
   return { el, frame: () => {} };
+}
+
+/** Verschwinden: Tafel; je Frame verlieren die fälligen Zahlen ihre Beschriftung (der Knopf bleibt, „Verdeckt“). */
+function vanishBoard(spec: FocusSpec, onTap: OnTap): Board {
+  const values = gridLayout(spec.side);
+  const el = h('div', { class: 'fx-grid is-vanish', role: 'group', 'aria-label': t('focus.boardAria', { n: values.length }) });
+  el.style.setProperty('--side', String(spec.side));
+  const buttons = new Map<number, HTMLButtonElement>();
+  for (const v of values) {
+    const btn = tokenButton(v, 'fx-cell num', onTap);
+    buttons.set(v, btn);
+    el.append(btn);
+  }
+  let hidden = 0;
+  return {
+    el,
+    frame(elapsedMs) {
+      const due = hiddenCount(spec, elapsedMs);
+      for (; hidden < due; hidden += 1) {
+        const btn = buttons.get(hidden + 1);
+        btn?.classList.add('is-blank');
+        btn?.setAttribute('aria-label', t('focus.hiddenAria'));
+      }
+    },
+    reveal() {
+      for (const btn of buttons.values()) {
+        btn.classList.remove('is-blank');
+        btn.removeAttribute('aria-label');
+      }
+      el.classList.add('is-revealed');
+    },
+  };
 }
 
 function ringBoard(spec: FocusSpec, onTap: OnTap): Board {
@@ -125,7 +164,7 @@ function flyBoard(spec: FocusSpec, onTap: OnTap): Board {
 }
 
 const BOARDS: Record<FocusSpec['game'], (spec: FocusSpec, onTap: OnTap) => Board> = {
-  grid: gridBoard, rings: ringBoard, fly: flyBoard,
+  grid: gridBoard, rings: ringBoard, fly: flyBoard, vanish: vanishBoard,
 };
 
 /** Zeichnet das Spielfeld, zählt 3-2-1 und startet die Uhr; liefert die Aufräum-Funktion. onDone kommt genau einmal. */
@@ -168,7 +207,8 @@ export function renderPlay(spec: FocusSpec, onDone: (play: FocusPlay) => void): 
     finished = true;
     if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
     board.el.classList.add('is-done');
-    later(() => onDone(play), END_DELAY_MS);
+    board.reveal?.();
+    later(() => onDone(play), board.reveal ? REVEAL_DELAY_MS : END_DELAY_MS);
   };
 
   const miss = (btn: HTMLButtonElement): void => {
@@ -244,6 +284,9 @@ export function renderPlay(spec: FocusSpec, onDone: (play: FocusPlay) => void): 
   const countEl = h('div', { class: 'fx-count' },
     countNum,
     h('p', { class: 'fx-count-meta num' }, t('focus.countMeta', { n: spec.total, s: spec.durationMs / 1000 })),
+    spec.vanish
+      ? h('p', { class: 'fx-count-note' }, t('focus.vanishNote', { preview: fmtSeconds(spec.vanish.previewMs), step: fmtSeconds(spec.vanish.stepMs) }))
+      : null,
     spec.fade ? null : h('p', { class: 'fx-count-note' }, t('focus.noFadeNote')));
   const boardWrap = h('div', { class: 'fx-board is-waiting' }, board.el, countEl);
 

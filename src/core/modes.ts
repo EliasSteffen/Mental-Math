@@ -8,7 +8,10 @@ import { isFocusMode } from './focus.ts'; // Fokus-Spiele
 import { CATEGORIES, SUBTYPES } from './catalog.ts';
 
 /** Fokus-Spiele: Modus → Name der Spielart */
-const FOCUS_GAME_NAME = { 'focus:grid': 'focus.gameGrid', 'focus:rings': 'focus.gameRings', 'focus:fly': 'focus.gameFly' } as const;
+const FOCUS_GAME_NAME = {
+  'focus:grid': 'focus.gameGrid', 'focus:rings': 'focus.gameRings', 'focus:fly': 'focus.gameFly',
+  'focus:vanish': 'focus.gameVanish', 'focus:chimp': 'focus.gameChimp',
+} as const;
 
 const SPECIAL = ['all', 'weak', 'review', 'daily', 'retry', 'custom', 'challenge', 'placement', 'duel', 'warmup'] as const; // v9 I: duel, v10 C: warmup
 

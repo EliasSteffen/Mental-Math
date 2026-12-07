@@ -69,6 +69,7 @@ test('Defaults, alte Daten werden ergänzt (In-Memory)', () => {
     xp: { earned: 0, seen: 0, bonus: 0, spent: 0 }, purchases: {}, frame: '', freezesBought: [], streakRepairs: [], comebackDays: [], // v10
     questLog: {}, chests: {}, lpSeen: -1,
     focusLevels: {}, // Fokus-Spiele
+    focusChimp: { best: 0, rounds: 0 },
     playSetup: { chain: { level: 1, stepMs: 1200 }, parallel: { level: 1, intervalMs: 4000, durationMs: 45000 } },
   });
   assert.deepEqual(getReviews(), {});

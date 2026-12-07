@@ -253,6 +253,8 @@ export interface Settings {
   lpSeen: number;
   /** Fokus-Spiele: Level und Rekord je Spielart (src/core/focus.ts) */
   focusLevels: FocusProgressMap;
+  /** Fokus · Schimpansen-Test: Rekord und Serien (src/core/focus.ts) */
+  focusChimp: ChimpStats;
   /** Zuletzt gewählte Einstellungen von Kettenrechnen und Parallel: der Spielstart startet damit mit einem Tipp */
   playSetup: PlaySetup;
 }
@@ -312,10 +314,15 @@ export interface ChainTask { start: number; steps: Array<{ op: ChainOp; value: n
 
 // ---------- Fokus-Spiele: Zahlen in Reihenfolge finden (src/core/focus.ts) ----------
 /** 'grid' = feste Tafel (Schulte-Tabelle), 'rings' = drehende Ringe, 'fly' = frei schwebende Zahlen */
-export type FocusGame = 'grid' | 'rings' | 'fly';
+/** Fokus-Spielarten mit Level-Leiter (je 20 Level, passt sich nach jeder Runde an) */
+export type FocusLadderGame = 'grid' | 'rings' | 'fly' | 'vanish';
+/** Alle Fokus-Spielarten; der Schimpansen-Test steigert sich innerhalb einer Serie selbst */
+export type FocusGame = FocusLadderGame | 'chimp';
 /** level = aktuelles Level (passt sich an, 1–20), top = höchstes geschafftes Level (0 = keins), rounds = Runden */
 export interface FocusProgress { level: number; top: number; rounds: number }
-export type FocusProgressMap = Partial<Record<FocusGame, FocusProgress>>;
+export type FocusProgressMap = Partial<Record<FocusLadderGame, FocusProgress>>;
+/** Schimpansen-Test: meiste Zahlen in einem geschafften Versuch, gespielte Serien */
+export interface ChimpStats { best: number; rounds: number }
 
 // ---------- Paralleles Kettenrechnen (Multi-Chain Working Memory) ----------
 export interface ParallelChain {

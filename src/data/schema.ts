@@ -1,6 +1,6 @@
 // Defaults und Normalisierung der Anwendungsdaten (State v2-Sicht). Keine Abhängigkeit zu Adaptern/Repository.
 import type {
-  Activity, Attempt, DailyResult, FocusProgressMap, Level, ParallelStats, PlaySetup, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
+  Activity, Attempt, ChimpStats, DailyResult, FocusProgressMap, Level, ParallelStats, PlaySetup, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
 } from '../types.ts';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   xp: { earned: 0, seen: 0, bonus: 0, spent: 0 }, purchases: {}, frame: '', freezesBought: [], streakRepairs: [], comebackDays: [],
   questLog: {}, chests: {}, lpSeen: -1,
   focusLevels: {}, // Fokus-Spiele
+  focusChimp: { best: 0, rounds: 0 },
   playSetup: { chain: { level: 1, stepMs: 1200 }, parallel: { level: 1, intervalMs: 4000, durationMs: 45000 } },
 };
 
@@ -154,7 +155,7 @@ export function normalizeChests(v: unknown): Settings['chests'] {
   return out;
 }
 
-const FOCUS_GAME_KEYS = ['grid', 'rings', 'fly'] as const;
+const FOCUS_GAME_KEYS = ['grid', 'rings', 'fly', 'vanish'] as const;
 const okCount = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
 
 /** Fokus-Spiele: nur bekannte Spielarten, ganze Zahlen in sinnvollen Grenzen (Level 1–20); Kaputtes fällt weg. */
@@ -195,6 +196,12 @@ export function normalizePlaySetup(raw: unknown): PlaySetup {
   };
 }
 
+/** Schimpansen-Test: Rekord 0–25 Zahlen, Serien; Kaputtes → Neustart. */
+export function normalizeFocusChimp(raw: unknown): ChimpStats {
+  if (isObj(raw) && okCount(raw.best, 0, 25) && okCount(raw.rounds, 0, 1_000_000)) return { best: raw.best, rounds: raw.rounds };
+  return { best: 0, rounds: 0 };
+}
+
 export function normalizeSettings(raw: unknown): Settings {
   // `focusBest`: Bestwerte der ersten Fokus-Fassung (nur kurz auf develop), seit den Leveln ersetzt durch `focusLevels`
   const { focusBest: _legacyFocus, ...s }: Record<string, unknown> = isObj(raw) ? raw : {};
@@ -225,6 +232,7 @@ export function normalizeSettings(raw: unknown): Settings {
     lpSeen: isInt(s.lpSeen, -1, 1000) ? s.lpSeen : -1,
     focusLevels: normalizeFocusLevels(s.focusLevels), // Fokus-Spiele
     playSetup: normalizePlaySetup(s.playSetup),
+    focusChimp: normalizeFocusChimp(s.focusChimp),
   };
 }
 

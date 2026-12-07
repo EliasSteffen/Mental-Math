@@ -1,8 +1,9 @@
-// Fokus · Spielstart (Fokus-Modus): drei Spielkarten (Tafel, Ringe, Flug) mit Level und Rekord – ein Tipp startet.
-// Das Level stellt niemand ein: Es passt sich nach jeder Runde an (src/core/focus.ts nextLevel). Im Dock geht es mit der
-// zuletzt gespielten Spielart weiter.
-import type { FocusGame, FocusProgress } from '../../types.ts';
-import { FOCUS_GAMES, FOCUS_MAX_LEVEL, NEW_PROGRESS, focusGameOf } from '../../core/focus.ts';
+// Fokus · Spielstart (Fokus-Modus): Karten in zwei Gruppen – „Suchen“ (Tafel, Ringe, Flug) und „Merken“ (Verschwinden,
+// Schimpanse) – mit Level bzw. Rekord. Ein Tipp startet. Das Level stellt niemand ein: Es passt sich nach jeder Runde an
+// (src/core/focus.ts nextLevel); der Schimpansen-Test steigert sich innerhalb der Serie. Im Dock geht es mit der zuletzt
+// gespielten Spielart weiter.
+import type { FocusGame, FocusLadderGame, FocusProgress } from '../../types.ts';
+import { CHIMP_MAX, FOCUS_MAX_LEVEL, FOCUS_MEMORY_GAMES, FOCUS_SEARCH_GAMES, NEW_PROGRESS, focusGameOf } from '../../core/focus.ts';
 import { getSessions, getSettings } from '../../data/storage.ts';
 import { app, h, svg, appendChildren } from '../../ui/dom.ts';
 import { button, focusHead, fold, group } from '../../ui/kit.ts';
@@ -13,16 +14,19 @@ export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-const NAME: Record<FocusGame, 'focus.gameGrid' | 'focus.gameRings' | 'focus.gameFly'> = {
-  grid: 'focus.gameGrid', rings: 'focus.gameRings', fly: 'focus.gameFly',
+type NameKey = 'focus.gameGrid' | 'focus.gameRings' | 'focus.gameFly' | 'focus.gameVanish' | 'focus.gameChimp';
+type SubKey = 'focus.gameGridSub' | 'focus.gameRingsSub' | 'focus.gameFlySub' | 'focus.gameVanishSub' | 'focus.gameChimpSub';
+
+const NAME: Record<FocusGame, NameKey> = {
+  grid: 'focus.gameGrid', rings: 'focus.gameRings', fly: 'focus.gameFly', vanish: 'focus.gameVanish', chimp: 'focus.gameChimp',
 };
-const SUB: Record<FocusGame, 'focus.gameGridSub' | 'focus.gameRingsSub' | 'focus.gameFlySub'> = {
-  grid: 'focus.gameGridSub', rings: 'focus.gameRingsSub', fly: 'focus.gameFlySub',
+const SUB: Record<FocusGame, SubKey> = {
+  grid: 'focus.gameGridSub', rings: 'focus.gameRingsSub', fly: 'focus.gameFlySub', vanish: 'focus.gameVanishSub', chimp: 'focus.gameChimpSub',
 };
 
 export const gameName = (game: FocusGame): string => t(NAME[game]);
 
-export const progressOf = (game: FocusGame): FocusProgress => getSettings().focusLevels[game] ?? NEW_PROGRESS;
+export const progressOf = (game: FocusLadderGame): FocusProgress => getSettings().focusLevels[game] ?? NEW_PROGRESS;
 
 /** Zuletzt gespielte Spielart (jüngste Fokus-Runde); ohne Runde die Tafel. */
 export function lastGame(): FocusGame {
@@ -34,15 +38,24 @@ export function lastGame(): FocusGame {
   return best?.game ?? 'grid';
 }
 
-/** Kleines Bild je Spielart (dekorativ): Raster, Ringe mit Punkten, verstreute Punkte mit Flugbahn. */
+/** Kleines Bild je Spielart (dekorativ). */
 function art(game: FocusGame): SVGSVGElement {
   const root = svg('svg', { class: 'fx-art', viewBox: '0 0 48 48', 'aria-hidden': 'true', focusable: 'false' });
   const dot = (cx: number, cy: number, r = 3.2, cls = 'fx-art-dot'): void => { root.append(svg('circle', { cx, cy, r, class: cls })); };
-  if (game === 'grid') {
-    for (let i = 0; i < 3; i += 1) {
-      for (let j = 0; j < 3; j += 1) {
-        root.append(svg('rect', { x: 7 + j * 12, y: 7 + i * 12, width: 10, height: 10, rx: 2.5, class: i === 1 && j === 1 ? 'fx-art-hot' : 'fx-art-cell' }));
-      }
+  const cell = (x: number, y: number, cls: string, size = 10): void => {
+    root.append(svg('rect', { x, y, width: size, height: size, rx: 2.5, class: cls }));
+  };
+  if (game === 'grid' || game === 'vanish') {
+    // Tafel: Raster, die Mitte hervorgehoben; Verschwinden: die ersten Felder schon leer (gefüllt), eines gesucht
+    const filled = game === 'vanish' ? new Set([0, 1, 3]) : new Set<number>();
+    for (let i = 0; i < 9; i += 1) {
+      const hot = game === 'grid' ? i === 4 : i === 5;
+      cell(7 + (i % 3) * 12, 7 + Math.floor(i / 3) * 12, hot ? 'fx-art-hot' : filled.has(i) ? 'fx-art-blank' : 'fx-art-cell');
+    }
+  } else if (game === 'chimp') {
+    // Verstreute Felder auf leerem Raster, eines gesucht
+    for (const [x, y, cls] of [[6, 6, 'fx-art-blank'], [30, 10, 'fx-art-blank'], [16, 22, 'fx-art-hot'], [34, 30, 'fx-art-blank'], [8, 34, 'fx-art-blank']] as const) {
+      cell(x, y, cls, 9);
     }
   } else if (game === 'rings') {
     for (const r of [8, 15, 21]) root.append(svg('circle', { cx: 24, cy: 24, r, class: 'fx-art-track' }));
@@ -54,46 +67,65 @@ function art(game: FocusGame): SVGSVGElement {
   return root;
 }
 
-/** Spielkarte: Bild, Name, Kurzbeschreibung bzw. Rekord, Level groß rechts, darunter der Weg bis Level 20. */
-function gameCard(game: FocusGame, onPlay: (game: FocusGame) => void): HTMLButtonElement {
+/** Kurzbeschreibung; bewegte Spielarten mit „Bewegung reduzieren“: ein Hinweis statt der Beschreibung. */
+const subText = (game: FocusGame): string =>
+  (game === 'rings' || game === 'fly') && prefersReducedMotion() ? t('focus.movingNote') : t(SUB[game]);
+
+/** Was die Karte rechts groß zeigt und wie weit die Linie unten reicht. */
+function cardStats(game: FocusGame): { label: string; value: string; fill: number; record: string; aria: string } {
+  const sub = subText(game);
+  if (game === 'chimp') {
+    const { best } = getSettings().focusChimp;
+    const record = best > 0 ? t('focus.recordChimp', { n: best }) : t('focus.recordChimpNone');
+    return {
+      label: t('focus.rowRecord'), value: best > 0 ? String(best) : t('focus.noValue'), fill: best / CHIMP_MAX, record,
+      aria: t('focus.cardAriaChimp', { game: gameName(game), sub, record }),
+    };
+  }
   const p = progressOf(game);
-  const moving = game !== 'grid' && prefersReducedMotion();
-  const sub = moving ? t('focus.movingNote') : t(SUB[game]);
   const record = p.top > 0 ? t('focus.record', { n: p.top }) : t('focus.recordNone');
-  const btn = h('button', {
-    type: 'button', class: 'fx-game press',
-    'aria-label': t('focus.cardAria', { game: gameName(game), level: p.level, sub, record }),
-    onclick: () => onPlay(game),
-  },
-  h('span', { class: 'fx-game-art' }, art(game)),
-  h('span', { class: 'fx-game-body' },
-    h('span', { class: 'fx-game-name' }, gameName(game)),
-    h('span', { class: 'fx-game-sub' }, sub),
-    h('span', { class: 'fx-game-meta' }, record)),
-  h('span', { class: 'fx-game-level' },
-    h('span', { class: 'fx-game-level-label' }, t('common.level')),
-    h('span', { class: 'fx-game-level-num num' }, String(p.level))),
-  h('span', { class: 'fx-game-bar' }, h('span', { class: 'fx-game-bar-fill' })));
-  btn.style.setProperty('--p', String(p.level / FOCUS_MAX_LEVEL));
+  return {
+    label: t('common.level'), value: String(p.level), fill: p.level / FOCUS_MAX_LEVEL, record,
+    aria: t('focus.cardAria', { game: gameName(game), level: p.level, sub, record }),
+  };
+}
+
+/** Spielkarte: Bild, Name, Kurzbeschreibung und Rekord, rechts Level (bzw. Rekord) groß, darunter eine feine Linie. */
+function gameCard(game: FocusGame, onPlay: (game: FocusGame) => void): HTMLButtonElement {
+  const st = cardStats(game);
+  const sub = subText(game);
+  const btn = h('button', { type: 'button', class: 'fx-game press', 'aria-label': st.aria, onclick: () => onPlay(game) },
+    h('span', { class: 'fx-game-art' }, art(game)),
+    h('span', { class: 'fx-game-body' },
+      h('span', { class: 'fx-game-name' }, gameName(game)),
+      h('span', { class: 'fx-game-sub' }, sub),
+      h('span', { class: 'fx-game-meta' }, st.record)),
+    h('span', { class: 'fx-game-level' },
+      h('span', { class: 'fx-game-level-label' }, st.label),
+      h('span', { class: 'fx-game-level-num num' }, st.value)),
+    h('span', { class: 'fx-game-bar' }, h('span', { class: 'fx-game-bar-fill' })));
+  btn.style.setProperty('--p', String(Math.min(1, st.fill)));
   return btn;
 }
 
 export function renderLaunch({ onPlay }: { onPlay: (game: FocusGame) => void }): void {
   const last = lastGame();
-  const lastLevel = progressOf(last).level;
+  const cards = (games: readonly FocusGame[]): HTMLElement => h('div', { class: 'fx-games' }, ...games.map((g) => gameCard(g, onPlay)));
   app.replaceChildren();
   appendChildren(app, [
     focusHead({ title: t('focus.title') }),
     h('div', { class: 'stage is-start fx-launch' },
       h('p', { class: 'play-intro' }, t('focus.intro')),
-      group(t('focus.pickGame'), h('div', { class: 'fx-games' }, ...FOCUS_GAMES.map((g) => gameCard(g, onPlay)))),
+      group(t('focus.groupSearch'), cards(FOCUS_SEARCH_GAMES)),
+      group(t('focus.groupMemory'), cards(FOCUS_MEMORY_GAMES)),
       fold({
         label: t('focus.whyTitle'),
         children: [h('div', { class: 'fx-why' },
-          h('p', null, t('focus.why1')), h('p', null, t('focus.why2')), h('p', null, t('focus.why3')))],
+          h('p', null, t('focus.why1')), h('p', null, t('focus.why2')), h('p', null, t('focus.why4')), h('p', null, t('focus.why3')))],
       })),
     playDock(button({
-      label: t('focus.playGame', { game: gameName(last) }), meta: t('common.levelN', { n: lastLevel }),
+      label: t('focus.playGame', { game: gameName(last) }),
+      meta: last === 'chimp' ? undefined : t('common.levelN', { n: progressOf(last).level }),
       kind: 'primary', icon: 'play', full: true, onClick: () => onPlay(last),
     })),
   ]);

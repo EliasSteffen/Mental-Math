@@ -1,17 +1,24 @@
-// Fokus-Spiele (docs/FOKUS-SPIELE.md): Zahlen 1 … N der Reihe nach antippen, auf Zeit.
-// Drei Spielarten: „Tafel“ (feste Schulte-Tabelle), „Ringe“ (drehende Ringe) und „Flug“ (Zahlen schweben frei,
-// weichen einander aus und mischen sich). Je Spielart 20 Level; das Level passt sich nach jeder Runde selbst an.
+// Fokus-Spiele (docs/FOKUS-SPIELE.md): Zahlen 1 … N der Reihe nach antippen.
+// Suchen (auf Zeit): „Tafel“ (feste Schulte-Tabelle), „Ringe“ (drehende Ringe), „Flug“ (Zahlen schweben frei, weichen
+// einander aus und mischen sich). Merken: „Verschwinden“ (Tafel, deren Zahlen nach kurzem Blick der Reihe nach
+// verschwinden – nur die Knöpfe bleiben) und der Schimpansen-Test (nach der 1 sind alle übrigen verdeckt).
+// Die vier Spielarten mit Leiter haben je 20 Level; das Level passt sich nach jeder Runde selbst an. Der
+// Schimpansen-Test steigert sich innerhalb einer Serie: jeder geschaffte Versuch eine Zahl mehr, drei Fehler beenden sie.
 // DOM-frei: Aufbau mit injizierbarem RNG (Tests: mulberry32). Spielzustand rein; nur der Schwarm (Flug) wird aus
 // Effizienzgründen an Ort und Stelle fortgeschrieben (stepSwarm).
-import type { FocusGame, FocusProgress } from '../types.ts';
+import type { ChimpStats, FocusGame, FocusLadderGame, FocusProgress } from '../types.ts';
 
-export const FOCUS_GAMES: readonly FocusGame[] = ['grid', 'rings', 'fly'];
+/** Spielarten mit Level-Leiter */
+export const FOCUS_GAMES: readonly FocusLadderGame[] = ['grid', 'rings', 'fly', 'vanish'];
+/** Spielstart: „Suchen“ und „Merken“ */
+export const FOCUS_SEARCH_GAMES: readonly FocusGame[] = ['grid', 'rings', 'fly'];
+export const FOCUS_MEMORY_GAMES: readonly FocusGame[] = ['vanish', 'chimp'];
 export const FOCUS_MAX_LEVEL = 20;
 
 /* ---------- Level-Leiter ---------- */
 
 export interface FocusSpec {
-  game: FocusGame;
+  game: FocusLadderGame;
   level: number;
   total: number;
   durationMs: number;
@@ -27,6 +34,11 @@ export interface FocusSpec {
   wobble: number;
   /** Ringe und Flug: Durchmesser einer Zahl als Anteil der Feldbreite */
   token: number;
+  /**
+   * Verschwinden: nach previewMs verschwindet die 1, danach alle stepMs die nächste Zahl (nur die Beschriftung, der
+   * Knopf bleibt). Wer schneller ist als das Verschwinden, spielt einfach; wer zurückfällt, muss sich die Plätze merken.
+   */
+  vanish: { previewMs: number; stepMs: number } | null;
 }
 
 /** Höhe des Flug-Felds in Feldbreiten (hochkant: nutzt den Platz auf dem Telefon). */
@@ -52,10 +64,28 @@ export function ringCountsFor(total: number): number[] {
  * - Tafel: je vier Level eine Größe (3 × 3 … 7 × 7); innerhalb: blass + viel Zeit, blass + knapp, ohne + viel, ohne + knapp.
  * - Ringe: 8 → 34 Zahlen, Grundtempo 6 → 34 °/s, ab Level 11 schwanken die Ringe, ab Level 7 kein Ausgrauen.
  * - Flug: 6 → 25 Zahlen, Tempo 0,06 → 0,29 Feldbreiten/s, ab Level 7 kein Ausgrauen.
+ * - Verschwinden: Level 1–5 Tafel 3 × 3, 6–12 4 × 4, 13–20 5 × 5. Innerhalb einer Größe wird der erste Blick kürzer
+ *   (Seite × 1 s → die Hälfte) und das Verschwinden schneller (3 × 3: 1,6 → 0,7 s je Zahl, 4 × 4: 1,4 → 0,6 s,
+ *   5 × 5: 1,2 → 0,5 s); in der zweiten Hälfte jeder Größe werden auch gefundene Zahlen nicht mehr blass.
  */
-export function focusSpec(game: FocusGame, rawLevel: number): FocusSpec {
+export function focusSpec(game: FocusLadderGame, rawLevel: number): FocusSpec {
   const level = clampLevel(rawLevel);
-  const base = { game, level, side: 0, ringCounts: [] as number[], speed: 0, wobble: 0, token: 0.12 };
+  const base = { game, level, side: 0, ringCounts: [] as number[], speed: 0, wobble: 0, token: 0.12, vanish: null };
+  if (game === 'vanish') {
+    const [side, from, to] = level <= 5 ? [3, 1, 5] : level <= 12 ? [4, 6, 12] : [5, 13, 20];
+    const f = (level - from) / (to - from);
+    const total = side * side;
+    const stepFrom = 1600 - (side - 3) * 200;
+    const stepTo = 700 - (side - 3) * 100;
+    return {
+      ...base, side, total, fade: f < 0.5,
+      vanish: {
+        previewMs: Math.round((side * 1000 * (1 - f / 2)) / 100) * 100,
+        stepMs: Math.round((stepFrom + (stepTo - stepFrom) * f) / 50) * 50,
+      },
+      durationMs: roundTime(total * lerpLevel(level, 3, 2)),
+    };
+  }
   if (game === 'grid') {
     const side = 3 + Math.floor((level - 1) / 4);
     const step = (level - 1) % 4;
@@ -79,6 +109,17 @@ export function focusSpec(game: FocusGame, rawLevel: number): FocusSpec {
     token: total > 22 ? 0.1 : total > 16 ? 0.11 : 0.12,
     durationMs: roundTime(total * lerpLevel(level, 2.8, 2)),
   };
+}
+
+/** Verschwinden: Zeitpunkt (ms nach Start), ab dem die Zahl value nicht mehr zu sehen ist; ohne Verschwinden nie. */
+export function vanishAt(spec: FocusSpec, value: number): number {
+  return spec.vanish ? spec.vanish.previewMs + (value - 1) * spec.vanish.stepMs : Infinity;
+}
+
+/** Verschwinden: wie viele Zahlen (1 … k) zum Zeitpunkt elapsedMs schon unbeschriftet sind. */
+export function hiddenCount(spec: FocusSpec, elapsedMs: number): number {
+  if (!spec.vanish || elapsedMs < spec.vanish.previewMs) return 0;
+  return Math.min(spec.total, Math.floor((elapsedMs - spec.vanish.previewMs) / spec.vanish.stepMs) + 1);
 }
 
 /* ---------- Automatische Anpassung ---------- */
@@ -380,7 +421,7 @@ export function tickFocus(p: FocusPlay, elapsedMs: number): FocusPlay {
 export const remainingMs = (p: FocusPlay, elapsedMs: number): number => Math.max(0, p.spec.durationMs - elapsedMs);
 
 export interface FocusResult {
-  game: FocusGame;
+  game: FocusLadderGame;
   level: number;
   total: number;
   found: number;
@@ -411,9 +452,70 @@ export function scoreFocus(p: FocusPlay): FocusResult {
   };
 }
 
+/* ---------- Schimpansen-Test ---------- */
+
+/** Feld des Schimpansen-Tests: 5 Spalten × 7 Zeilen (hochkant), die meisten Felder bleiben leer. */
+export const CHIMP_COLS = 5;
+export const CHIMP_ROWS = 7;
+/** Erster Versuch mit 4 Zahlen; jeder geschaffte Versuch eine mehr, höchstens 25. */
+export const CHIMP_START = 4;
+export const CHIMP_MAX = 25;
+/** Drei Fehler beenden die Serie. */
+export const CHIMP_STRIKES = 3;
+
+/** n Zahlen auf verschiedene, zufällige Felder: Index = Zahl − 1, Wert = Feld (0 … Spalten × Zeilen − 1, zeilenweise). */
+export function chimpLayout(n: number, rng: () => number = Math.random): number[] {
+  const cells = Array.from({ length: CHIMP_COLS * CHIMP_ROWS }, (_, i) => i);
+  return shuffled(cells, rng).slice(0, Math.max(1, Math.min(n, cells.length)));
+}
+
+/** Ein Versuch: nächste gesuchte Zahl; nach der 1 sind die übrigen verdeckt; ein falscher Tipp beendet ihn. */
+export interface ChimpTrial { n: number; next: number; failed: boolean; done: boolean }
+
+export const createChimpTrial = (n: number): ChimpTrial => ({ n, next: 1, failed: false, done: false });
+/** Verdeckt, sobald die 1 getippt ist. */
+export const chimpMasked = (t: ChimpTrial): boolean => t.next > 1;
+
+export function chimpTap(t: ChimpTrial, value: number): ChimpTrial {
+  if (t.done) return t;
+  if (value !== t.next) return { ...t, failed: true, done: true };
+  const next = t.next + 1;
+  return { ...t, next, done: next > t.n };
+}
+
+/** Eine Serie: aktuelle Zahl der Felder, Fehler, beste geschaffte Zahl, Versuche, Punkte (10 × n je geschafftem Versuch). */
+export interface ChimpRun { n: number; strikes: number; best: number; trials: number; cleared: number; points: number; done: boolean }
+
+export const createChimpRun = (): ChimpRun => ({ n: CHIMP_START, strikes: 0, best: 0, trials: 0, cleared: 0, points: 0, done: false });
+
+/** Versuch ausgewertet: geschafft → eine Zahl mehr (bei CHIMP_MAX endet die Serie); sonst ein Fehler, gleiche Zahl. */
+export function chimpTrialDone(run: ChimpRun, ok: boolean): ChimpRun {
+  if (run.done) return run;
+  const trials = run.trials + 1;
+  if (ok) {
+    const top = run.n >= CHIMP_MAX;
+    return {
+      ...run, trials, cleared: run.cleared + 1, best: Math.max(run.best, run.n), points: run.points + run.n * 10,
+      n: top ? run.n : run.n + 1, done: top,
+    };
+  }
+  const strikes = run.strikes + 1;
+  return { ...run, trials, strikes, done: strikes >= CHIMP_STRIKES };
+}
+
+export const NEW_CHIMP_STATS: ChimpStats = { best: 0, rounds: 0 };
+
+export function updateChimpStats(prev: ChimpStats | undefined, run: ChimpRun): ChimpStats {
+  const p = prev ?? NEW_CHIMP_STATS;
+  return { best: Math.max(p.best, run.best), rounds: p.rounds + 1 };
+}
+
+/* ---------- Session ---------- */
+
+const FOCUS_MODES: readonly string[] = ['focus:grid', 'focus:rings', 'focus:fly', 'focus:vanish', 'focus:chimp'];
+
 /** Session-Modus einer Fokus-Runde (zählt wie Ketten und Parallel fürs Tagesziel). */
 export const focusMode = (game: FocusGame): `focus:${FocusGame}` => `focus:${game}`;
-export const isFocusMode = (mode: string): mode is `focus:${FocusGame}` =>
-  mode === 'focus:grid' || mode === 'focus:rings' || mode === 'focus:fly';
+export const isFocusMode = (mode: string): mode is `focus:${FocusGame}` => FOCUS_MODES.includes(mode);
 /** Spielart einer Session (für „Weiterspielen“) oder null. */
 export const focusGameOf = (mode: string): FocusGame | null => (isFocusMode(mode) ? (mode.slice(6) as FocusGame) : null);
