@@ -1,0 +1,126 @@
+/* v16 Gehirn-Workout (docs/PLAN-v16-gehirn-workout.md): Zeichen der Bereiche, Workout-Karte auf Heute, Spiele und
+   Bereichsseite, Workout im Fokus-Modus, Sprint, Gehirnprofil im Tab Profil. Bereichsfarben (--dom, --dom-fill,
+   --dom-tint aus .dom-<bereich>, tokens.css) nur für Flächen, Balken und Leisten; Text bleibt in Textfarbe. */
+@layer views {
+  /* ---------- Zeichen eines Bereichs (ui/domain.ts) ---------- */
+  .dom-mark {
+    --mark-size:36px;
+    display:inline-flex; flex:none; align-items:center; justify-content:center;
+    width:var(--mark-size); height:var(--mark-size); border-radius:calc(var(--mark-size) * .28);
+    background:var(--dom-fill, var(--muted)); color:#FFFFFF;
+  }
+  .dom-mark.is-muted { background:var(--surface-2); color:var(--muted); }
+  .dom-symbol { display:block; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .dom-symbol .is-solid { fill:currentColor; }
+  .dom-score-card .progress-bar, .bp-row .progress-bar { background:var(--dom, var(--accent)); }
+
+  /* ---------- Heute: Workout-Karte ---------- */
+  .wo-card > .list { margin-top:var(--space-4); background:none; box-shadow:none; border-block:1px solid var(--border); border-radius:0; }
+  .wo-card .wo-row { min-height:60px; padding-inline:0; gap:14px; }
+  .wo-card .wo-row .row-label { font-weight:var(--weight-semibold); }
+  .wo-row.is-played .row-label, .wo-row.is-played .row-sub { color:var(--muted); }
+  .wo-row-done { display:inline-flex; color:var(--good); }
+  .wo-card > .fk-go { margin-top:var(--space-4); }
+  .wo-pick {
+    display:flex; align-items:center; justify-content:center; min-height:var(--hit-min); margin-top:var(--space-2);
+    font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--accent-text); text-decoration:none;
+  }
+  .today-profile { color:inherit; text-decoration:none; }
+
+  /* Niedrige Telefone (375 × 667): Heute passt ohne Scrollen auf einen Bildschirm (tests/visual, noVerticalScroll).
+     Zuerst fallen der Profilwert im Status (steht im Tab Profil) und der Grund weg, die Zeilen werden niedriger. */
+  @media (max-width: 719px) and (max-height: 720px) {
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-profile,
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .fk-dot:has(+ .today-profile) { display:none; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card .today-reason { display:none; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card > .list { margin-top:var(--space-3); }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card .wo-row { min-height:50px; padding-block:7px; gap:12px; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card > .fk-go { margin-top:var(--space-3); }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-pick { margin-top:0; }
+  }
+
+  /* ---------- Spiele ---------- */
+  .games-case-goal { margin-top:var(--space-3); border-top:1px solid var(--border); }
+  .games-case-goal .control { padding-inline:0; }
+  .games-case > .btn { margin-top:var(--space-4); }
+  .games-domain, .games-friends, .games-soon { display:flex; flex-direction:column; gap:var(--space-2); }
+  .games-domain-head {
+    display:flex; align-items:center; gap:12px; min-height:52px; color:var(--text); text-decoration:none;
+  }
+  .games-domain-title { flex:1; min-width:0; font-size:var(--text-lg); font-weight:var(--weight-bold); }
+  .games-domain-score {
+    font-family:var(--font-num); font-variant-numeric:tabular-nums; font-size:var(--text-lg); font-weight:var(--weight-semibold);
+  }
+  .games-domain-head .row-chevron { color:var(--muted); display:inline-flex; }
+
+  /* ---------- Bereichsseite ---------- */
+  .dom-head { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-2); }
+  .dom-head .large-title { padding:0; margin:0; }
+  .dom-head-sub { font-size:var(--text-md); color:var(--muted); text-wrap:pretty; }
+  .dom-score-card { display:flex; flex-direction:column; gap:var(--space-3); }
+  .dom-score { display:flex; align-items:baseline; gap:4px; font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+  .dom-score-value { font-size:calc(44px * var(--type-scale-cap, 1)); line-height:1.05; font-weight:var(--weight-bold); letter-spacing:-0.02em; }
+  .dom-score-value.is-none { font-family:var(--font); font-size:var(--text-lg); letter-spacing:0; }
+  .dom-score-max { font-size:var(--text-md); color:var(--muted); }
+  .dom-score-card .progress { height:8px; }
+  .dom-score-soon { font-size:var(--text-xs); color:var(--muted); }
+  .dom-play { margin-top:var(--space-2); }
+
+  /* ---------- Workout im Fokus-Modus ---------- */
+  .wo-stage { gap:var(--space-5); }
+  .wo-bar { display:flex; gap:4px; margin:0; padding:0; list-style:none; }
+  .wo-bar-seg { flex:1; height:6px; border-radius:3px; background:color-mix(in srgb, var(--muted) 24%, var(--surface-2)); }
+  .wo-bar-seg.is-done { background:var(--dom); }
+  .wo-bar-seg.is-skipped { background:var(--dom-tint); }
+  .wo-bar-seg.is-now { outline:2px solid var(--dom); outline-offset:1px; }
+  .wo-last {
+    display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:var(--radius-md);
+    background:var(--surface); box-shadow:var(--shadow-1);
+  }
+  .wo-last-icon {
+    display:inline-flex; flex:none; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%;
+    background:var(--dom-tint); color:var(--text);
+  }
+  .wo-last-title { font-weight:var(--weight-semibold); }
+  .wo-last-meta { font-size:var(--text-sm); color:var(--muted); }
+  .wo-next { display:flex; flex-direction:column; gap:var(--space-2); }
+  .wo-next-head { display:flex; align-items:center; gap:12px; }
+  .wo-next-eyebrow { font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--muted); }
+  .wo-next-title {
+    font-size:calc(30px * var(--type-scale-cap, 1)); line-height:1.15; font-weight:var(--weight-bold); letter-spacing:-0.015em;
+    overflow-wrap:anywhere;
+  }
+  .wo-next-title:focus, .wo-next-title:focus-visible { outline:none; }
+  .wo-next-meta { font-size:var(--text-md); font-weight:500; }
+  .wo-next-text, .wo-next-goal { font-size:var(--text-md); line-height:1.45; color:var(--muted); text-wrap:pretty; }
+  .wo-next-goal { padding:10px 12px; border-radius:var(--radius-sm); background:var(--dom-tint); color:var(--text); font-size:var(--text-sm); }
+  .wo-done { gap:var(--space-4); }
+
+  /* ---------- Sprint: Rennen ohne Strecke ---------- */
+  #app.is-sprint .race-track { display:none; }
+  .sprint-intro { gap:var(--space-4); }
+
+  /* ---------- Gehirnprofil (Tab Profil) ---------- */
+  .bp-card { display:flex; flex-direction:column; gap:var(--space-3); }
+  .bp-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); }
+  .bp-overall {
+    font-family:var(--font-num); font-variant-numeric:tabular-nums; font-size:calc(44px * var(--type-scale-cap, 1));
+    line-height:1; font-weight:var(--weight-bold); letter-spacing:-0.02em;
+  }
+  .bp-rows { display:flex; flex-direction:column; }
+  .bp-row {
+    display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:12px;
+    min-height:64px; padding:6px 0; border-top:1px solid var(--border); color:var(--text); text-decoration:none;
+  }
+  .bp-row:first-child { border-top:0; }
+  .bp-row-text { display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .bp-row-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-2); }
+  .bp-row-name { font-weight:var(--weight-semibold); }
+  .bp-row-score { font-family:var(--font-num); font-variant-numeric:tabular-nums; font-weight:var(--weight-bold); font-size:var(--text-lg); }
+  .bp-row-sub { font-size:var(--text-xs); color:var(--muted); }
+  .bp-row .progress { height:6px; }
+  .bp-row .row-chevron { display:inline-flex; color:var(--muted); }
+  .bp-soon { display:flex; flex-wrap:wrap; align-items:center; gap:4px; font-size:var(--text-xs); color:var(--muted); }
+  .bp-explain { font-size:var(--text-xs); }
+  .bp-flame { display:inline-flex; }
+}

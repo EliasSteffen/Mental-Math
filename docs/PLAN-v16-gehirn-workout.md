@@ -1,0 +1,163 @@
+# Plan v16 – Gehirn-Workout: ein Training aus Rechnen, Fokus und Gedächtnis
+
+Stand: 2026-12-07 · Basis: `develop` nach den Fokus-Spielen ([FOKUS-SPIELE.md](FOKUS-SPIELE.md)) · Ziel-Version **3.0.0**
+(neue Navigation, neuer Kern der App)
+
+Entwürfe (Design-Fläche, private Vorschau des PO): [Calchead – Gehirn-Workout: UX-Entwürfe](https://claude.ai/artifact/AjpzTL6bhkoHMz9NCBzXnz).
+Neun Bildschirme: Heute, Workout (Übergang, Rechenspiel, Ergebnis), Spiele, Bereich Fokus, Lernen, Profil und die
+Übersicht „Bereiche & Farben“. **Versioniert** in [`docs/design/gehirn-workout/`](design/gehirn-workout/) (Boards,
+`canvas.json`, README mit Zuordnung Board → Code und den bewussten Abweichungen). Architektur: LikeC4-Ablauf
+`ablauf-workout` in [`docs/architecture/flows.c4`](architecture/flows.c4), Seiten und Kern-Baustein „Gehirn-Workout“ in
+`model-web.c4` und `model-core.c4`.
+
+## 0. Entscheidungen des Product Owners (Fragerunde vom 2026-12-07)
+
+Die App entwickelt sich vom Kopfrechentrainer zum **Gehirnjogging**. Der PO hat zwölf Fragen in drei Runden beantwortet:
+
+| Frage | Entscheidung |
+|---|---|
+| Zielgruppe in einem Jahr | **Erwachsene, Gehirnjogging**: täglich ein paar Minuten den Kopf fit halten; Rechnen ist ein Teil davon |
+| Kern der App | **Tägliches Gehirn-Workout**: jeden Tag ca. 5 Minuten Rechnen, Fokus und Gedächtnis im Wechsel; die App stellt es zusammen |
+| Ideale Sitzung | **Ein Tipp, fertiges Workout**: 3 kurze Spiele aus verschiedenen Bereichen, danach ist das Tagesziel erfüllt |
+| Neue Bereiche später | **Gedächtnis, Logik, Sprache, Reaktion & Wahrnehmung** (alle vier) |
+| Rolle der Fokus-Spiele | **Nach Profil gemischt**: die App wählt nach Stärken und Schwächen, mal mehr Fokus, mal mehr Rechnen |
+| Rechnen im Workout | **Rechnen als Spiele**: Sprint, Ketten, Schätzen, Parallel als eigene Spiele mit Level 1–20, wie die Fokus-Spiele |
+| Fortschritt (höchstens zwei) | **Gehirnprofil** (Wert 0–100 je Bereich) und **Vergleich mit anderen** (Perzentil) |
+| Case-Interview-Inhalte | **Bleiben prominent**: eigenes Ziel „Case Interview“ ganz oben in Spiele, eine Zeile auf Heute |
+| Navigation | **Heute · Spiele · Lernen · Profil** (vier Tabs) |
+| Look | **Ruhig, eine Farbe je Bereich** („Ruhiger Fokus“ bleibt, jeder Bereich bekommt Farbe und Symbol) |
+| Sichtbare Motivation | **Serie & Tagesziel** und **Freunde** (Duell, Rennen) |
+| Länge des Workouts | **Etwa 5 Minuten** |
+
+Daraus folgt, was **wegfällt oder leiser wird** (Prinzip aus v14: erst ausblenden, später löschen):
+- **Liga, Saison und Daily-Rangliste** sind kein eigener Ort mehr. Der Vergleich mit anderen wandert ins Profil
+  (Perzentil je Bereich). Der Liga-Schalter steht auf aus; [PLAN-v15-saison.md](PLAN-v15-saison.md) ist damit
+  zurückgestellt.
+- **XP, Level-Punkte und Shop** sind nicht mehr sichtbar (Schalter `xp`, `shop`). Gekauftes bleibt.
+- Der **Tab Wettkampf entfällt**. Duell, Raketen-Rennen und Wettbewerbe stehen unter *Spiele → Mit Freunden*,
+  offene Einladungen auf *Heute*.
+- **Fortschritt** ist kein Tab mehr: Statistik und Erfolge sind Unterseiten des Profils.
+
+## 1. Informationsarchitektur
+
+| Tab | Route | Inhalt |
+|---|---|---|
+| **Heute** | `#/` | Begrüßung, Serie, Gehirnprofil-Wert; Karte **„Dein Workout heute“** (3 Spiele, Grund, ein Knopf); Zeilen *Case Interview* und offene Einladungen |
+| **Spiele** | `#/spiele` | Ziel *Case Interview*; Bereiche *Rechnen*, *Fokus*, *Gedächtnis* mit ihren Spielen (Level, Linie bis 20); *Mit Freunden*; *Bald dabei* |
+| | `#/spiele/<bereich>` | Bereich: Wert, Verlauf, Spiele mit Level-Leiter, ehrlicher Hinweis „Was Training kann“ |
+| **Lernen** | `#/lernen` | wie bisher: Methoden, dazu Case-Wissen und „Was Gehirntraining kann“ |
+| **Profil** | `#/profil` | Gehirnprofil, Serie, Freunde, darunter Einstellungen; Unterseiten Statistik (`#/fortschritt`), Erfolge (`#/erfolge`), Bereiche (`#/profil/<bereich>`) |
+| (ohne Tab) | `#/workout` | Ablauf des Workouts im Fokus-Modus: Übergang → Spiel → Übergang → … → Ergebnis |
+| (ohne Tab) | `#/sprint` | Rechenspiel Sprint einzeln (Spielstart → Spiel → Ergebnis) |
+
+Alte Adressen bleiben gültig: `#/wettbewerbe`, `#/rangliste`, `#/duell`, `#/rennen`, `#/challenge/…` gehören jetzt
+zum Tab **Spiele**; `#/fortschritt` und `#/erfolge` zum Tab **Profil**; `#/fokus`, `#/chain`, `#/parallel`,
+`#/custom`, `#/train/…` laufen weiter im Fokus-Modus. Waagerechtes Wischen wechselt zwischen den vier Tab-Startseiten
+(`''`, `spiele`, `lernen`, `profil`).
+
+Das Profil ist ab v16 ein **normaler Tab** und keine Modal-Seite mehr (v11). Der Profil-Knopf oben rechts entfällt
+dafür auf allen Tab-Seiten.
+
+## 2. Bereiche, Spiele und Farben
+
+Ein **Bereich** (`DomainId`) bündelt Spiele, die dieselbe Fähigkeit üben. Jeder Bereich hat eine Farbe und ein Symbol.
+Die Reihenfolge ist fest (Farbenblindheit geprüft mit dem Palette-Validator, hell und dunkel, alle Prüfungen bestanden;
+Sprache ↔ Reaktion im dunklen Satz im Bereich 6–8 und daher immer mit Text und Symbol).
+
+| Bereich | Status | Spiele | Hell | Dunkel | Fläche hinter Weiß | Symbol |
+|---|---|---|---|---|---|---|
+| Rechnen | aktiv | Sprint, Ketten, Schätzen, Parallel; Ziel Case Interview | `#7B3FD0` | `#A57BEB` | = hell | Rechenzeichen + × − = |
+| Gedächtnis | aktiv | Verschwinden, Schimpanse | `#2A8540` | `#5BB06C` | = hell | 2 × 2 Felder, eines gefüllt |
+| Fokus | aktiv | Tafel, Ringe, Flug | `#1C80C9` | `#4FA3E3` | = hell | Zielscheibe |
+| Logik | bald | – | `#C77A00` | `#C4862A` | `#A86600` | Würfel |
+| Sprache | bald | – | `#C93D73` | `#E8689A` | = hell | Sprechblase |
+| Reaktion | bald | – | `#009CB5` | `#16A7B8` | `#00869C` | Blitz |
+
+Regeln für Farbe:
+- Farbe zeigt nur, **wohin etwas gehört**: Symbol-Fläche, Balken, Level-Linie, Abschnitt der Workout-Leiste.
+  **Text bleibt immer in Textfarbe** (Kontrast), nie in Bereichsfarbe.
+- Hauptknöpfe sind in Paper **schwarz** (`--primary`), in Night **hell**; andere Themes behalten ihre Akzentfarbe.
+  Blau gehört jetzt dem Bereich Fokus und ist deshalb kein Knopf mehr.
+- Tokens: `--d-<bereich>` (Marke), `--d-<bereich>-fill` (Fläche hinter weißem Symbol), `--d-<bereich>-tint`
+  (heller Grund) in `public/css/tokens.css`; Klassen `.dom-<bereich>` setzen `--dom`, `--dom-fill`, `--dom-tint`.
+
+## 3. Das Workout (`src/core/workout.ts`, DOM-frei)
+
+- **3 Spiele, ca. 5 Minuten**, je ein Spiel aus jedem aktiven Bereich (Rechnen, Fokus, Gedächtnis). Nie zweimal
+  derselbe Bereich hintereinander. Die Reihenfolge wechselt mit dem Tag (Seed aus dem Berliner Tag).
+- **Nach Profil gemischt**: Der schwächste Bereich (niedrigster Profilwert, mit Abstand ≥ 8 zum stärksten) bekommt
+  **2 Runden** statt einer; die Karte sagt warum („Heute mit mehr Gedächtnis: Da hast du am meisten Luft nach oben.“).
+  Ohne Daten (neue Nutzer) ist es ein ausgewogenes Kennenlern-Workout.
+- **Spielwahl im Bereich**: das am längsten nicht gespielte Workout-Spiel des Bereichs. Im Workout: Sprint
+  (Rechnen), Tafel/Ringe/Flug (Fokus), Verschwinden (Gedächtnis). Der Schimpansen-Test hat keine Uhr und bleibt
+  außerhalb des Workouts; Ketten, Schätzen und Parallel kommen dazu, sobald sie eine Level-Leiter haben (Paket G2).
+- **Sprint im Workout** übt die schwächste Rechen-Kategorie („Prozent-Sprint“); mit Ziel *Case Interview* eine
+  Case-Kategorie (Business oder Exhibits).
+- **Level**: jedes Spiel startet auf seinem aktuellen Level und passt es nach jeder Runde an (wie bisher bei Fokus).
+- **Fortschritt des Laufs** liegt geräte-lokal in `localStorage` (`mm.workout`): Wer das Workout unterbricht, macht
+  am selben Tag dort weiter. Jede Runde ist eine normale Session (zählt für Serie und Tagesziel wie bisher).
+- **Tagesziel**: Ein Workout erzeugt mindestens 3 Runden und erfüllt damit das Standard-Tagesziel (3 Runden).
+  Umstellung der Einheit auf „1 Workout“ → Paket W2.
+
+## 4. Gehirnprofil (`src/core/brain-profile.ts`, DOM-frei)
+
+- **Wert je Bereich 0–100**:
+  - Rechnen: Mittel der Kategorie-Scores (`categoryStats`, aus Genauigkeit und Tempo der letzten Versuche) über die
+    aktiven Kategorien mit Daten; ohne Versuche aus dem Sprint-Level.
+  - Fokus: Mittel der Level-Werte von Tafel, Ringe, Flug (nur gespielte); Level 1 → 5, Level 20 → 100.
+  - Gedächtnis: Mittel aus Verschwinden (Level-Wert) und Schimpanse (Rekord 4 → 5 … 25 → 100).
+- **Gesamtwert** = Mittel der Bereiche mit Wert; „Profil 68“ auf Heute.
+- **Schwächster Bereich** steuert das Workout (§3).
+- **Vergleich mit anderen (Perzentil)** braucht Werte aller Spielenden und kommt vom Server (Paket P2:
+  anonyme Verteilung je Bereich, wöchentlich aggregiert, nur mit Einwilligung gesendet). Bis dahin zeigt die App
+  **keine erfundenen Perzentile**: Die Zeile „besser als N %“ erscheint erst, wenn der Server sie liefert.
+
+## 5. Rechnen als Spiele: Sprint (`src/core/sprint.ts`)
+
+- 60 Sekunden, so viele Aufgaben wie möglich (Aufgabenstrom und Bildschirm des Raketen-Rennens, ohne Gegner).
+- **20 Level**: Stufe Leicht (1–7), Mittel (8–14), Schwer (15–20); innerhalb einer Stufe steigt das Ziel
+  (Richtige in 60 s). Aufstieg: Ziel erreicht und höchstens max(2, Ziel/5) Fehler. Bleibt: mindestens 70 % des
+  Ziels. Sonst eine Stufe runter. Grenzen 1 und 20.
+- Fortschritt in `settings.gameLevels.sprint` (`{ level, top, rounds }`, synchronisiert wie `focusLevels`).
+- Session `sprint` (zählt für Serie und Tagesziel). Jede beantwortete Aufgabe wird als Attempt der gespielten
+  Kategorie gespeichert (`mode` = Kategorie): So fließt der Sprint in die Kategoriewerte und damit ins Gehirnprofil.
+- **Kategorie** (`sprintCategory` in `src/core/workout.ts`): zuerst ungespielte Kategorien in Katalog-Reihenfolge
+  (neue Nutzer beginnen mit Multiplikation), dann die mit dem niedrigsten Wert; mit Case-Ziel nur Business und
+  Exhibits. Außerhalb des Workouts wählt man sie im Sprint selbst.
+
+## 6. Pakete
+
+| Paket | Inhalt | Stand |
+|---|---|---|
+| **D1** | Kern: `domains.ts`, `sprint.ts`, `brain-profile.ts`, `workout.ts`, `settings.gameLevels`, Tests | v16 |
+| **N1** | Navigation Heute · Spiele · Lernen · Profil, Routen, Wischen, Profil als Tab, Tests | v16 |
+| **V1** | Heute mit Workout-Karte, Spiele, Bereich, Workout-Ablauf, Sprint, Gehirnprofil im Profil, Bereichsfarben | v16 |
+| **M1** | Schalter: Liga, XP, Shop aus | v16 |
+| **G2** | Level-Leitern für Ketten, Schätzen, Parallel; dann ins Workout | danach |
+| **P2** | Perzentile vom Server (Verteilung je Bereich), Anzeige „besser als N %“ | danach |
+| **W2** | Tagesziel in Workouts statt Runden, Erinnerung „Dein Workout wartet“, Onboarding ohne Rundgang → erstes Workout | danach |
+| **B2** | Neue Bereiche Logik, Sprache, Reaktion (je 2–3 Spiele mit Leiter) | später |
+| **R2** | Aufräumen: Code von Liga, XP, Shop, Quests löschen, wenn die Nutzungsdaten es tragen | später |
+
+## 6a. Umsetzung im Detail (v16)
+
+- **Schalter** (`src/core/features.ts`): `league`, `xp`, `shop` stehen auf `false`. Die Daten laufen weiter (keine
+  Migration); `#/erfolge/liga` und `#/erfolge/shop` leiten auf `#/erfolge` um (`switchedOffRedirect`).
+- **Nutzungsdaten** (`TAP_IDS` in `src/core/nutzung.ts`): neu `today.workout`, `today.pick`, `today.case`,
+  `games.<spiel>`, `games.case|free|custom|placement|duel|race|compete` und `domain.play`; `/workout` und `/sprint`
+  zählen als Spielseiten (`PLAY_PAGES`).
+- **Zurück-Wisch** (`src/core/swipe-back.ts`): Workout und Sprint sind laufende Runden (nie dorthin zurück), Profil
+  und Spiele Tab-Startseiten, Fortschritt und Wettbewerbe Unterseiten. Die feste Swift-Liste (`sessionRoutes`) zieht
+  mit dem nächsten nativen Release nach; bis dahin entscheidet die App über das Plugin.
+- **Rundgang** (`src/features/tour-scripts.ts`): neues Kapitel „Spiele“, Profil über den Tab statt über das Emblem,
+  Erfolge ohne Spielerkarte und Shop.
+- **Fokus-Spiele direkt**: `#/fokus?spiel=<id>` startet ein Spiel ohne Auswahl; „Fertig“ führt dann zur Bereichsseite.
+
+## 7. Offene Punkte
+
+- **Name**: „Calchead“ heißt „Rechenkopf“. Mit Gedächtnis, Logik und Sprache passt er weniger; Store-Texte
+  („Tägliches Kopfrechentraining“) und [MARKE.md](MARKE.md) müssen vor dem Store-Release 3.0.0 neu geprüft werden.
+- **Ehrlichkeit**: Gehirnjogging verbessert belegt die geübten Aufgaben, nicht allgemein Alltag oder Intelligenz
+  ([FOKUS-SPIELE.md](FOKUS-SPIELE.md), „Nicht behaupten“). Das gilt auch für Store-Texte zum Workout.
+- **Screenshot-Tests**: Die Referenzbilder in `tests/visual/__screenshots__` zeigen noch die alte Navigation und
+  müssen über *Actions → Visual → „Referenzbilder neu erzeugen“* erneuert werden.

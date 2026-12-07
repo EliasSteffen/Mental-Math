@@ -10,17 +10,18 @@ import {
 const PREV = 'lernen'; // beliebige Seite, die keine Runde ist
 
 test('Unterseiten erlauben den Wisch, Tab-Startseiten nicht', () => {
-  // v14: Fortschritt ist ein Tab (Zurück erst auf „Alle Statistiken“), Erfolge eine Unterseite davon, Wettkampf hat „Ranglisten & Gruppen“
-  const yes = ['/erfolge/shop', 'erfolge/sammlung', '/lernen/mul-2', '/lernen/x/schritte', '/profil', '/profil/training', '/fortschritt/statistik',
-    '/erfolge', '/wettbewerbe/gruppen', '/analyse', '/quests', '/custom', '/rangliste?board=a', '/duell?d=abc', '/case', '/rennen', '/rennen/reihum', '/rennen/abc123', '/rennen/abc123/live', '#/erfolge/shop'];
+  // v16: Profil und Spiele sind Tabs (Zurück erst auf Unterseiten), Fortschritt und Wettbewerbe Unterseiten davon,
+  // Erfolge eine Unterseite von Profil; Workout und Sprint sind laufende Runden.
+  const yes = ['/erfolge/shop', 'erfolge/sammlung', '/lernen/mul-2', '/lernen/x/schritte', '/profil/training', '/fortschritt', '/fortschritt?x=1',
+    '/fortschritt/statistik', '/wettbewerbe', '/spiele/rechnen', '/erfolge', '/wettbewerbe/gruppen', '/analyse', '/quests', '/custom', '/rangliste?board=a', '/duell?d=abc', '/case', '/rennen', '/rennen/reihum', '/rennen/abc123', '/rennen/abc123/live', '#/erfolge/shop'];
   for (const p of yes) assert.equal(swipeBackAllowed(p, PREV), true, p);
-  const no = ['', '/', '#/', '/lernen', '/fortschritt', '/fortschritt?x=1', '/wettbewerbe', '/wettbewerbe?tab=x', '/lernen?q=1', '/train/add', '/chain', '/parallel', '/einstufung',
-    '/challenge/abc', '/case/random', '/case/c1', '/unbekannt'];
+  const no = ['', '/', '#/', '/lernen', '/profil', '/spiele', '/spiele?x=1', '/lernen?q=1', '/train/add', '/chain', '/parallel', '/einstufung',
+    '/challenge/abc', '/case/random', '/case/c1', '/workout', '/sprint', '/unbekannt'];
   for (const p of no) assert.equal(swipeBackAllowed(p, PREV), false, p);
 });
 
 test('nie zurück in eine Runde, ohne Vorgänger nie', () => {
-  for (const prev of ['/train/add', '/chain', '/parallel', '/einstufung', '/challenge/x', '/case/random', '/case/c1', '#/train/mul?n=5']) {
+  for (const prev of ['/train/add', '/chain', '/parallel', '/einstufung', '/challenge/x', '/case/random', '/case/c1', '#/train/mul?n=5', '/workout', '/sprint']) {
     assert.equal(swipeBackAllowed('/erfolge/shop', prev), false, prev);
   }
   assert.equal(swipeBackAllowed('/erfolge/shop', null), false);
@@ -54,9 +55,10 @@ test('Plugin-Meldung und Web-Geste', () => {
   assert.equal(webSwipeWanted({ ...o, pluginAvailable: true }), false, 'Plugin da: WebKit macht es');
   assert.equal(webSwipeWanted({ ...o, blocked: true }), false);
   assert.equal(webSwipeWanted({ ...o, path: '/lernen/x' }), false, 'macht die alte Swift-Regel schon selbst');
-  assert.equal(webSwipeWanted({ ...o, path: '/profil' }), true);
-  assert.equal(webSwipeWanted({ ...o, path: '/erfolge' }), true, 'v14: Erfolge ist eine Unterseite von Fortschritt');
-  assert.equal(webSwipeWanted({ ...o, path: '/fortschritt' }), false, 'v14: Tab-Startseite');
+  assert.equal(webSwipeWanted({ ...o, path: '/profil' }), false, 'v16: Tab-Startseite');
+  assert.equal(webSwipeWanted({ ...o, path: '/erfolge' }), true, 'v16: Erfolge ist eine Unterseite von Profil');
+  assert.equal(webSwipeWanted({ ...o, path: '/fortschritt' }), true, 'v16: Unterseite von Profil');
+  assert.equal(webSwipeWanted({ ...o, path: '/spiele/fokus' }), true, 'v16: Bereichsseite');
   assert.equal(webSwipeWanted({ ...o, previousPath: null }), false);
 });
 

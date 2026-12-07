@@ -1,6 +1,6 @@
 // Defaults und Normalisierung der Anwendungsdaten (State v2-Sicht). Keine Abhängigkeit zu Adaptern/Repository.
 import type {
-  Activity, Attempt, ChimpStats, DailyResult, FocusProgressMap, Level, ParallelStats, PlaySetup, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
+  Activity, Attempt, ChimpStats, DailyResult, FocusProgressMap, GameProgressMap, Level, ParallelStats, PlaySetup, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
 } from '../types.ts';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   focusLevels: {}, // Fokus-Spiele
   focusChimp: { best: 0, rounds: 0 },
   playSetup: { chain: { level: 1, stepMs: 1200 }, parallel: { level: 1, intervalMs: 4000, durationMs: 45000 } },
+  gameLevels: {}, caseGoal: false, // v16
 };
 
 export const DEFAULT_PARALLEL_STATS: ParallelStats = { nextStart: 2, bestChains: 0, bestCorrectStreak: 0, rounds: 0 };
@@ -158,6 +159,21 @@ export function normalizeChests(v: unknown): Settings['chests'] {
 const FOCUS_GAME_KEYS = ['grid', 'rings', 'fly', 'vanish'] as const;
 const okCount = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
 
+const MATH_GAME_KEYS = ['sprint'] as const;
+
+/** v16: Rechenspiele mit Leiter wie die Fokus-Spiele: nur bekannte Spiele, Level 1–20; Kaputtes fällt weg. */
+export function normalizeGameLevels(raw: unknown): GameProgressMap {
+  if (!isObj(raw)) return {};
+  const out: GameProgressMap = {};
+  for (const key of MATH_GAME_KEYS) {
+    const p = raw[key];
+    if (isObj(p) && okCount(p.level, 1, 20) && okCount(p.top, 0, 20) && okCount(p.rounds, 0, 1_000_000)) {
+      out[key] = { level: p.level, top: p.top, rounds: p.rounds };
+    }
+  }
+  return out;
+}
+
 /** Fokus-Spiele: nur bekannte Spielarten, ganze Zahlen in sinnvollen Grenzen (Level 1–20); Kaputtes fällt weg. */
 export function normalizeFocusLevels(raw: unknown): FocusProgressMap {
   if (!isObj(raw)) return {};
@@ -233,6 +249,8 @@ export function normalizeSettings(raw: unknown): Settings {
     focusLevels: normalizeFocusLevels(s.focusLevels), // Fokus-Spiele
     playSetup: normalizePlaySetup(s.playSetup),
     focusChimp: normalizeFocusChimp(s.focusChimp),
+    gameLevels: normalizeGameLevels(s.gameLevels), // v16
+    caseGoal: s.caseGoal === true, // v16
   };
 }
 

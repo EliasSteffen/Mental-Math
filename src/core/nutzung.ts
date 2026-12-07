@@ -37,6 +37,11 @@ export const TAP_IDS = [
   'compete.group', 'compete.createGroup', 'compete.joinGroup', 'compete.practice',
   // Ergebnis: Knöpfe der Leiste
   'result.again', 'result.done', 'result.retry', 'result.share', 'result.board',
+  // v16 Gehirn-Workout (docs/PLAN-v16-gehirn-workout.md): Heute, Spiele, Bereichsseite
+  'today.workout', 'today.pick', 'today.case',
+  'games.case', 'games.free', 'games.custom', 'games.placement', 'games.duel', 'games.race', 'games.compete',
+  'games.sprint', 'games.chain', 'games.estimate', 'games.parallel', 'games.grid', 'games.rings', 'games.fly', 'games.vanish', 'games.chimp',
+  'domain.play',
 ] as const;
 export type TapId = (typeof TAP_IDS)[number];
 
@@ -269,7 +274,7 @@ export const usageDayKey = (ts: number): string => {
 /* ---------- Runden ---------- */
 
 /** Aufgaben-Routen: Hier beginnt eine Runde (Quelle der Runde wird beim Betreten festgehalten). */
-export const PLAY_PAGES: readonly string[] = ['/train', '/case', '/chain', '/parallel', '/fokus', '/challenge', '/einstufung', '/rennen/reihum', '/rennen/gruppe', '/rennen/live'];
+export const PLAY_PAGES: readonly string[] = ['/train', '/case', '/chain', '/parallel', '/fokus', '/challenge', '/einstufung', '/rennen/reihum', '/rennen/gruppe', '/rennen/live', '/workout', '/sprint']; // v16: Workout, Sprint
 
 /** Daten des Ereignisses `round`: Modus (ohne Vorlagen-Namen), Kategorie, Anzahl, Trefferquote auf 25 % gerundet. */
 export function roundData(

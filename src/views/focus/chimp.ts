@@ -145,10 +145,12 @@ export function renderChimp(onDone: (run: ChimpRun, ms: number) => void): () => 
 export interface ChimpResultActions {
   onAgain: () => void;
   onLaunch: () => void;
+  /** Ziel von „Fertig“ (Standard Heute; v16: aus Spiele gestartet → Gedächtnis) */
+  doneHref?: string;
 }
 
 /** Wertet die Serie aus (Rekord, Session) und zeichnet das Ergebnis; liefert die Aufräum-Funktion. */
-export function renderChimpResult(run: ChimpRun, ms: number, { onAgain, onLaunch }: ChimpResultActions): () => void {
+export function renderChimpResult(run: ChimpRun, ms: number, { onAgain, onLaunch, doneHref = '#/' }: ChimpResultActions): () => void {
   const before = getSettings().focusChimp;
   const after = updateChimpStats(before, run);
   setSettings({ focusChimp: after });
@@ -168,7 +170,7 @@ export function renderChimpResult(run: ChimpRun, ms: number, { onAgain, onLaunch
     button({ label: t('common.again'), kind: 'primary', icon: 'play', full: true, onClick: onAgain }),
     h('div', { class: 'play-dock-row' },
       button({ label: t('focus.pickGame'), icon: 'grid', onClick: onLaunch }),
-      button({ label: t('focus.done'), href: '#/' })));
+      button({ label: t('focus.done'), href: doneHref })));
   // Ein letzter Tipp aufs Feld träfe sonst gleich „Nochmal“; Enter gilt sofort
   tapGuard(resultDock);
 
@@ -197,7 +199,7 @@ export function renderChimpResult(run: ChimpRun, ms: number, { onAgain, onLaunch
   ]);
   setTitle(t('common.roundDone'));
   title.focus({ preventScroll: true });
-  const unbind = bindResultKeys(onAgain, () => go('#/'));
+  const unbind = bindResultKeys(onAgain, () => go(doneHref));
   const cancelReview = maybeAskForReview({ correct: run.cleared, n: Math.max(1, run.trials), newBest: newRecord });
   return () => { cancelReview(); unbind(); };
 }

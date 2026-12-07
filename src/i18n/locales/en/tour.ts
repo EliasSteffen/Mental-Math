@@ -24,17 +24,17 @@ export const tour: Record<keyof typeof De, string> = {
   chTask: 'Tasks',
   chMistake: 'Learning from mistakes',
   chLearn: 'Learn',
-  chCompete: 'Compete',
+  chGames: 'Games', // v16
   chAchievements: 'Achievements',
   chStats: 'Statistics',
   chProgress: 'Progress', // v14
   chTabs: 'Reorganised',
   chSettings: 'Settings',
   chIpad: 'On iPad',
-  start: 'Mental math for case interviews. Let me show you how it works. Everything here is sample data.',
-  todayHero: 'Every day the app suggests your next step. Each column is a category, each cell a task type.',
+  start: 'Five minutes of brain workout a day – plus mental math for case interviews. Let me show you how it works. Everything here is sample data.', // v16
+  todayHero: 'Every day the app puts together a workout of three games that fits your brain profile. One tap starts it.', // v16
   todayStatus: 'Here you see how many rounds you have played today and how long your streak has been running.',
-  todayTiles: 'Practise freely: single categories or mixed, the mini case like in the interview, and under “More” chains, estimating and custom.',
+  todayTiles: 'Rather choose yourself? All games are under “Games”, and the mini case like in the interview is right here.', // v16
   taskQuestion: 'This is a task: large, calm and without rush.',
   taskRight: 'Correct! You immediately see how fast you were.',
   taskYou: 'Your turn: work it out in your head and type the result.',
@@ -44,17 +44,16 @@ export const tour: Record<keyof typeof De, string> = {
   learnList: 'Every task type has a method you can look up.',
   learnMethod: 'Idea, approach, example and typical mistakes at a glance.',
   learnGuide: 'Work through the trick step by step yourself, with help exactly where you get stuck.',
+  gamesDomains: 'Each area has its own colour: math, focus and memory. Every game has 20 levels, and a good result unlocks the next one.', // v16
+  gamesFriends: 'With friends: duel, rocket race and the competitions with leaderboards.', // v16
   competeDaily: 'Everyone gets the same tasks, and you have exactly one attempt.',
-  competeBoard: 'Here you see your place on the leaderboard – today, this week or in your group.',
-  competeGroups: 'Duel, rocket race and your groups are below. Groups need a free account.',
   progressFocus: 'Green is solid, grey is still open. “Targeted practice” takes on your weakest section.',
-  progressAchievements: 'Below: your error patterns, achievements with league, badges and shop, and all statistics.', // v14
-  achOverview: 'Achievements: your player card with league and level at a glance.',
+  profileBrain: 'Your brain profile: a score from 0 to 100 per area, based on your levels and results. Below it: streak, progress and achievements.', // v16
+  progressAchievements: 'Below: your error patterns, achievements and all statistics.', // v16
   achQuests: 'Three small quests a day. Finish them all to collect stars for the weekly chest.',
-  achShop: 'Spend your XP in the shop on frames, themes and streak protection.',
+  achBadges: 'You earn badges for milestones, in bronze, silver and gold.', // v16
   statsRow: 'Below that you find the statistics: week, categories, history and mistakes.',
-  settingsEmblem: 'Your league emblem sits at the top right. Profile and settings are behind it.',
-  settingsSide: 'You find Profile and settings at the bottom of the sidebar.',
+  settingsTab: 'Under “Profile” you find your brain profile, your account and the settings.', // v16
   v2Tabs: 'Reorganised: Today, Learn, Achievements and Compete. Progress is now called Achievements.',
   settingsMenu: 'In your profile you set everything up, neatly sorted into menus.',
   settingsTraining: 'Training: how hard it gets, your daily goal, round length and which categories you practice.',
@@ -64,11 +63,11 @@ export const tour: Record<keyof typeof De, string> = {
   v2Menus: 'Settings are now sorted into menus, and each row shows its current state.',
   v2Sidebar: 'On iPad you now navigate with the sidebar.',
   v2Keypad: 'And in landscape you decide where the keypad sits.',
-  store1: 'Mental math for case interviews',
+  store1: 'Five minutes of brain workout a day', // v16
   store2: 'Short rounds, every day',
   store3: 'Understand every mistake',
   store4: 'Learn the tricks',
-  store5: 'Compete with others. Leaderboards with a free account',
-  store6: 'See where you stand and what to practice next', // v14: Fortschritt statt Spielerkarte
+  store5: 'Math, focus, memory – every game with 20 levels', // v16
+  store6: 'Your brain profile shows where you stand', // v16
   store7: 'Calchead',
 };

@@ -85,14 +85,15 @@ views {
   view seiten {
     title 'Seiten und was sie nutzen'
     description '''
-      Je Tab eine Seite. Woher holt sie ihre Logik (Kern), ihre Daten (Datenschicht) und ihre Dienste (Features)?
+      Je Tab und Spiel eine Seite (v16: Heute · Spiele · Lernen · Profil, dazu Workout, Sprint und die Fokus-Spiele).
+      Woher holt sie ihre Logik (Kern), ihre Daten (Datenschicht) und ihre Dienste (Features)?
       Einstieg zum Lesen: `src/router.ts` → `draw()`.
     '''
     include calchead.web.router
     include calchead.web.seiten.*
     include calchead.web.features.*
     include calchead.web.daten
-    include calchead.core.aufgaben, calchead.core.bewertung, calchead.core.motivation
+    include calchead.core.aufgaben, calchead.core.bewertung, calchead.core.motivation, calchead.core.gehirn
     exclude calchead.web.features.* -> calchead.core.*
     exclude calchead.web.features.* -> calchead.web.daten
     exclude calchead.web.features.nutzung, calchead.web.features.rundgang

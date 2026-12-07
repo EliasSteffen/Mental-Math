@@ -31,7 +31,7 @@ Im Editor: Die VS-Code-Erweiterung **LikeC4** (`likec4.likec4-vscode`) bringt Vo
 | **Überblick** (`index`) | Wer Calchead nutzt, die Lieferkette und alle fremden Dienste – der Einstieg |
 | **Bausteine** (`bausteine`) | Die Container: Web-App, iOS-Hülle, API, Worker, Datenbank, Pakete, geteilter Kern |
 | **Web-App: Schichten** (`web-app`) | Start → Router → Seiten → Features → Daten/Plattform, alles auf dem Kern |
-| **Seiten** (`seiten`) | Je Tab: welche Kern-Module, Daten und Features die Seite nutzt |
+| **Seiten** (`seiten`) | Je Tab (Heute · Spiele · Lernen · Profil) und Spiel: welche Kern-Module, Daten und Features die Seite nutzt |
 | **Geteilter Kern** (`kern`) | Die DOM-freie Fachlogik und wer sie mitbenutzt (Web, API, Race Room) |
 | **API und Worker** (`backend`) | Die Routen unter `/api/*`, ihre Speicher, Worker und fremden Dienste |
 | **Cloud-Datenbank** (`datenbank`) | Tabellengruppen in Supabase und wer sie liest oder schreibt |
@@ -41,8 +41,8 @@ Im Editor: Die VS-Code-Erweiterung **LikeC4** (`likec4.likec4-vscode`) bringt Vo
 | **Verteilung** (`verteilung`) | Wo was in Produktion läuft: Geräte, Cloudflare, Supabase, fremde Dienste |
 | **Umgebungen** (`umgebungen`) | Produktion, Vorschau und PR-Vorschauen und was sie sich teilen |
 
-Dazu zehn **Abläufe** (Ordner „Abläufe“), Schritt für Schritt abspielbar (Knopf „Start“) und umschaltbar zum
-Sequenzdiagramm („Sequence“): App-Start, eine Trainingsrunde, Anmelden mit Passkey, Offline-Sync,
+Dazu elf **Abläufe** (Ordner „Abläufe“), Schritt für Schritt abspielbar (Knopf „Start“) und umschaltbar zum
+Sequenzdiagramm („Sequence“): App-Start, eine Trainingsrunde, das tägliche Workout (v16), Anmelden mit Passkey, Offline-Sync,
 KI-Erklärung, Erinnerung per Web Push, gewertete Daily-Challenge, Live-Rennen, Live-Update der iOS-App und
 „Vom Commit in den Store“.
 

@@ -1,6 +1,6 @@
 # Fokus-Spiele: Zahlen der Reihe nach finden
 
-Stand: 2026-12-07 (Merken: Verschwinden, Schimpanse) · Route `#/fokus` · Einstieg: Heute → „Mehr“ → „Fokus“
+Stand: 2026-12-07 (Merken: Verschwinden, Schimpanse) · Route `#/fokus` · Einstieg (v16): Spiele → Fokus bzw. Gedächtnis (`#/fokus?spiel=<id>` startet ein Spiel direkt) und das Workout auf Heute
 
 Fünf Spielarten in zwei Gruppen: Die Zahlen 1 … N liegen zufällig verteilt, man tippt sie in aufsteigender Reihenfolge an.
 - **Suchen** (auf Zeit): Tafel, Ringe, Flug.
@@ -12,7 +12,7 @@ Niemand stellt etwas ein: Tafel, Ringe, Flug und Verschwinden haben je **20 Leve
 - Karten in zwei Gruppen („Suchen“, „Merken“) mit kleinem Bild, aktuellem Level, Rekord (höchstes geschafftes Level) und einer Linie bis Level 20; beim Schimpansen-Test statt des Levels der Rekord (meiste Zahlen). **Ein Tipp startet.**
 - Im Dock „‹Spielart› spielen · Level N“ für die zuletzt gespielte Spielart (jüngste `focus:*`-Session; ohne Runde die Tafel).
 - Vor jeder Runde 3-2-1 (je 650 ms) über dem verdeckten Feld: „25 Zahlen · 50 s“, ohne Ausgrauen zusätzlich „Gefundene Zahlen bleiben stehen“.
-- Ergebnis: Kopf, Punkte, Fehlgriffe, dann was mit dem Level passiert (rauf, bleibt, runter – jeweils mit Grund) und ggf. „Neuer Rekord“. Dock: **„Weiter · Level N“** startet sofort die nächste Runde; „Spielart“ führt zurück zu den Karten, „Fertig“ nach Heute. Details aufklappbar.
+- Ergebnis: Kopf, Punkte, Fehlgriffe, dann was mit dem Level passiert (rauf, bleibt, runter – jeweils mit Grund) und ggf. „Neuer Rekord“. Dock: **„Weiter · Level N“** startet sofort die nächste Runde; „Spielart“ führt zurück zu den Karten, „Fertig“ nach Heute (v16: mit `?spiel=` zur Bereichsseite, im Workout zur nächsten Runde). Details aufklappbar.
 - Mit „Bewegung reduzieren“ steht auf Ringe und Flug „Bewegt sich ständig“; spielbar bleiben sie.
 
 ## Level-Leiter (`focusSpec`)

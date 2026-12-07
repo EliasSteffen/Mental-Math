@@ -11,6 +11,12 @@ import { isRaceId } from './core/race-api.ts'; // v12 R2
 import { renderRaceLive } from './views/race/live.ts'; // v12 R3
 import { renderParallel } from './views/parallel/index.ts';
 import { renderFocus } from './views/focus/index.ts'; // Fokus-Spiele
+import { renderGames, renderDomain } from './views/games.ts'; // v16
+import { renderWorkout } from './views/workout.ts'; // v16
+import { renderSprint } from './views/sprint.ts'; // v16
+import { isActiveDomain, isDomainId, type DomainId } from './core/domains.ts'; // v16
+import { isFocusGame } from './core/focus.ts'; // v16
+import type { FocusGame } from './types.ts';
 import { renderCustom } from './views/custom.ts';
 import { isValidMode } from './core/modes.ts';
 import { app } from './ui/dom.ts';
@@ -35,7 +41,7 @@ import { initShell, setPrimaryAction, setShell } from './ui/shell.ts';
 import { LAST_TAB_KEY, lastTabHash, shellOf, switchedOffRedirect, type ShellState, type TabId } from './core/nav.ts'; // v11 N
 import { sectionAlias } from './core/profile-sections.ts'; // v14 Abschluss P1
 import { on } from './core/features.ts'; // v14
-import { mountAccountButton, paintSidebarProfile } from './ui/account-button.ts'; // v11 N
+import { paintProfileTab } from './ui/account-button.ts'; // v16: Punkt für Neuigkeiten am Tab Profil
 import { maybeShowNavHint } from './ui/nav-hint.ts'; // v11 T
 import { scheduleDeferredWelcome } from './ui/onboarding.ts'; // v13 F
 import { scheduleUsageConsent } from './ui/usage-consent.ts'; // v13 M
@@ -93,7 +99,11 @@ type Route =
   | { name: 'chain' }
   | { name: 'case'; id: string | null } // v9 C: null = Auswahl, 'random' = Zufall
   | { name: 'parallel' }
-  | { name: 'focus' } // Fokus-Spiele (#/fokus)
+  | { name: 'focus'; game: FocusGame | null } // Fokus-Spiele (#/fokus, v16: ?spiel= startet direkt)
+  | { name: 'games' } // v16: Spiele (#/spiele)
+  | { name: 'domain'; domain: DomainId } // v16: ein Bereich (#/spiele/<bereich>)
+  | { name: 'workout' } // v16: Tages-Workout (Fokus-Modus)
+  | { name: 'sprint' } // v16: Rechenspiel Sprint (Fokus-Modus)
   | { name: 'custom' }
   | { name: 'compete'; query: URLSearchParams; groups: boolean } // v14: groups = „Ranglisten & Gruppen“ (#/wettbewerbe/gruppen)
   | { name: 'board'; board: BoardRoute }
@@ -180,7 +190,10 @@ function parseRoute(): Route {
   if (p0 === 'chain') return { name: 'chain' };
   if (p0 === 'case') return { name: 'case', id: p1 !== undefined && (p1 === 'random' || caseById(p1) !== null) ? p1 : null }; // v9 C
   if (p0 === 'parallel') return { name: 'parallel' };
-  if (p0 === 'fokus') return { name: 'focus' };
+  if (p0 === 'fokus') { const g = query.get('spiel'); return { name: 'focus', game: isFocusGame(g) ? g : null }; }
+  if (p0 === 'spiele') return p1 && isDomainId(p1) && isActiveDomain(p1) ? { name: 'domain', domain: p1 } : { name: 'games' }; // v16
+  if (p0 === 'workout') return { name: 'workout' }; // v16
+  if (p0 === 'sprint') return { name: 'sprint' }; // v16
   if (p0 === 'custom') return { name: 'custom' };
   if (p0 === 'wettbewerbe') return { name: 'compete', query, groups: p1 === 'gruppen' };
   if (p0 === 'einstufung') return { name: 'placement' };
@@ -207,25 +220,25 @@ function parseRoute(): Route {
 }
 
 /**
- * Tab und Shell-Zustand einer Route (v11 N, Zuordnung in core/nav.ts): vier Tabs; Profil = Modal-Seite ohne Tab;
- * Training, Ketten, Parallel, Fokus-Spiele = Fokus-Modus. „Eigenes“ gehört zu Heute, Erfolge zu Fortschritt (v14).
+ * Tab und Shell-Zustand einer Route (Zuordnung in core/nav.ts): vier Tabs Heute · Spiele · Lernen · Profil (v16);
+ * Training, Ketten, Parallel, Fokus-Spiele, Workout, Sprint = Fokus-Modus. Fortschritt und Erfolge gehören zu Profil.
  */
 function shellFor(route: Route): ShellState {
   return shellOf(route.name, { caseId: route.name === 'case' ? route.id : null });
 }
 const tabOf = (route: Route): TabId | null => shellFor(route).tab;
 
-/** Startseite eines Tabs (Profil-Knopf oben rechts): Heute, Lernen-Liste, Fortschritt (v14), Wettkampf. */
+/** Startseite eines Tabs (v16): Heute, Spiele, Lernen-Liste, Profil ohne Bereich. */
 function isTabStart(route: Route): boolean {
-  return route.name === 'today' || (route.name === 'compete' && !route.groups) || (route.name === 'progress' && !route.stats)
-    || (route.name === 'learn' && !route.id);
+  return route.name === 'today' || route.name === 'games' || (route.name === 'learn' && !route.id)
+    || (route.name === 'profile' && !route.section);
 }
 
 function readLastTab(): string | null {
   try { return sessionStorage.getItem(LAST_TAB_KEY); } catch { return null; }
 }
 
-/** Hash des zuletzt gezeigten Tabs (Ziel von „Schließen“ im Profil). */
+/** Hash des zuletzt gezeigten Tabs (v11: Ziel von „Schließen“ im Profil). */
 export function lastTabTarget(): string { return lastTabHash(readLastTab()); }
 
 function rememberTab(route: Route): void {
@@ -247,6 +260,7 @@ function scrollKey(route: Route): string | null {
   if (route.name === 'profile') return route.section ? `profile/${route.section}` : 'profile';
   if (route.name === 'progress' && route.stats) return 'progress/stats'; // v14
   if (route.name === 'compete' && route.groups) return 'compete/groups'; // v14
+  if (route.name === 'domain') return `games/${route.domain}`; // v16
   return tabOf(route) ? route.name : null;
 }
 
@@ -260,6 +274,10 @@ function routeTitle(route: Route): string | null {
     case 'case': return t('cases.title'); // v9 C
     case 'parallel': return t('settings.routeParallel');
     case 'focus': return t('focus.title');
+    case 'games': return t('brain.gamesTitle'); // v16
+    case 'domain': return t(`brain.domain.${route.domain}`); // v16
+    case 'workout': return t('brain.workoutTitle'); // v16
+    case 'sprint': return t('brain.sprintTitle'); // v16
     case 'custom': return t('settings.routeCustom');
     case 'compete': return t('compete.title');
     case 'board': return t('compete.boardTitle');
@@ -282,7 +300,11 @@ function draw(route: Route): void {
   else if (route.name === 'chain') renderChain();
   else if (route.name === 'case') renderCase(route.id); // v9 C
   else if (route.name === 'parallel') renderParallel();
-  else if (route.name === 'focus') renderFocus();
+  else if (route.name === 'focus') renderFocus(route.game);
+  else if (route.name === 'games') renderGames(); // v16
+  else if (route.name === 'domain') renderDomain(route.domain); // v16
+  else if (route.name === 'workout') renderWorkout(); // v16
+  else if (route.name === 'sprint') renderSprint(); // v16
   else if (route.name === 'custom') renderCustom();
   else if (route.name === 'compete') renderCompete(route.query, route.groups);
   else if (route.name === 'board') renderLeaderboard(route.board);
@@ -377,7 +399,7 @@ export function render({ keepScroll = false, replace = false }: RenderOptions = 
     setTitle(routeTitle(route));
     setShell(tab, { modal: shell.modal });
     app.classList.toggle('modal-enter', shell.modal && !wasModal);
-    paintSidebarProfile();
+    paintProfileTab();
     rememberTab(route);
     setPrimaryAction(null);
     app.replaceChildren();
@@ -398,8 +420,6 @@ export function render({ keepScroll = false, replace = false }: RenderOptions = 
     }
     notePage(location.hash); // v13 M: Seitenaufruf (nur der Name, ohne IDs und Query)
     recordRoute(location.hash, replace); // meldet auch dem Zurück-Wisch (ui/edge-swipe.ts), dass die Seite steht
-    // v11 N: Profil-Knopf (Liga-Emblem) in den Titel der Tab-Startseiten; nicht bei der Fehlerkarte
-    if (isTabStart(route) && !app.querySelector('.crash')) mountAccountButton(app);
     // v11 T: einmaliger Hinweis nach dem Update – erst kurz nach dem Zeichnen (Dialoge/Rundgang-Ende haben dann ihren Stand)
     scheduleNavHint(tab === null && !shell.modal);
     // v13 F: Neuling kam über eine Einladung – die aufgeschobene Begrüßung auf der nächsten Tab-Startseite

@@ -16,7 +16,8 @@ Details: [docs/SPEC.md](docs/SPEC.md)
 
 - **Lösungsweg mit den Zahlen der Aufgabe** nach jeder Antwort, dazu „Wie geht das?“ als Hilfe vor dem Antworten (halbe Punkte)
 - **Lernbereich** (`#/lernen`): Methode, Vorgehen, Trick und typische Fehler für alle Aufgabentypen, mit Beispiel zum Mitrechnen
-- **Navigation** (v11): vier Tabs *Heute · Lernen · Erfolge · Wettkampf*; Profil und Einstellungen liegen hinter dem Liga-Emblem oben rechts (iPad: Eintrag „Profil“ unten in der Seitenleiste)
+- **Gehirn-Workout** (v16): Heute stellt jeden Tag ein Workout aus drei Spielen zusammen (Rechnen, Fokus, Gedächtnis), passend zum **Gehirnprofil** (Wert 0–100 je Bereich); Rechnen wird mit dem **Sprint** (60 s, Level 1–20) zum Spiel. Plan: [docs/PLAN-v16-gehirn-workout.md](docs/PLAN-v16-gehirn-workout.md), Entwürfe: [docs/design/gehirn-workout](docs/design/gehirn-workout/)
+- **Navigation** (v16): vier Tabs *Heute · Spiele · Lernen · Profil*; Fortschritt und Erfolge liegen unter Profil, Duell, Rennen und Wettbewerbe unter Spiele → Mit Freunden. Liga, XP und Shop sind per Schalter aus (`src/core/features.ts`)
 - **Optionale KI-Erklärungen** (Google Gemini, nur auf Knopfdruck) – siehe unten
 - **Tagesziel & Serie** (Tagesziel in Runden, einstellbar; eine Runde am Tag hält die Serie, je 7 Tage gibt es einen automatischen Freeze), Aktivitäts-Heatmap, Level/XP
 - **Schwierigkeitsstufen** Leicht/Mittel/Schwer – fest oder „Auto“: je Aufgabentyp eine Treppe (3 sichere Treffer → schwerer, 2 Fehler unter den letzten 4 → leichter). Unter „Leicht“ übt die App dazwischen die Grundlage, auf der der Typ aufbaut (z. B. 2-stellig × 1-stellig → kleines 1×1), bis hinunter zu einem Einstiegs-1×1 mit ×2, ×5 und ×10 (`src/core/adaptive.ts`)

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Workout – Prozent-Sprint</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F4EF; color: #1E2227; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <header style="padding: 56px 16px 0; display: flex; align-items: center; gap: 12px">
+    <a href="Main.dc.html" aria-label="Workout beenden" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2227" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <div role="img" aria-label="Spiel 2 von 3, noch 38 Sekunden" style="flex-grow: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+      <span style="height: 6px; border-radius: 3px; background: #1C80C9"></span>
+      <span style="height: 6px; border-radius: 3px; background: #E2DDD3; display: flex; overflow: hidden"><span style="width: 37%; background: #7B3FD0; border-radius: 3px"></span></span>
+      <span style="height: 6px; border-radius: 3px; background: #E2DDD3"></span>
+    </div>
+    <span style="font-size: 14px; font-weight: 600; color: #5C636D; width: 44px; text-align: right; font-variant-numeric: tabular-nums">0:38</span>
+  </header>
+
+  <section style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 24px">
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #5C636D">
+      <span style="width: 8px; height: 8px; border-radius: 4px; background: #7B3FD0"></span>
+      Prozent-Sprint · Level 5 · <strong style="color: #1E2227; font-weight: 600">7 richtig</strong>
+    </div>
+    <div style="font-size: 48px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">15 % von 240</div>
+    <label style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Deine Antwort</span>
+      <input type="text" inputmode="none" value="3" readonly style="width: 220px; height: 64px; box-sizing: border-box; border-radius: 16px; border: 2px solid #7B3FD0; background: #FFFFFF; text-align: center; font-family: inherit; font-size: 32px; font-weight: 600; color: #1E2227; font-variant-numeric: tabular-nums">
+    </label>
+    <span style="font-size: 14px; color: #5C636D">Zuletzt: 12 % von 50 = 6 <span style="color: #3D7A59; font-weight: 600">richtig</span></span>
+  </section>
+
+  <div style="background: #FFFFFF; border-radius: 24px 24px 0 0; box-shadow: 0 -1px 0 #E2DDD3, 0 -12px 32px rgba(30,34,39,.06); padding: 16px 16px 34px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">7</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">8</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">9</button>
+    <button type="button" aria-label="Löschen" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2227" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11v12H9l-6-6z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">4</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">5</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">6</button>
+    <button type="button" aria-label="Plus oder Minus" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">±</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">1</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">2</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">3</button>
+    <a href="Workout-Fertig.dc.html" style="grid-row: span 2; border-radius: 12px; background: #1E2227; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600">Prüfen</a>
+    <button type="button" aria-label="Komma" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">,</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 22px; color: #1E2227">0</button>
+    <button type="button" style="height: 54px; border: 0; border-radius: 12px; background: #EEEBE4; font-size: 18px; color: #1E2227">000</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -33,9 +33,9 @@ export function shouldShowNavHint(i: NavHintInput): boolean {
   return !i.focus && !i.dialogOpen && !i.tourRunning && i.targetVisible;
 }
 
-/** Ziel des Hinweises: iPad (ab 720 px) der Seitenleisten-Eintrag, sonst das Emblem im Titel. */
-export function navHintTarget(wide: boolean): '.tabbar-profile' | '.account-button' {
-  return wide ? '.tabbar-profile' : '.account-button';
+/** Ziel des Hinweises: v16 der Tab „Profil“ (Telefon und Seitenleiste gleich; vorher Emblem bzw. Seitenleisten-Eintrag). */
+export function navHintTarget(_wide: boolean): string {
+  return 'nav.tabbar a[data-tab="profile"]';
 }
 
 function store(s?: HintStorage | null): HintStorage | null {
