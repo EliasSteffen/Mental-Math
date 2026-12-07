@@ -1,8 +1,40 @@
-/* View „Fokus-Spiele“ (src/views/focus/*): Zahlen der Reihe nach finden – Ringe (drehend) und Tafel (fest).
-   Einstellungen und Ergebnis nutzen die Muster aus play.css (play-intro, play-note, play-result-*). */
+/* View „Fokus-Spiele“ (src/views/focus/*): Zahlen der Reihe nach finden – Tafel (fest), Ringe (drehend), Flug (schwirrend).
+   Spielstart als drei Karten, Countdown über dem verdeckten Feld; das Ergebnis nutzt die Muster aus play.css. */
 @layer views {
-  /* ---------- Einstellungen: Hintergrund-Text ---------- */
+  /* ---------- Spielstart: drei Karten, ein Tipp startet ---------- */
   .fx-why { display:flex; flex-direction:column; gap:var(--space-2); font-size:var(--text-sm); line-height:1.5; color:var(--muted); }
+  .fx-games { display:flex; flex-direction:column; gap:var(--space-3); }
+  .fx-game {
+    position:relative; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:var(--space-3);
+    width:100%; margin:0; padding:var(--space-4) var(--space-4) calc(var(--space-4) + 6px);
+    border:0; border-radius:var(--radius-md); overflow:hidden;
+    background:var(--surface); box-shadow:var(--shadow-1); color:var(--text);
+    font:inherit; text-align:start; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .fx-game:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .fx-game-art {
+    display:flex; align-items:center; justify-content:center; width:56px; height:56px;
+    border-radius:var(--radius-key); background:var(--accent-soft); color:var(--accent-text);
+  }
+  .fx-art { width:40px; height:40px; overflow:visible; }
+  .fx-art-cell { fill:none; stroke:currentColor; stroke-width:1.6; opacity:.55; }
+  .fx-art-hot { fill:currentColor; }
+  .fx-art-track { fill:none; stroke:currentColor; stroke-width:1.2; stroke-dasharray:2.5 2.5; opacity:.5; }
+  .fx-art-dot { fill:currentColor; opacity:.6; }
+  .fx-art-hot-dot { fill:currentColor; }
+  .fx-art-trail { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-dasharray:1 4; opacity:.7; }
+  .fx-game-body { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .fx-game-name { font-size:var(--text-lg); font-weight:var(--weight-semibold); line-height:1.2; }
+  .fx-game-sub, .fx-game-meta { font-size:var(--text-sm); line-height:1.35; color:var(--muted); }
+  .fx-game-meta { color:var(--accent-text); }
+  .fx-game-level { display:flex; flex-direction:column; align-items:flex-end; min-width:3ch; }
+  .fx-game-level-label { font-size:var(--text-xs); line-height:1.2; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .fx-game-level-num { font-size:var(--text-num); font-weight:var(--weight-semibold); line-height:1.05; color:var(--accent-text); }
+  /* Weg bis Level 20 als feine Linie am unteren Rand */
+  .fx-game-bar { position:absolute; left:var(--space-4); right:var(--space-4); bottom:10px; height:3px; border-radius:2px; background:var(--surface-2); }
+  .fx-game-bar-fill {
+    display:block; height:100%; width:calc(var(--p, 0) * 100%); min-width:3px; border-radius:inherit; background:var(--accent);
+  }
 
   /* ---------- Bühne: „Nächste“ oben, Spielfeld so groß wie der Platz zwischen Kopf und Rand ---------- */
   .stage.fx-stage { justify-content:flex-start; gap:var(--space-3); padding:var(--space-3) var(--gutter) var(--space-5); }
@@ -18,14 +50,28 @@
   }
   .fx-next-num > span { display:inline-block; }
   .fx-progress { font-size:var(--text-sm); color:var(--muted); }
-  /* Spielfeld mittig im freien Raum (auf hohen Telefonen näher am Daumen). Abschneiden: Browser rechnen die
-     Scrollfläche eines gedrehten Rings als gedrehtes Rechteck (bis √2 größer) – ohne clip scrollte die Seite zur Seite. */
+  /* Spielfeld mittig im freien Raum. Abschneiden: Browser rechnen die Scrollfläche eines gedrehten Rings als gedrehtes
+     Rechteck (bis √2 größer) – ohne clip scrollte die Seite zur Seite. */
   .fx-board {
-    flex:1; display:flex; align-items:center; justify-content:center; width:100%; min-height:0;
+    position:relative; flex:1; display:flex; align-items:center; justify-content:center; width:100%; min-height:0;
     overflow:hidden; overflow:clip;
   }
 
-  /* Gemeinsam: Zahl als Knopf. Treffer werden blass, Fehlgriff = kurz ockerfarbener Rand (kein Shake, kein Rot) */
+  /* Countdown 3-2-1 über dem verdeckten Feld */
+  .fx-board.is-waiting > :not(.fx-count) { visibility:hidden; }
+  .fx-count {
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-2);
+    padding:var(--space-4); text-align:center;
+  }
+  .fx-count-num {
+    min-height:1.1em; font-size:var(--text-display); font-weight:var(--weight-semibold); line-height:1.1;
+    color:var(--accent-text); text-shadow:var(--text-glow);
+  }
+  .fx-count-num > span { display:inline-block; }
+  .fx-count-meta { font-size:var(--text-md); color:var(--text); }
+  .fx-count-note { max-width:32ch; font-size:var(--text-sm); line-height:1.45; color:var(--muted); }
+
+  /* Gemeinsam: Zahl als Knopf. Ausgegraut = blass; Fehlgriff = kurz ockerfarbener Rand (kein Shake, kein Rot) */
   .fx-cell, .fx-token {
     display:flex; align-items:center; justify-content:center; margin:0; padding:0;
     border:1px solid var(--border); background:var(--surface); color:var(--text); box-shadow:var(--shadow-1);
@@ -46,7 +92,7 @@
   }
   .fx-cell {
     min-width:0; min-height:0; border-radius:var(--radius-key);
-    font-size:clamp(16px, calc(34cqi / var(--side, 5)), 40px);
+    font-size:clamp(15px, calc(34cqi / var(--side, 5)), 40px);
   }
 
   /* ---------- Ringe: Spuren als Kreise, je Ring ein drehendes Element (--rot), Zahlen drehen gegen ---------- */
@@ -61,9 +107,23 @@
   /* Ring = Punkt in der Mitte; gedreht wird nur er, die Zahlen liegen per cqi relativ zur Feldmitte */
   .fx-ring { position:absolute; left:50%; top:50%; width:0; height:0; transform:rotate(var(--rot, 0deg)); pointer-events:none; }
   .fx-token {
-    position:absolute; left:calc((var(--x) - 50) * 1cqi); top:calc((var(--y) - 50) * 1cqi); width:12cqi; aspect-ratio:1; border-radius:50%;
+    position:absolute; width:calc(var(--t, 12) * 1cqi); aspect-ratio:1; border-radius:50%;
+    font-size:clamp(13px, calc(var(--t, 12) * .42cqi), 28px); pointer-events:auto;
+  }
+  .fx-rings .fx-token {
+    left:calc((var(--x) - 50) * 1cqi); top:calc((var(--y) - 50) * 1cqi);
     transform:translate(-50%, -50%) rotate(calc(-1 * var(--rot, 0deg)));
-    font-size:clamp(14px, 5cqi, 28px); pointer-events:auto;
+  }
+
+  /* ---------- Flug: Feld 4 : 5, Zahlen per transform verschoben (kein Layout je Frame) ---------- */
+  .fx-fly {
+    position:relative; flex:none;
+    width:min(100%, 440px, calc((100dvh - 230px) * .8)); aspect-ratio:4 / 5; container-type:inline-size;
+    border:1px dashed var(--border); border-radius:var(--radius-md);
+  }
+  .fx-fly .fx-token {
+    left:0; top:0; will-change:transform;
+    transform:translate(calc(var(--x, 50) * 1cqi - 50%), calc(var(--y, 50) * 1cqi - 50%));
   }
 
   /* Telefon quer und sehr flache Fenster: Spielfeld kleiner, „Nächste“ kompakter */
@@ -71,6 +131,8 @@
     .fx-next-num { font-size:var(--text-xl); }
     .fx-grid { width:min(100%, calc(100dvh - 150px)); }
     .fx-rings { width:min(calc(100% - 8px), calc(100dvh - 150px)); }
+    .fx-fly { width:min(100%, calc((100dvh - 150px) * .8)); }
+    .fx-count-num { font-size:var(--text-num); }
   }
   @media (prefers-reduced-motion: reduce) {
     .fx-cell, .fx-token { transition:none; }

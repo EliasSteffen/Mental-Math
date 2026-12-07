@@ -2,6 +2,7 @@
 export const common = {
   again: 'Nochmal',
   start: 'Start',
+  customize: 'Anpassen',
   letsGo: 'Los geht\'s',
   check: 'Prüfen',
   dontKnow: 'Weiß nicht',

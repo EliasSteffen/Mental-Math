@@ -1,197 +1,284 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_FOCUS_CONFIG, FOCUS_DURATIONS, GRID_SIDE, RING_COUNTS, RING_RADII, RING_SPEEDS,
-  cleared, createFocusPlay, focusBestKey, focusMode, focusTotal, foundCount, gridLayout, isFocusMode, remainingMs,
-  ringAngle, ringLayout, scoreFocus, tapValue, tickFocus, tokenPosition, updateFocusBest,
+  FLY_ASPECT, FOCUS_GAMES, FOCUS_MAX_LEVEL, RING_RADII,
+  allowedMisses, cleared, createFocusPlay, createSwarm, focusGameOf, focusMode, focusSpec, foundCount, gridLayout,
+  isFocusMode, nextLevel, remainingMs, ringAngle, ringCountsFor, ringLayout, scoreFocus, stepSwarm, tapValue, tickFocus,
+  tokenPosition, updateProgress, type FocusPlay, type FocusSpec, type Swarm,
 } from '../src/core/focus.ts';
 import { mulberry32 } from '../src/core/daily.ts';
-import { normalizeFocusBests, normalizeSettings } from '../src/data/schema.ts';
+import { normalizeFocusLevels, normalizeSettings } from '../src/data/schema.ts';
 import { modeName } from '../src/core/modes.ts';
 import { BADGES, countBests } from '../src/core/badges.ts';
 import { setLang } from '../src/i18n/index.ts';
-import type { FocusConfig, Level, Session } from '../src/types.ts';
+import type { Session } from '../src/types.ts';
 
-const cfg = (o: Partial<FocusConfig> = {}): FocusConfig => ({ ...DEFAULT_FOCUS_CONFIG, ...o });
-const LEVELS: Level[] = [1, 2, 3];
+const LEVELS = Array.from({ length: FOCUS_MAX_LEVEL }, (_, i) => i + 1);
 const sorted = (xs: number[]): number[] => [...xs].sort((a, b) => a - b);
 const oneTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 
-/** Spielt alle Zahlen in Reihenfolge, je Treffer stepMs später. */
-function playAll(c: FocusConfig, stepMs: number): ReturnType<typeof createFocusPlay> {
-  let p = createFocusPlay(c);
+/** Spielt alle Zahlen in Reihenfolge, je Treffer stepMs später; misses Fehlgriffe vorweg. */
+function playAll(spec: FocusSpec, stepMs: number, misses = 0): FocusPlay {
+  let p = createFocusPlay(spec);
+  for (let i = 0; i < misses; i += 1) p = tapValue(p, spec.total, 1).play;
   for (let v = 1; v <= p.total; v += 1) p = tapValue(p, v, v * stepMs).play;
   return p;
 }
 
-test('Anzahl Zahlen je Spiel und Level', () => {
-  assert.deepEqual(LEVELS.map((l) => focusTotal('grid', l)), [16, 25, 36]);
-  assert.deepEqual(LEVELS.map((l) => focusTotal('rings', l)), [15, 21, 30]);
-  for (const l of LEVELS) {
-    assert.equal(RING_COUNTS[l].length, RING_RADII.length, 'ein Radius je Ring');
-    assert.equal(RING_SPEEDS[l].length, RING_RADII.length, 'ein Tempo je Ring');
-    assert.equal(GRID_SIDE[l] ** 2, focusTotal('grid', l));
+/** Spielt found Zahlen und lässt dann die Zeit ablaufen. */
+function playPartial(spec: FocusSpec, found: number): FocusPlay {
+  let p = createFocusPlay(spec);
+  for (let v = 1; v <= found; v += 1) p = tapValue(p, v, v * 100).play;
+  return tickFocus(p, spec.durationMs);
+}
+
+test('Level-Leiter: 20 Level je Spielart, wird stetig schwerer', () => {
+  assert.deepEqual(FOCUS_GAMES, ['grid', 'rings', 'fly']);
+  for (const game of FOCUS_GAMES) {
+    const specs = LEVELS.map((l) => focusSpec(game, l));
+    for (const s of specs) {
+      assert.equal(s.game, game);
+      assert.ok(s.total >= 6 && s.total <= 49, `${game} ${s.level}: ${s.total}`);
+      assert.ok(s.durationMs >= 15_000 && s.durationMs <= 120_000 && s.durationMs % 5000 === 0, `${game} ${s.level}: ${s.durationMs}`);
+      // nie unmöglich: mindestens 1,4 s je Zahl
+      assert.ok(s.durationMs / s.total >= 1400, `${game} ${s.level}: zu knapp`);
+    }
+    // Zahl der Zahlen steigt nie, außer bei der Tafel innerhalb einer Größe gleich
+    for (let i = 1; i < specs.length; i += 1) assert.ok((specs[i]?.total ?? 0) >= (specs[i - 1]?.total ?? 0), `${game}: Zahlen fallen`);
+    assert.equal(specs[0]?.fade, true, `${game}: Level 1 markiert Gefundenes`);
+    assert.equal(specs[FOCUS_MAX_LEVEL - 1]?.fade, false, `${game}: Level 20 ohne Ausgrauen`);
   }
-  assert.deepEqual(FOCUS_DURATIONS, [30_000, 45_000, 60_000]);
+  // Außerhalb des Bereichs wird geklemmt
+  assert.equal(focusSpec('grid', 0).level, 1);
+  assert.equal(focusSpec('grid', 99).level, 20);
+  assert.equal(focusSpec('fly', Number.NaN).level, 1);
 });
 
-test('Tafel: jede Zahl genau einmal, deterministisch mit seeded RNG', () => {
-  for (const l of LEVELS) {
-    const a = gridLayout(l, mulberry32(l));
-    assert.deepEqual(sorted(a), oneTo(GRID_SIDE[l] ** 2));
-    assert.deepEqual(gridLayout(l, mulberry32(l)), a);
-  }
-  // gemischt, nicht sortiert
-  assert.notDeepEqual(gridLayout(2, mulberry32(42)), oneTo(25));
+test('Tafel: vier Stufen je Größe (blass/viel Zeit, blass/knapp, ohne/viel, ohne/knapp)', () => {
+  assert.deepEqual([1, 5, 9, 13, 17].map((l) => focusSpec('grid', l).side), [3, 4, 5, 6, 7]);
+  const five = [9, 10, 11, 12].map((l) => focusSpec('grid', l));
+  assert.deepEqual(five.map((s) => s.fade), [true, true, false, false]);
+  assert.deepEqual(five.map((s) => s.durationMs), [50_000, 40_000, 50_000, 40_000]);
+  assert.ok(five.every((s) => s.total === 25));
 });
 
-test('Ringe: jede Zahl genau einmal, Plätze gleichmäßig verteilt, Richtung wechselt von Ring zu Ring', () => {
+test('Ringe: Zahlen verteilt, Tempo steigt, ab Level 11 schwanken die Ringe', () => {
   for (const l of LEVELS) {
-    for (let seed = 1; seed <= 20; seed += 1) {
-      const { rings, tokens } = ringLayout(l, mulberry32(seed));
-      assert.deepEqual(sorted(tokens.map((x) => x.value)), oneTo(focusTotal('rings', l)));
-      assert.equal(rings.length, 3);
-      assert.deepEqual(sorted(rings.map((r) => Math.abs(r.speed))), sorted([...RING_SPEEDS[l]]));
-      for (let i = 1; i < rings.length; i += 1) {
-        assert.ok(Math.sign(rings[i]?.speed ?? 0) === -Math.sign(rings[i - 1]?.speed ?? 0), 'benachbarte Ringe gegenläufig');
-      }
-      rings.forEach((ring, i) => {
-        const angles = tokens.filter((x) => x.ring === i).map((x) => x.angle).sort((a, b) => a - b);
-        assert.equal(angles.length, RING_COUNTS[l][i]);
-        const gap = 360 / angles.length;
-        for (let k = 1; k < angles.length; k += 1) {
-          assert.ok(Math.abs((angles[k] ?? 0) - (angles[k - 1] ?? 0) - gap) < 0.2, 'gleicher Abstand auf dem Ring');
-        }
-        assert.ok(angles.every((a) => a >= 0 && a < 360));
-      });
+    const s = focusSpec('rings', l);
+    assert.equal(s.ringCounts.reduce((a, b) => a + b, 0), s.total);
+    assert.equal(s.ringCounts.length, RING_RADII.length);
+    assert.ok((s.ringCounts[0] ?? 0) >= 2);
+    assert.equal(s.wobble > 0, l > 10);
+  }
+  assert.deepEqual(ringCountsFor(8), [2, 3, 3]);
+  assert.equal(focusSpec('rings', 1).speed, 6);
+  assert.equal(focusSpec('rings', 20).speed, 34);
+  assert.equal(focusSpec('rings', 20).wobble, 1);
+});
+
+test('Ringe: Zahlen überlappen auf keinem Level (auch nicht zwischen den Ringen)', () => {
+  for (const l of LEVELS) {
+    const s = focusSpec('rings', l);
+    const tokenPct = s.token * 100;
+    for (let i = 1; i < RING_RADII.length; i += 1) {
+      const gap = ((RING_RADII[i] ?? 0) - (RING_RADII[i - 1] ?? 0)) * 50;
+      assert.ok(gap > tokenPct, `Level ${l}, Ring ${i}: Abstand ${gap}`);
+    }
+    s.ringCounts.forEach((count, i) => {
+      const r = (RING_RADII[i] ?? 0) * 50;
+      const chord = 2 * r * Math.sin(Math.PI / count);
+      assert.ok(chord > tokenPct, `Level ${l}, Ring ${i}: Sehne ${chord.toFixed(1)} % bei ${count} Zahlen`);
+    });
+    assert.ok(50 + (RING_RADII[RING_RADII.length - 1] ?? 0) * 50 + tokenPct / 2 <= 100);
+  }
+});
+
+test('Ringe: Aufbau, Richtung wechselt von Ring zu Ring, Schwanken kehrt die Richtung zeitweise um', () => {
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const spec = focusSpec('rings', 1 + (seed % 20));
+    const { rings, tokens } = ringLayout(spec, mulberry32(seed));
+    assert.deepEqual(sorted(tokens.map((x) => x.value)), oneTo(spec.total));
+    for (let i = 1; i < rings.length; i += 1) {
+      assert.equal(Math.sign(rings[i]?.speed ?? 0), -Math.sign(rings[i - 1]?.speed ?? 0));
     }
   }
-  assert.deepEqual(ringLayout(3, mulberry32(9)), ringLayout(3, mulberry32(9)));
-});
-
-test('Ringe: Zahlen auf benachbarten Ringen überlappen nie (Abstand der Radien > Zahlgröße 12 %)', () => {
-  for (let i = 1; i < RING_RADII.length; i += 1) {
-    const gap = ((RING_RADII[i] ?? 0) - (RING_RADII[i - 1] ?? 0)) * 50; // Prozent der Feldbreite
-    assert.ok(gap > 12, `Ring ${i}: ${gap}`);
-  }
-  // Auf einem Ring: Sehne zwischen Nachbarn > Zahlgröße (Level 3, dichteste Belegung)
-  RING_COUNTS[3].forEach((count, i) => {
-    const r = (RING_RADII[i] ?? 0) * 50;
-    const chord = 2 * r * Math.sin(Math.PI / count);
-    assert.ok(chord > 12, `Ring ${i}: Sehne ${chord.toFixed(1)} %`);
-  });
-  // Äußerer Ring bleibt im Feld (Mitte + Radius + halbe Zahl ≤ 100 %)
-  assert.ok(50 + (RING_RADII[RING_RADII.length - 1] ?? 0) * 50 + 6 <= 100);
+  assert.deepEqual(ringLayout(focusSpec('rings', 9), mulberry32(3)), ringLayout(focusSpec('rings', 9), mulberry32(3)));
+  // Level 20: Winkelgeschwindigkeit wechselt das Vorzeichen; Level 5: nie
+  const signs = (level: number): Set<number> => {
+    const ring = ringLayout(focusSpec('rings', level), mulberry32(11)).rings[0];
+    assert.ok(ring);
+    const out = new Set<number>();
+    for (let t = 0; t < 20_000; t += 100) {
+      const d = ringAngle(ring, t + 50) - ringAngle(ring, t);
+      const delta = ((d + 540) % 360) - 180;
+      if (Math.abs(delta) > 1e-6) out.add(Math.sign(delta));
+    }
+    return out;
+  };
+  assert.equal(signs(20).size, 2, 'Level 20 kehrt um');
+  assert.equal(signs(5).size, 1, 'Level 5 dreht gleichmäßig');
 });
 
 test('ringAngle und tokenPosition', () => {
-  const ring = { radius: 0.5, speed: -30, offset: 10 };
+  const ring = { radius: 0.5, speed: -30, offset: 10, amp: 0, omega: 1, phase: 0 };
   assert.equal(ringAngle(ring, 0), 10);
   assert.equal(ringAngle(ring, 1000), 340);
   assert.equal(ringAngle({ ...ring, speed: 90 }, 4000), 10);
   assert.deepEqual(tokenPosition(1, 0), { x: 100, y: 50 });
   assert.deepEqual(tokenPosition(0.5, 90), { x: 50, y: 75 });
-  assert.deepEqual(tokenPosition(0, 123), { x: 50, y: 50 });
 });
 
-test('Spiel: richtige Reihenfolge, Fehlgriffe, Ende nach der letzten Zahl', () => {
-  let p = createFocusPlay(cfg({ game: 'grid', level: 1 }));
-  assert.equal(p.total, 16);
-  let r = tapValue(p, 2, 100);
-  assert.equal(r.hit, false);
-  assert.equal(r.play.misses, 1);
-  assert.equal(r.play.next, 1);
-  p = r.play;
-  for (let v = 1; v <= 15; v += 1) {
-    r = tapValue(p, v, v * 500);
-    assert.equal(r.hit, true);
-    p = r.play;
+test('Tafel: jede Zahl genau einmal, deterministisch', () => {
+  for (const side of [3, 4, 5, 6, 7]) {
+    const a = gridLayout(side, mulberry32(side));
+    assert.deepEqual(sorted(a), oneTo(side * side));
+    assert.deepEqual(gridLayout(side, mulberry32(side)), a);
   }
-  assert.equal(p.done, false);
-  assert.equal(foundCount(p), 15);
-  r = tapValue(p, 16, 9_123);
+});
+
+/** Kleinster Abstand zweier Zahlen (Mittelpunkte) */
+function minGap(s: Swarm): number {
+  let min = Infinity;
+  for (let i = 0; i < s.bodies.length; i += 1) {
+    for (let j = i + 1; j < s.bodies.length; j += 1) {
+      const a = s.bodies[i];
+      const b = s.bodies[j];
+      if (a && b) min = Math.min(min, Math.hypot(a.x - b.x, a.y - b.y));
+    }
+  }
+  return min;
+}
+
+test('Flug: Zahlen überlappen nie, bleiben im Feld und mischen sich', () => {
+  for (const level of [1, 8, 14, 20]) {
+    const spec = focusSpec('fly', level);
+    const rng = mulberry32(level * 7);
+    const s = createSwarm(spec, rng);
+    assert.deepEqual(sorted(s.bodies.map((b) => b.value)), oneTo(spec.total));
+    assert.equal(s.h, FLY_ASPECT);
+    const start = s.bodies.map((b) => ({ x: b.x, y: b.y }));
+    let worst = minGap(s);
+    // 40 s mit unruhigem Takt (Frames 8–40 ms, gelegentlich ein Ruckler mit 250 ms)
+    for (let t = 0, i = 0; t < 40_000; i += 1) {
+      const dt = i % 97 === 0 ? 250 : 8 + (i % 5) * 8;
+      stepSwarm(s, dt, rng);
+      t += dt;
+      worst = Math.min(worst, minGap(s));
+      for (const b of s.bodies) {
+        assert.ok(b.x >= s.r - 1e-9 && b.x <= 1 - s.r + 1e-9 && b.y >= s.r - 1e-9 && b.y <= s.h - s.r + 1e-9, `Level ${level}: außerhalb`);
+        assert.ok(Number.isFinite(b.vx) && Number.isFinite(b.vy));
+      }
+    }
+    assert.ok(worst >= 2 * s.r - 1e-4, `Level ${level}: Überlappung (kleinster Abstand ${worst.toFixed(4)} < ${(2 * s.r).toFixed(4)})`);
+    // Durchmischung: im Schnitt weit gewandert, und die Reihenfolge von links nach rechts hat sich geändert
+    const moved = s.bodies.reduce((sum, b, i) => sum + Math.hypot(b.x - (start[i]?.x ?? 0), b.y - (start[i]?.y ?? 0)), 0) / s.bodies.length;
+    assert.ok(moved > 0.2, `Level ${level}: zu wenig bewegt (${moved.toFixed(2)})`);
+    const order = (xs: number[]): string => xs.map((x, i) => [x, i] as const).sort((a, b) => a[0] - b[0]).map((p) => p[1]).join(',');
+    assert.notEqual(order(s.bodies.map((b) => b.x)), order(start.map((p) => p.x)), `Level ${level}: nicht gemischt`);
+    // Tempo bleibt in der Nähe des Ziels
+    const avg = s.bodies.reduce((sum, b) => sum + Math.hypot(b.vx, b.vy), 0) / s.bodies.length;
+    assert.ok(avg > spec.speed * 0.5 && avg < spec.speed * 2, `Level ${level}: Tempo ${avg.toFixed(3)} statt ${spec.speed}`);
+  }
+});
+
+test('Flug: deterministisch mit seeded RNG', () => {
+  const run = (): Swarm => {
+    const rng = mulberry32(5);
+    const s = createSwarm(focusSpec('fly', 10), rng);
+    for (let i = 0; i < 300; i += 1) stepSwarm(s, 16, rng);
+    return s;
+  };
+  assert.deepEqual(run(), run());
+});
+
+test('Spiel: Reihenfolge, Fehlgriffe, Ende nach der letzten Zahl oder bei Zeitablauf', () => {
+  const spec = focusSpec('grid', 1);
+  let p = createFocusPlay(spec);
+  assert.equal(p.total, 9);
+  let r = tapValue(p, 2, 100);
+  assert.deepEqual([r.hit, r.play.misses, r.play.next], [false, 1, 1]);
+  p = r.play;
+  for (let v = 1; v <= 8; v += 1) p = tapValue(p, v, v * 500).play;
+  r = tapValue(p, 9, 6_000);
   assert.ok(r.hit && r.play.done && cleared(r.play));
-  assert.equal(r.play.elapsedMs, 9_123);
-  // nach dem Ende ohne Wirkung
-  assert.deepEqual(tapValue(r.play, 1, 10_000).play, r.play);
+  assert.equal(r.play.elapsedMs, 6_000);
+  assert.equal(foundCount(r.play), 9);
+  assert.deepEqual(tapValue(r.play, 1, 7_000).play, r.play);
+  const t = tickFocus(tapValue(createFocusPlay(spec), 1, 10).play, spec.durationMs + 5);
+  assert.ok(t.done && !cleared(t));
+  assert.equal(t.elapsedMs, spec.durationMs);
+  assert.equal(remainingMs(t, spec.durationMs - 3000), 3000);
 });
 
-test('Spiel: Zeit läuft ab', () => {
-  let p = createFocusPlay(cfg({ durationMs: 30_000 }));
-  p = tapValue(p, 1, 1000).play;
-  assert.equal(tickFocus(p, 29_999), p);
-  const end = tickFocus(p, 30_050);
-  assert.ok(end.done && !cleared(end));
-  assert.equal(end.elapsedMs, 30_000);
-  assert.equal(remainingMs(p, 31_000), 0);
-  assert.equal(remainingMs(p, 12_000), 18_000);
+test('Punkte: (5 + Level) je Treffer, −5 je Fehlgriff, Zeitbonus Level × Sekunden nur wenn alle gefunden', () => {
+  const spec = focusSpec('grid', 9); // 5 × 5, 50 s
+  const r = scoreFocus(playAll(spec, 1000, 2)); // 25 s, 2 Fehlgriffe
+  assert.deepEqual([r.cleared, r.ms, r.misses, r.perMinute], [true, 25_000, 2, 60]);
+  assert.equal(r.points, 25 * 14 - 10 + 25 * 9);
+  const part = scoreFocus(playPartial(spec, 10));
+  assert.deepEqual([part.found, part.cleared, part.ms, part.points], [10, false, 50_000, 140]);
+  let z = createFocusPlay(spec);
+  for (let i = 0; i < 9; i += 1) z = tapValue(z, 3, 100).play;
+  assert.equal(scoreFocus(tickFocus(z, 50_000)).points, 0);
 });
 
-test('Punkte: 10 × Level je Treffer, −5 je Fehlgriff, Zeitbonus nur wenn alle gefunden', () => {
-  // Tafel Level 2, alle 25 nach 25 s von 45 s, 2 Fehlgriffe: 25·20 − 10 + 20 s · 5 · 2
-  let p = createFocusPlay(cfg({ game: 'grid', level: 2, durationMs: 45_000 }));
-  p = tapValue(p, 7, 10).play;
-  p = tapValue(p, 9, 20).play;
-  for (let v = 1; v <= 25; v += 1) p = tapValue(p, v, v * 1000).play;
-  const r = scoreFocus(p);
-  assert.equal(r.cleared, true);
-  assert.equal(r.ms, 25_000);
-  assert.equal(r.misses, 2);
-  assert.equal(r.points, 25 * 20 - 10 + 20 * 5 * 2);
-  assert.equal(r.perMinute, 60);
-  // Nicht fertig: kein Bonus, volle Dauer
-  let q = createFocusPlay(cfg({ game: 'rings', level: 1, durationMs: 30_000 }));
-  for (let v = 1; v <= 9; v += 1) q = tapValue(q, v, v * 3000).play;
-  const s = scoreFocus(tickFocus(q, 30_000));
-  assert.deepEqual([s.found, s.cleared, s.ms, s.points], [9, false, 30_000, 90]);
-  // nie negativ
-  let z = createFocusPlay(cfg());
-  for (let i = 0; i < 5; i += 1) z = tapValue(z, 3, 100).play;
-  assert.equal(scoreFocus(tickFocus(z, 30_000)).points, 0);
+test('Auto-Level: hoch bei Erfolg, +2 für schnelle fehlerfreie Runden bis Level 8, bleibt oder sinkt sonst', () => {
+  const spec = focusSpec('rings', 5); // 13 Zahlen
+  const res = (p: FocusPlay): number => nextLevel(spec, scoreFocus(p));
+  const slow = spec.durationMs / spec.total * 0.9; // knapp unter der Zeit
+  assert.equal(res(playAll(spec, slow)), 6, 'geschafft → +1');
+  assert.equal(res(playAll(spec, 100)), 7, 'schnell und fehlerfrei → +2');
+  assert.equal(res(playAll(spec, 100, 1)), 6, 'schnell, aber ein Fehlgriff → +1');
+  assert.equal(res(playAll(spec, slow, allowedMisses(spec.total) + 1)), 5, 'zu viele Fehlgriffe → bleibt');
+  assert.equal(res(playPartial(spec, 10)), 5, '≥ 75 % → bleibt');
+  assert.equal(res(playPartial(spec, 9)), 4, '< 75 % → −1');
+  const high = focusSpec('grid', 12);
+  assert.equal(nextLevel(high, scoreFocus(playAll(high, 100))), 13, 'ab Level 9 nur +1');
+  // Grenzen
+  assert.equal(nextLevel(focusSpec('fly', 1), scoreFocus(playPartial(focusSpec('fly', 1), 0))), 1);
+  const top = focusSpec('fly', 20);
+  assert.equal(nextLevel(top, scoreFocus(playAll(top, 100))), 20);
+  assert.equal(allowedMisses(9), 2);
+  assert.equal(allowedMisses(36), 4);
 });
 
-test('Bestwerte: meiste gefunden, Bestzeit nur bei allen Zahlen, newBest nur bei schnellerer Zeit', () => {
-  const partial = scoreFocus(tickFocus(tapValue(createFocusPlay(cfg()), 1, 10).play, 30_000));
-  const a = updateFocusBest(undefined, partial);
-  assert.deepEqual(a, { best: { found: 1, ms: 0, rounds: 1 }, newBest: false });
-  const clear20 = scoreFocus(playAll(cfg(), 1000)); // 15 Zahlen in 15 s
-  const b = updateFocusBest(a.best, clear20);
-  assert.deepEqual(b, { best: { found: 15, ms: 15_000, rounds: 2 }, newBest: true });
-  const slower = scoreFocus(playAll(cfg(), 1500));
-  assert.deepEqual(updateFocusBest(b.best, slower), { best: { found: 15, ms: 15_000, rounds: 3 }, newBest: false });
-  const faster = scoreFocus(playAll(cfg(), 800));
-  assert.deepEqual(updateFocusBest(b.best, faster), { best: { found: 15, ms: 12_000, rounds: 3 }, newBest: true });
-  assert.equal(focusBestKey('rings', 2), 'rings2');
+test('Fortschritt: Level, Rekord (höchstes geschafftes Level), Runden', () => {
+  const s1 = focusSpec('grid', 1);
+  const a = updateProgress(undefined, s1, scoreFocus(playAll(s1, 100)));
+  assert.deepEqual(a, { level: 3, top: 1, rounds: 1 });
+  const s3 = focusSpec('grid', 3);
+  const b = updateProgress(a, s3, scoreFocus(playPartial(s3, 2)));
+  assert.deepEqual(b, { level: 2, top: 1, rounds: 2 });
 });
 
-test('Bestwerte in den Einstellungen: Normalisierung verwirft Unbekanntes und Kaputtes', () => {
-  assert.deepEqual(normalizeSettings({}).focusBest, {});
-  assert.deepEqual(normalizeFocusBests(null), {});
-  assert.deepEqual(normalizeFocusBests([1, 2]), {});
-  assert.deepEqual(normalizeFocusBests({
-    rings1: { found: 15, ms: 14_000, rounds: 3 },
-    grid2: { found: 25, ms: -1, rounds: 1 }, // negativ
-    grid3: { found: 3.5, ms: 0, rounds: 1 }, // keine ganze Zahl
-    grid9: { found: 1, ms: 0, rounds: 1 }, // unbekanntes Level
-    constructor: { found: 1, ms: 0, rounds: 1 },
-  }), { rings1: { found: 15, ms: 14_000, rounds: 3 } });
-  assert.deepEqual(normalizeSettings({ focusBest: { grid1: { found: 16, ms: 9000, rounds: 2 } } }).focusBest,
-    { grid1: { found: 16, ms: 9000, rounds: 2 } });
+test('Fortschritt in den Einstellungen: Normalisierung verwirft Unbekanntes und Kaputtes, alte Bestwerte fallen weg', () => {
+  assert.deepEqual(normalizeSettings({}).focusLevels, {});
+  assert.deepEqual(normalizeFocusLevels(null), {});
+  assert.deepEqual(normalizeFocusLevels([1]), {});
+  assert.deepEqual(normalizeFocusLevels({
+    grid: { level: 7, top: 6, rounds: 12 },
+    rings: { level: 0, top: 0, rounds: 1 }, // Level 0
+    fly: { level: 3, top: 2.5, rounds: 1 }, // keine ganze Zahl
+    chess: { level: 1, top: 0, rounds: 0 },
+  }), { grid: { level: 7, top: 6, rounds: 12 } });
+  const legacy = normalizeSettings({ focusBest: { rings1: { found: 15, ms: 9000, rounds: 2 } } }) as unknown as Record<string, unknown>;
+  assert.equal('focusBest' in legacy, false);
 });
 
-test('Session-Modus, Name und keine Bestzeit-Orden aus Fokus-Runden', () => {
-  assert.equal(focusMode('rings'), 'focus:rings');
-  assert.ok(isFocusMode('focus:grid') && isFocusMode('focus:rings') && !isFocusMode('focus:x') && !isFocusMode('parallel'));
+test('Session-Modus, Name, keine Rechen-Orden aus Fokus-Runden', () => {
+  assert.equal(focusMode('fly'), 'focus:fly');
+  assert.ok(['focus:grid', 'focus:rings', 'focus:fly'].every(isFocusMode));
+  assert.ok(!isFocusMode('focus:x') && !isFocusMode('parallel'));
+  assert.equal(focusGameOf('focus:rings'), 'rings');
+  assert.equal(focusGameOf('chain'), null);
   setLang('de');
-  assert.equal(modeName('focus:rings'), 'Fokus · Ringe');
-  assert.equal(modeName('focus:grid'), 'Fokus · Tafel');
+  assert.deepEqual(['focus:grid', 'focus:rings', 'focus:fly'].map((m) => modeName(m)), ['Fokus · Tafel', 'Fokus · Ringe', 'Fokus · Flug']);
   setLang('en');
-  assert.equal(modeName('focus:grid'), 'Focus · Grid');
+  assert.equal(modeName('focus:fly'), 'Focus · Flight');
   setLang('de');
   const s = (ts: number, avgTimeMs: number): Session => ({ id: String(ts), ts, mode: 'focus:grid', n: 25, correct: 25, points: 500, avgTimeMs });
-  assert.equal(countBests([s(1, 1200), s(2, 1000), s(3, 900)]), 0);
-  // „Fehlerfrei“ und „Ohne Netz“ zählen nur Rechenrunden
+  assert.equal(countBests([s(1, 1200), s(2, 1000)]), 0);
   const input = { attempts: [], sessions: [s(1, 900), s(2, 800)], dailyResults: {}, streakBest: 0, chainBest: {}, parallelBest: 0, leaguePeak: 0, cardCount: 0, placement: false };
   for (const id of ['perfect', 'noHelp'] as const) assert.equal(BADGES.find((b) => b.id === id)?.measure(input), 0, id);
-  assert.equal(BADGES.find((b) => b.id === 'rounds')?.measure(input), 2, 'Runden zählen alle');
+  assert.equal(BADGES.find((b) => b.id === 'rounds')?.measure(input), 2);
 });

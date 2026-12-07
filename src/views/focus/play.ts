@@ -1,17 +1,20 @@
-// Fokus · Spielfeld (Fokus-Modus): Kopf mit Restzeit und Zeitlinie, darüber „Nächste: N“, darunter Ringe oder Tafel.
+// Fokus · Spielfeld (Fokus-Modus): Kopf mit Spielart, Level und Restzeit, darüber „Nächste: N“, darunter Tafel, Ringe
+// oder Flug. Vor dem Start ein kurzes 3-2-1 über dem (noch verdeckten) Feld, damit niemand vorab sucht.
 // Ringe: je Ring ein Element (ein Punkt in der Mitte, damit die Drehung nichts über den Rand schiebt), per --rot gedreht;
-// die Zahlen drehen gegen und bleiben aufrecht.
-// Treffer werden blass, Fehlgriffe bekommen kurz einen ockerfarbenen Rand – kein Shake, kein Ton (ruhiges Feedback).
-import type { FocusConfig } from '../../types.ts';
-import type { FocusPlay } from '../../core/focus.ts';
+// die Zahlen drehen gegen und bleiben aufrecht. Flug: die Physik in core/focus.ts (stepSwarm), hier nur --x/--y je Frame.
+// Gefundene Zahlen werden auf den ersten Leveln blass; danach bleiben sie stehen, und ein Tipp darauf ist ein Fehlgriff.
+// Fehlgriffe bekommen kurz einen ockerfarbenen Rand – kein Shake, kein Ton (ruhiges Feedback).
+import type { FocusPlay, FocusSpec } from '../../core/focus.ts';
 import {
-  GRID_SIDE, createFocusPlay, foundCount, gridLayout, remainingMs, ringAngle, ringLayout, tapValue, tickFocus, tokenPosition,
+  createFocusPlay, createSwarm, foundCount, gridLayout, remainingMs, ringAngle, ringLayout, stepSwarm, tapValue, tickFocus,
+  tokenPosition,
 } from '../../core/focus.ts';
 import { app, h, appendChildren } from '../../ui/dom.ts';
 import { focusHead, timeLine } from '../../ui/kit.ts';
 import { haptic } from '../../ui/fx.ts';
 import { setTitle } from '../../ui/title.ts';
 import { t } from '../../i18n/index.ts';
+import { gameName } from './launch.ts';
 
 /** Takt der Zeitlinie (wie im Training): seltener nachführen, die CSS-Transition glättet linear */
 const LINE_TICK_MS = 250;
@@ -19,15 +22,22 @@ const LINE_TICK_MS = 250;
 const MISS_MS = 360;
 /** Pause zwischen letztem Treffer bzw. Ablauf und Ergebnis (das Feld kommt zur Ruhe) */
 const END_DELAY_MS = 600;
+/** Countdown 3-2-1: Dauer je Ziffer */
+const COUNT_STEP_MS = 650;
+/** Ohne Ausgrauen: ein zweiter Tipp so kurz nach dem Treffer auf dieselbe Zahl ist ein Doppeltipp, kein Fehlgriff */
+const DOUBLE_TAP_MS = 400;
 
 interface Board {
   el: HTMLElement;
-  buttons: Map<number, HTMLButtonElement>;
-  /** Je Frame: Ringe drehen (Tafel: nichts) */
+  /** Je Frame: Ringe drehen, Zahlen fliegen (Tafel: nichts) */
   frame(elapsedMs: number): void;
 }
 
-function tokenButton(value: number, cls: string, onTap: (value: number, btn: HTMLButtonElement) => void): HTMLButtonElement {
+type OnTap = (value: number, btn: HTMLButtonElement) => void;
+
+const round2 = (v: number): number => Math.round(v * 100) / 100;
+
+function tokenButton(value: number, cls: string, onTap: OnTap): HTMLButtonElement {
   const btn = h('button', { type: 'button', class: cls }, h('span', null, String(value)));
   // Zeiger: sofort beim Aufsetzen (bewegte Ziele wären beim Loslassen schon weiter), Tastatur über click (detail 0)
   btn.addEventListener('pointerdown', (e) => {
@@ -39,24 +49,18 @@ function tokenButton(value: number, cls: string, onTap: (value: number, btn: HTM
   return btn;
 }
 
-function gridBoard(config: FocusConfig, onTap: (value: number, btn: HTMLButtonElement) => void): Board {
-  const side = GRID_SIDE[config.level];
-  const values = gridLayout(config.level);
-  const buttons = new Map<number, HTMLButtonElement>();
+function gridBoard(spec: FocusSpec, onTap: OnTap): Board {
+  const values = gridLayout(spec.side);
   const el = h('div', { class: 'fx-grid', role: 'group', 'aria-label': t('focus.boardAria', { n: values.length }) });
-  el.style.setProperty('--side', String(side));
-  for (const v of values) {
-    const btn = tokenButton(v, 'fx-cell num', onTap);
-    buttons.set(v, btn);
-    el.append(btn);
-  }
-  return { el, buttons, frame: () => {} };
+  el.style.setProperty('--side', String(spec.side));
+  for (const v of values) el.append(tokenButton(v, 'fx-cell num', onTap));
+  return { el, frame: () => {} };
 }
 
-function ringBoard(config: FocusConfig, onTap: (value: number, btn: HTMLButtonElement) => void): Board {
-  const layout = ringLayout(config.level);
-  const buttons = new Map<number, HTMLButtonElement>();
+function ringBoard(spec: FocusSpec, onTap: OnTap): Board {
+  const layout = ringLayout(spec);
   const el = h('div', { class: 'fx-rings', role: 'group', 'aria-label': t('focus.boardAria', { n: layout.tokens.length }) });
+  el.style.setProperty('--t', String(spec.token * 100));
   const ringEls = layout.rings.map((ring) => {
     const track = h('span', { class: 'fx-track', 'aria-hidden': 'true' });
     track.style.setProperty('--r', String(ring.radius));
@@ -75,31 +79,68 @@ function ringBoard(config: FocusConfig, onTap: (value: number, btn: HTMLButtonEl
     // Prozent des Spielfelds als Zahl; CSS rechnet sie in cqi um (der Ring selbst ist ein Punkt in der Mitte)
     btn.style.setProperty('--x', String(pos.x));
     btn.style.setProperty('--y', String(pos.y));
-    buttons.set(tok.value, btn);
     ringEl.append(btn);
   }
   return {
     el,
-    buttons,
     frame(elapsedMs) {
       layout.rings.forEach((ring, i) => {
-        ringEls[i]?.style.setProperty('--rot', `${Math.round(ringAngle(ring, elapsedMs) * 100) / 100}deg`);
+        ringEls[i]?.style.setProperty('--rot', `${round2(ringAngle(ring, elapsedMs))}deg`);
       });
     },
   };
 }
 
-/** Zeichnet das Spielfeld und startet die Uhr; liefert die Aufräum-Funktion. onDone kommt genau einmal. */
-export function renderPlay(config: FocusConfig, onDone: (play: FocusPlay) => void): () => void {
-  let play = createFocusPlay(config);
+function flyBoard(spec: FocusSpec, onTap: OnTap): Board {
+  const swarm = createSwarm(spec);
+  const el = h('div', { class: 'fx-fly', role: 'group', 'aria-label': t('focus.boardAria', { n: swarm.bodies.length }) });
+  el.style.setProperty('--t', String(swarm.r * 200));
+  // Knöpfe in Zahlenfolge (Tastatur, Screenreader); die Körper bleiben in ihrer (gemischten) Reihenfolge
+  const buttons = new Map<number, HTMLButtonElement>();
+  for (let v = 1; v <= swarm.bodies.length; v += 1) {
+    const btn = tokenButton(v, 'fx-token fx-bird num', onTap);
+    buttons.set(v, btn);
+    el.append(btn);
+  }
+  const place = (): void => {
+    for (const b of swarm.bodies) {
+      const btn = buttons.get(b.value);
+      // Mittelpunkt in Prozent der Feldbreite; CSS rechnet in cqi um
+      btn?.style.setProperty('--x', String(round2(b.x * 100)));
+      btn?.style.setProperty('--y', String(round2(b.y * 100)));
+    }
+  };
+  place();
+  let last = 0;
+  return {
+    el,
+    frame(elapsedMs) {
+      const dt = elapsedMs - last;
+      last = elapsedMs;
+      if (dt <= 0) return;
+      stepSwarm(swarm, dt);
+      place();
+    },
+  };
+}
+
+const BOARDS: Record<FocusSpec['game'], (spec: FocusSpec, onTap: OnTap) => Board> = {
+  grid: gridBoard, rings: ringBoard, fly: flyBoard,
+};
+
+/** Zeichnet das Spielfeld, zählt 3-2-1 und startet die Uhr; liefert die Aufräum-Funktion. onDone kommt genau einmal. */
+export function renderPlay(spec: FocusSpec, onDone: (play: FocusPlay) => void): () => void {
+  let play = createFocusPlay(spec);
   const timers = new Set<number>();
   let raf: number | null = null;
+  let running = false;
   let finished = false;
   let hiddenAt: number | null = null;
   let pausedTotal = 0;
   let startTs = performance.now();
   let lastSecond = -1;
   let lastLineTick = -1;
+  let lastHit = { value: 0, at: -Infinity };
 
   const later = (fn: () => void, ms: number): number => {
     const id = window.setTimeout(() => { timers.delete(id); fn(); }, ms);
@@ -130,33 +171,38 @@ export function renderPlay(config: FocusConfig, onDone: (play: FocusPlay) => voi
     later(() => onDone(play), END_DELAY_MS);
   };
 
-  const onTap = (value: number, btn: HTMLButtonElement): void => {
-    if (finished || hiddenAt !== null || btn.classList.contains('is-found')) return;
-    const r = tapValue(play, value, elapsed());
-    play = r.play;
-    if (r.hit) {
-      btn.classList.remove('is-miss');
-      btn.classList.add('is-found');
-      btn.setAttribute('aria-disabled', 'true');
-      haptic('tap');
-      paintNext();
-      status.textContent = play.done ? '' : t('focus.nextAria', { n: play.next });
-      if (play.done) finish();
-      return;
-    }
+  const miss = (btn: HTMLButtonElement): void => {
     btn.classList.add('is-miss');
     haptic('soft');
     status.textContent = t('focus.missAria', { n: play.next });
     later(() => btn.classList.remove('is-miss'), MISS_MS);
   };
 
-  const board = config.game === 'rings' ? ringBoard(config, onTap) : gridBoard(config, onTap);
+  const onTap = (value: number, btn: HTMLButtonElement): void => {
+    if (!running || finished || hiddenAt !== null) return;
+    const now = performance.now();
+    // Schon gefunden: ausgegraut zählt der Tipp nicht; sonst ist er ein Fehlgriff (außer dem Doppeltipp direkt danach)
+    if (value < play.next && (spec.fade || (value === lastHit.value && now - lastHit.at < DOUBLE_TAP_MS))) return;
+    const r = tapValue(play, value, elapsed());
+    play = r.play;
+    if (!r.hit) { miss(btn); return; }
+    lastHit = { value, at: now };
+    btn.classList.remove('is-miss');
+    if (spec.fade) btn.classList.add('is-found');
+    btn.setAttribute('aria-disabled', 'true');
+    haptic('tap');
+    paintNext();
+    status.textContent = play.done ? '' : t('focus.nextAria', { n: play.next });
+    if (play.done) finish();
+  };
+
+  const board = BOARDS[spec.game](spec, onTap);
 
   const updateTime = (ms: number): void => {
     const lineTick = Math.floor(ms / LINE_TICK_MS);
     if (lineTick !== lastLineTick) {
       lastLineTick = lineTick;
-      line.set(config.durationMs > 0 ? Math.min(1, ms / config.durationMs) : 1, false);
+      line.set(spec.durationMs > 0 ? Math.min(1, ms / spec.durationMs) : 1, false);
     }
     const s = Math.ceil(remainingMs(play, ms) / 1000);
     if (s !== lastSecond) {
@@ -170,17 +216,21 @@ export function renderPlay(config: FocusConfig, onDone: (play: FocusPlay) => voi
     raf = requestAnimationFrame(frame);
     const ms = elapsed();
     play = tickFocus(play, ms);
-    board.frame(Math.min(ms, config.durationMs));
+    board.frame(Math.min(ms, spec.durationMs));
     updateTime(ms);
     if (play.done) finish();
   };
 
+  const pause = (): void => {
+    if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
+    hiddenAt = performance.now();
+    paused.hidden = false;
+  };
+
   const onVisibility = (): void => {
-    if (finished) return;
+    if (!running || finished) return;
     if (document.hidden) {
-      if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
-      hiddenAt = performance.now();
-      paused.hidden = false;
+      pause();
     } else if (hiddenAt !== null) {
       pausedTotal += performance.now() - hiddenAt;
       hiddenAt = null;
@@ -189,8 +239,16 @@ export function renderPlay(config: FocusConfig, onDone: (play: FocusPlay) => voi
     }
   };
 
+  // Countdown über dem verdeckten Feld (das Feld hat schon seine Größe: nichts springt beim Start)
+  const countNum = h('p', { class: 'fx-count-num num', 'aria-hidden': 'true' });
+  const countEl = h('div', { class: 'fx-count' },
+    countNum,
+    h('p', { class: 'fx-count-meta num' }, t('focus.countMeta', { n: spec.total, s: spec.durationMs / 1000 })),
+    spec.fade ? null : h('p', { class: 'fx-count-note' }, t('focus.noFadeNote')));
+  const boardWrap = h('div', { class: 'fx-board is-waiting' }, board.el, countEl);
+
   const header = focusHead({
-    title: t('focus.title'),
+    title: `${gameName(spec.game)} · ${t('common.levelN', { n: spec.level })}`,
     children: [h('p', { class: 'play-time' }, h('span', { class: 'sr-only' }, `${t('focus.timeLeft')} `), secs)],
   });
   header.append(line.el);
@@ -198,20 +256,35 @@ export function renderPlay(config: FocusConfig, onDone: (play: FocusPlay) => voi
   app.replaceChildren();
   appendChildren(app, [
     header,
-    h('div', { class: `stage fx-stage is-${config.game}` },
+    h('div', { class: `stage fx-stage is-${spec.game}` },
       h('div', { class: 'fx-status' },
         h('p', { class: 'fx-next' }, h('span', { class: 'fx-next-label' }, t('focus.next')), nextNum),
         progress),
-      h('div', { class: 'fx-board' }, board.el),
+      boardWrap,
       paused),
     status,
   ]);
   paintNext();
   updateTime(0);
-
   document.addEventListener('visibilitychange', onVisibility);
-  startTs = performance.now();
-  raf = requestAnimationFrame(frame);
+
+  const begin = (): void => {
+    boardWrap.classList.remove('is-waiting');
+    countEl.remove();
+    running = true;
+    startTs = performance.now();
+    status.textContent = t('focus.goAria');
+    // Im Hintergrund gestartet (App gewechselt): gleich pausiert, weiter beim Zurückkommen
+    if (document.hidden) pause();
+    else raf = requestAnimationFrame(frame);
+  };
+  const count = (n: number): void => {
+    if (n === 0) { begin(); return; }
+    countNum.replaceChildren(h('span', { class: 'rise' }, String(n)));
+    later(() => count(n - 1), COUNT_STEP_MS);
+  };
+  status.textContent = t('focus.countAria', { level: spec.level, n: spec.total, s: spec.durationMs / 1000 });
+  count(3);
 
   return (): void => {
     finished = true;

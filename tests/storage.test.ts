@@ -68,7 +68,8 @@ test('Defaults, alte Daten werden ergänzt (In-Memory)', () => {
     league: null, badges: {}, cards: {}, // v9 J
     xp: { earned: 0, seen: 0, bonus: 0, spent: 0 }, purchases: {}, frame: '', freezesBought: [], streakRepairs: [], comebackDays: [], // v10
     questLog: {}, chests: {}, lpSeen: -1,
-    focusBest: {}, // Fokus-Spiele
+    focusLevels: {}, // Fokus-Spiele
+    playSetup: { chain: { level: 1, stepMs: 1200 }, parallel: { level: 1, intervalMs: 4000, durationMs: 45000 } },
   });
   assert.deepEqual(getReviews(), {});
   assert.deepEqual(getActivity(), {});
@@ -306,4 +307,17 @@ test('resetAll leert Speicher und Cache', () => {
     assert.ok(!fs.raw.has(V3 + 'doc:settings'));
     assert.equal(getSettings().sessionLength, 10);
   });
+});
+
+test('Spielstart: gemerkte Einstellungen von Ketten und Parallel – nur bekannte Werte, sonst der Standard je Feld', async () => {
+  const { normalizePlaySetup, DEFAULT_SETTINGS } = await import('../src/data/schema.ts');
+  assert.deepEqual(normalizePlaySetup(undefined), DEFAULT_SETTINGS.playSetup);
+  assert.deepEqual(normalizePlaySetup({
+    chain: { level: 3, stepMs: 800 },
+    parallel: { level: 2, intervalMs: 3500, durationMs: 90000 },
+  }), {
+    chain: { level: 3, stepMs: 800 },
+    parallel: { level: 2, intervalMs: 4000, durationMs: 90000 },
+  });
+  assert.deepEqual(normalizePlaySetup({ chain: 'x', parallel: { level: 9 } }), DEFAULT_SETTINGS.playSetup);
 });
