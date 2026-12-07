@@ -43,8 +43,8 @@ views "Abläufe" {
       danach die neuen Versuche.
     '''
 
-    lernende -> calchead.web.seiten.heute 'tippt „Jetzt üben“'
-    calchead.web.seiten.heute -> calchead.web.router 'go(#/train/<modus>)'
+    lernende -> calchead.web.seiten.spiele 'Spiele → Rechnen → Frei üben'
+    calchead.web.seiten.spiele -> calchead.web.router 'go(#/train/<modus>)'
     calchead.web.router -> calchead.web.seiten.training 'renderTrain()'
     loop 'je Aufgabe' {
       calchead.web.seiten.training -> calchead.core.bewertung 'planTask(): Stufe je Aufgabentyp'
@@ -57,10 +57,42 @@ views "Abläufe" {
     calchead.web.seiten.training -> calchead.web.daten 'addSession()'
     calchead.web.daten -> calchead.offlineSync.repository 'Datensätze + Outbox'
     calchead.web.seiten.training -> calchead.web.features.motivation 'Belohnungen nach der Runde'
-    calchead.web.features.motivation -> calchead.core.motivation 'XP, Liga, Orden, Serie'
+    calchead.web.features.motivation -> calchead.core.motivation 'Orden, Serie (XP und Liga per Schalter aus)'
     calchead.offlineSync.manager -> calchead.offlineSync.engine 'nur mit Konto: Sync nach dem Schreiben' {
       navigateTo ablauf-sync
     }
+
+    // Container als Rahmen
+    include calchead.web, calchead.core, calchead.offlineSync
+  }
+
+  dynamic view ablauf-workout {
+    title 'Das tägliche Workout'
+    description '''
+      Der Kern der App seit v16 (docs/PLAN-v16-gehirn-workout.md, Entwürfe in docs/design/gehirn-workout):
+      Heute zeigt drei Runden, ein Tipp startet sie. Die App plant sie aus dem Gehirnprofil – die dritte Runde
+      geht in den schwächsten Bereich. Alles passiert lokal; der Lauf übersteht Abbrechen und Neuladen.
+    '''
+
+    lernende -> calchead.web.seiten.heute 'öffnet Heute'
+    calchead.web.seiten.heute -> calchead.web.features.workout 'todayRun()'
+    calchead.web.features.workout -> calchead.web.daten 'Versuche, Runden, Level lesen'
+    calchead.web.features.workout -> calchead.core.gehirn 'brainProfile(), planWorkout(Tag)' {
+      notes 'Gleicher Tag = gleicher Plan (Seed workout:<Tag>). Ein angefangener Lauf kommt aus localStorage (mm.workout).'
+    }
+    lernende -> calchead.web.seiten.heute 'tippt „Workout starten“'
+    calchead.web.seiten.heute -> calchead.web.router 'go(#/workout)'
+    calchead.web.router -> calchead.web.seiten.workout 'renderWorkout()'
+    loop 'je Runde' {
+      calchead.web.seiten.workout -> calchead.web.seiten.sprint 'Rechnen: playSprint(Level, Kategorie)'
+      calchead.web.seiten.sprint -> calchead.core.aufgaben 'Aufgaben der Kategorie'
+      calchead.web.seiten.sprint -> calchead.web.daten 'addAttempt(), addSession(sprint), gameLevels'
+      calchead.web.seiten.workout -> calchead.web.seiten.fokus 'Fokus, Gedächtnis: renderPlay(Spiel)'
+      calchead.web.seiten.fokus -> calchead.web.daten 'addSession(focus:<spiel>), focusLevels'
+      calchead.web.seiten.workout -> calchead.web.features.workout 'saveRun(): Ergebnis der Runde'
+    }
+    calchead.web.seiten.workout -> calchead.core.gehirn 'Profil vorher → nachher'
+    calchead.web.daten -> calchead.offlineSync.repository 'Datensätze + Outbox (Sync wie nach jeder Runde)'
 
     // Container als Rahmen
     include calchead.web, calchead.core, calchead.offlineSync

@@ -1,7 +1,8 @@
 // Fokus · Ergebnis (Fokus-Modus): Kopf („Alle 25 in 27,4 s“ bzw. „18 von 25 gefunden“), Punkte und Fehlgriffe, dann das
 // neue Level (rauf, bleibt, runter – mit Grund) und ein neuer Rekord. Dock: „Weiter · Level N“ startet sofort die nächste
 // Runde; „Spielart“ führt zurück zu den drei Karten, „Fertig“ nach Heute. Details aufklappbar.
-import type { FocusPlay } from '../../core/focus.ts';
+import type { FocusPlay, FocusResult } from '../../core/focus.ts';
+import type { FocusProgress } from '../../types.ts';
 import { FOCUS_MAX_LEVEL, allowedMisses, focusMode, scoreFocus, updateProgress } from '../../core/focus.ts';
 import { fmt, fmtSeconds } from '../../core/numbers.ts';
 import { addSession, getSettings, setSettings } from '../../data/storage.ts';
@@ -49,24 +50,40 @@ export interface ResultActions {
   onNext: () => void;
   /** Zurück zur Wahl der Spielart */
   onLaunch: () => void;
+  /** Ziel von „Fertig“ (Standard Heute; v16: aus Spiele gestartet → der Bereich) */
+  doneHref?: string;
 }
 
-/** Wertet die Runde aus, speichert Level und Runde und zeichnet das Ergebnis; liefert die Aufräum-Funktion. */
-export function renderResult(play: FocusPlay, { onNext, onLaunch }: ResultActions): () => void {
+export interface FocusRound {
+  r: FocusResult;
+  before: FocusProgress | undefined;
+  after: FocusProgress;
+  /** Neuer Rekord (erst ab dem zweiten geschafften Level: beim ersten feiert schon der Aufstieg) */
+  newTop: boolean;
+}
+
+/** Wertet die Runde aus und speichert Level und Runde (v16: auch fürs Workout, ohne Ergebnis-Bildschirm). */
+export function recordFocusRound(play: FocusPlay): FocusRound {
   const r = scoreFocus(play);
   const { spec } = play;
   const levels = getSettings().focusLevels;
   const before = levels[spec.game];
   const after = updateProgress(before, spec, r);
   setSettings({ focusLevels: { ...levels, [spec.game]: after } });
-  // Erst ab dem zweiten geschafften Level ein „Rekord“: beim ersten feiert schon der Aufstieg
   const newTop = (before?.top ?? 0) > 0 && after.top > (before?.top ?? 0);
   // Zählt wie Ketten und Parallel fürs Tagesziel (keine Attempts: Skills und XP bleiben unberührt)
-  const mode = focusMode(spec.game);
   addSession({
-    id: newId(), ts: Date.now(), mode, n: r.total, correct: r.found, points: r.points,
+    id: newId(), ts: Date.now(), mode: focusMode(spec.game), n: r.total, correct: r.found, points: r.points,
     avgTimeMs: r.found > 0 ? Math.round(r.ms / r.found) : 0,
   });
+  return { r, before, after, newTop };
+}
+
+/** Wertet die Runde aus, speichert Level und Runde und zeichnet das Ergebnis; liefert die Aufräum-Funktion. */
+export function renderResult(play: FocusPlay, { onNext, onLaunch, doneHref = '#/' }: ResultActions): () => void {
+  const { spec } = play;
+  const { r, after, newTop } = recordFocusRound(play);
+  const mode = focusMode(spec.game);
   const rewards = rewardBlock(updateProgressRewards());
   const nudge = resultNudge({ mode, n: r.total, correct: r.found, startedAt: Date.now() - r.ms, newBest: newTop, ranked: false });
   const allowed = allowedMisses(r.total);
@@ -78,7 +95,7 @@ export function renderResult(play: FocusPlay, { onNext, onLaunch }: ResultAction
     button({ label: t('focus.nextRound'), meta: t('common.levelN', { n: after.level }), kind: 'primary', icon: 'play', full: true, onClick: onNext }),
     h('div', { class: 'play-dock-row' },
       button({ label: t('focus.pickGame'), icon: 'grid', onClick: onLaunch }),
-      button({ label: t('focus.done'), href: '#/' })));
+      button({ label: t('focus.done'), href: doneHref })));
   // Ein letzter Tipp aufs Spielfeld träfe sonst gleich „Weiter“; Enter gilt sofort
   tapGuard(resultDock);
 
@@ -108,7 +125,7 @@ export function renderResult(play: FocusPlay, { onNext, onLaunch }: ResultAction
   ]);
   setTitle(t('common.roundDone'));
   title.focus({ preventScroll: true });
-  const unbind = bindResultKeys(onNext, () => go('#/'));
+  const unbind = bindResultKeys(onNext, () => go(doneHref));
   const cancelReview = maybeAskForReview({ correct: r.found, n: r.total, newBest: newTop });
   return () => { cancelReview(); unbind(); };
 }

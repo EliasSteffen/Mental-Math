@@ -139,7 +139,7 @@ export interface Attempt {
 }
 
 /** Runden außerhalb von #/train (zählen fürs Tagesziel, v9) */
-export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | `case:${string}` | `focus:${FocusGame}`; // v12 R1: Raketen-Rennen; Fokus-Spiele
+export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | 'sprint' | `case:${string}` | `focus:${FocusGame}`; // v12 R1: Raketen-Rennen; Fokus-Spiele; v16: Sprint
 
 export interface Session {
   id: string;
@@ -257,6 +257,11 @@ export interface Settings {
   focusChimp: ChimpStats;
   /** Zuletzt gewählte Einstellungen von Kettenrechnen und Parallel: der Spielstart startet damit mit einem Tipp */
   playSetup: PlaySetup;
+  // v16 Gehirn-Workout (docs/PLAN-v16-gehirn-workout.md, synchronisiert)
+  /** Level und Rekord der Rechenspiele mit Leiter (src/core/sprint.ts) */
+  gameLevels: GameProgressMap;
+  /** Ziel „Case Interview“: das Workout übt im Rechenspiel eine Case-Kategorie */
+  caseGoal: boolean;
 }
 
 /** Gemerkte Einstellungen der Spielmodi (Werte wie in den Segmenten von src/views/chain.ts und parallel/launch.ts) */
@@ -321,6 +326,9 @@ export type FocusGame = FocusLadderGame | 'chimp';
 /** level = aktuelles Level (passt sich an, 1–20), top = höchstes geschafftes Level (0 = keins), rounds = Runden */
 export interface FocusProgress { level: number; top: number; rounds: number }
 export type FocusProgressMap = Partial<Record<FocusLadderGame, FocusProgress>>;
+/** v16: Rechenspiele mit Level-Leiter (Ketten, Schätzen, Parallel folgen, docs/PLAN-v16-gehirn-workout.md §6 G2) */
+export type MathLadderGame = 'sprint';
+export type GameProgressMap = Partial<Record<MathLadderGame, FocusProgress>>;
 /** Schimpansen-Test: meiste Zahlen in einem geschafften Versuch, gespielte Serien */
 export interface ChimpStats { best: number; rounds: number }
 

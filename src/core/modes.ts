@@ -35,6 +35,7 @@ export function modeName(mode: Mode | ExtraSessionMode): string {
   if (mode === 'chain') return t('chain.title');
   if (mode === 'parallel') return t('parallel.title');
   if (mode === 'race') return t('race.title'); // v12 R1
+  if (mode === 'sprint') return t('brain.sprintTitle'); // v16
   if (isFocusMode(mode)) return t('focus.modeName', { game: t(FOCUS_GAME_NAME[mode]) });
   // v9 C: Mini-Case-Runden („case:<Vorlage>“)
   if (mode.startsWith('case:')) {

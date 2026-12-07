@@ -16,9 +16,9 @@ test('shouldShowOnboarding: bis zur Wahl, ohne Trainingsdaten', () => {
   assert.equal(shouldShowOnboarding({ onboardingDone: DEFAULT_SETTINGS.onboardingDone, attempts: 0 }), true);
 });
 
-test('Schritte: Begrüßung, die vier Tabs in Leisten-Reihenfolge, Profil, Einstufung', () => {
-  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'learn', 'progress', 'compete', 'profile', 'placement']);
-  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.tab), [null, 'today', 'learn', 'progress', 'compete', null, null]);
+test('Schritte: Begrüßung, die vier Tabs in Leisten-Reihenfolge (v16), Einstufung', () => {
+  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'games', 'learn', 'profile', 'placement']);
+  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.tab), [null, 'today', 'games', 'learn', 'profile', null]);
   assert.equal(new Set(ONBOARDING_STEPS.map((s) => s.icon)).size, ONBOARDING_STEPS.length, 'Icons verschieden');
 });
 

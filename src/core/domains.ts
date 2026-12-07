@@ -1,0 +1,66 @@
+// Bereiche und Spiele (v16 Gehirn-Workout, docs/PLAN-v16-gehirn-workout.md §2), DOM-frei.
+// Ein Bereich bündelt Spiele, die dieselbe Fähigkeit üben; jeder hat Farbe und Symbol (Tokens in public/css/tokens.css).
+// Die Reihenfolge der Bereiche ist fest: Sie ist auf Farbenblindheit geprüft (benachbarte Farben).
+import type { FocusGame, MathLadderGame, Session } from '../types.ts';
+import { focusGameOf } from './focus.ts';
+
+export type DomainId = 'rechnen' | 'gedaechtnis' | 'fokus' | 'logik' | 'sprache' | 'reaktion';
+
+/** Alle Bereiche in fester Reihenfolge (Farbfolge geprüft). */
+export const DOMAINS: readonly DomainId[] = ['rechnen', 'gedaechtnis', 'fokus', 'logik', 'sprache', 'reaktion'];
+/** Bereiche mit Spielen; die übrigen erscheinen als „Bald dabei“. */
+export const ACTIVE_DOMAINS: readonly DomainId[] = ['rechnen', 'gedaechtnis', 'fokus'];
+
+export const isDomainId = (x: unknown): x is DomainId => typeof x === 'string' && (DOMAINS as readonly string[]).includes(x);
+export const isActiveDomain = (d: DomainId): boolean => ACTIVE_DOMAINS.includes(d);
+
+/** Spiele der App. Fokus-Spiele heißen wie ihre Spielart (`grid` …), Rechenspiele nach ihrer Route. */
+export type GameId = MathLadderGame | 'chain' | 'estimate' | 'parallel' | FocusGame;
+
+export interface GameInfo {
+  id: GameId;
+  domain: DomainId;
+  /** Spiel einzeln starten */
+  href: string;
+  /** Kann Teil des täglichen Workouts sein (Level-Leiter und feste Dauer) */
+  workout: boolean;
+}
+
+/** Alle Spiele je Bereich in Anzeige-Reihenfolge. */
+export const GAMES: readonly GameInfo[] = [
+  { id: 'sprint', domain: 'rechnen', href: '#/sprint', workout: true },
+  { id: 'chain', domain: 'rechnen', href: '#/chain', workout: false },
+  { id: 'estimate', domain: 'rechnen', href: '#/train/all?est=1', workout: false },
+  { id: 'parallel', domain: 'rechnen', href: '#/parallel', workout: false },
+  { id: 'grid', domain: 'fokus', href: '#/fokus?spiel=grid', workout: true },
+  { id: 'rings', domain: 'fokus', href: '#/fokus?spiel=rings', workout: true },
+  { id: 'fly', domain: 'fokus', href: '#/fokus?spiel=fly', workout: true },
+  { id: 'vanish', domain: 'gedaechtnis', href: '#/fokus?spiel=vanish', workout: true },
+  { id: 'chimp', domain: 'gedaechtnis', href: '#/fokus?spiel=chimp', workout: false },
+];
+
+export function gameInfo(id: GameId): GameInfo {
+  const g = GAMES.find((x) => x.id === id);
+  if (!g) throw new Error(`unknown game ${id}`);
+  return g;
+}
+
+export const gamesOf = (domain: DomainId): GameInfo[] => GAMES.filter((g) => g.domain === domain);
+export const workoutGamesOf = (domain: DomainId): GameId[] => gamesOf(domain).filter((g) => g.workout).map((g) => g.id);
+export const domainOf = (id: GameId): DomainId => gameInfo(id).domain;
+
+/** Spiel einer gespeicherten Runde (Session-Modus), sonst null. Trainingsrunden (#/train) zählen nicht als Spiel. */
+export function gameOfSession(mode: Session['mode']): GameId | null {
+  if (mode === 'sprint' || mode === 'chain' || mode === 'parallel') return mode;
+  return focusGameOf(mode);
+}
+
+/** Zuletzt gespielt je Spiel (ms), aus den Sessions. */
+export function lastPlayed(sessions: readonly Pick<Session, 'mode' | 'ts'>[]): Partial<Record<GameId, number>> {
+  const out: Partial<Record<GameId, number>> = {};
+  for (const s of sessions) {
+    const g = gameOfSession(s.mode);
+    if (g && s.ts > (out[g] ?? -Infinity)) out[g] = s.ts;
+  }
+  return out;
+}

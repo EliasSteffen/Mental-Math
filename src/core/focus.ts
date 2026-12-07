@@ -519,3 +519,6 @@ export const focusMode = (game: FocusGame): `focus:${FocusGame}` => `focus:${gam
 export const isFocusMode = (mode: string): mode is `focus:${FocusGame}` => FOCUS_MODES.includes(mode);
 /** Spielart einer Session (für „Weiterspielen“) oder null. */
 export const focusGameOf = (mode: string): FocusGame | null => (isFocusMode(mode) ? (mode.slice(6) as FocusGame) : null);
+
+/** v16: Spielart aus der Adresse (#/fokus?spiel=…), sonst false. */
+export const isFocusGame = (x: unknown): x is FocusGame => typeof x === 'string' && FOCUS_MODES.includes(`focus:${x}`);

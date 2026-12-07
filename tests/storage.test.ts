@@ -71,6 +71,7 @@ test('Defaults, alte Daten werden ergänzt (In-Memory)', () => {
     focusLevels: {}, // Fokus-Spiele
     focusChimp: { best: 0, rounds: 0 },
     playSetup: { chain: { level: 1, stepMs: 1200 }, parallel: { level: 1, intervalMs: 4000, durationMs: 45000 } },
+    gameLevels: {}, caseGoal: false, // v16
   });
   assert.deepEqual(getReviews(), {});
   assert.deepEqual(getActivity(), {});

@@ -21,7 +21,6 @@ import type { ChampionBoard } from '../features/league-sync.ts'; // v9 K
 import { t } from '../i18n/index.ts';
 import { addCleanup, go, rerender } from '../router.ts';
 import { app, h } from '../ui/dom.ts';
-import { mountAccountButton } from '../ui/account-button.ts'; // v14: Emblem nach dem Nachladen
 import { backLink, button, card, columns, group, icon, largeTitle, list, row, segmented } from '../ui/kit.ts';
 import { confirmDialog, isModalOpen } from '../ui/modal.ts';
 import { openSheet } from '../ui/sheet.ts';
@@ -432,7 +431,7 @@ export function renderCompete(query: URLSearchParams, groupsPage = false): void 
   }
 
   // Nachgeladene Fassungen ersetzen den Kopf: das Profil-Emblem (sonst vom Router gesetzt) kommt jedes Mal wieder dazu
-  const paint = (...nodes: Node[]): void => { app.replaceChildren(...nodes); mountAccountButton(app); };
+  const paint = (...nodes: Node[]): void => { app.replaceChildren(...nodes); };
   app.replaceChildren(head(), notice(t('compete.loading')));
   void loadOverview().then((o) => { if (alive) draw(o); }, (e: unknown) => {
     if (alive) paint(head(), notice(errorText(e), { label: t('compete.retry'), onClick: () => rerender() }));

@@ -1,14 +1,14 @@
 // Wischen zwischen den Tabs (v14, DOM-frei): Auf den vier Tab-Startseiten führt ein waagerechter Wisch zum Nachbar-Tab
-// – nach links zum nächsten (Heute → Lernen → Fortschritt → Wettkampf), nach rechts zum vorigen. Unterseiten behalten
+// – nach links zum nächsten (Heute → Spiele → Lernen → Profil, v16), nach rechts zum vorigen. Unterseiten behalten
 // den Zurück-Wisch vom linken Rand (core/swipe-back.ts). Die Geste selbst steht in src/ui/tab-swipe.ts.
 import type { TabId } from './nav.ts';
 import { normalizePath, swipeCommits } from './swipe-back.ts';
 
 /** Reihenfolge der Tab-Leiste */
-export const TAB_ORDER: readonly TabId[] = ['today', 'learn', 'progress', 'compete'];
+export const TAB_ORDER: readonly TabId[] = ['today', 'games', 'learn', 'profile'];
 
 /** Pfad der Tab-Startseiten (wie TAB_HREF in ui/shell.ts, ohne „#/“) */
-const START: Readonly<Record<string, TabId>> = { '': 'today', lernen: 'learn', fortschritt: 'progress', wettbewerbe: 'compete' };
+const START: Readonly<Record<string, TabId>> = { '': 'today', spiele: 'games', lernen: 'learn', profil: 'profile' };
 
 /** Tab, dessen Startseite dieser Hash zeigt (Query egal), sonst null – auf Unterseiten wischt man nicht zwischen Tabs. */
 export function tabStartOf(hash: string): TabId | null {

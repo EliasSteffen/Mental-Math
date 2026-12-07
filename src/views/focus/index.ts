@@ -2,6 +2,8 @@
 // Spielarten mit Leiter: 3-2-1 und Spielfeld (play.ts), Ergebnis mit neuem Level (result.ts); das Level steht in den
 // Einstellungen (focusLevels). Schimpanse: eigene Serie mit Ergebnis (chimp.ts), Rekord in focusChimp.
 // Jede Phase liefert ihre Aufräum-Funktion; sie läuft beim Phasenwechsel und beim Verlassen der Route.
+// v16: #/fokus?spiel=<spielart> (aus Spiele bzw. der Bereichsseite) startet die Spielart sofort; „Fertig“ führt dann
+// zurück zum Bereich.
 import type { FocusGame } from '../../types.ts';
 import type { ChimpRun, FocusPlay } from '../../core/focus.ts';
 import { focusSpec } from '../../core/focus.ts';
@@ -10,8 +12,10 @@ import { progressOf, renderLaunch } from './launch.ts';
 import { renderPlay } from './play.ts';
 import { renderResult } from './result.ts';
 import { renderChimp, renderChimpResult } from './chimp.ts';
+import { domainOf } from '../../core/domains.ts';
 
-export function renderFocus(): void {
+export function renderFocus(start: FocusGame | null = null): void {
+  const doneHref = start ? `#/spiele/${domainOf(start)}` : '#/';
   let dispose: (() => void) | null = null;
 
   const clear = (): void => {
@@ -39,13 +43,14 @@ export function renderFocus(): void {
 
   function showResult(play: FocusPlay): void {
     beginPhase();
-    dispose = renderResult(play, { onNext: () => showPlay(play.spec.game), onLaunch: showLaunch });
+    dispose = renderResult(play, { onNext: () => showPlay(play.spec.game), onLaunch: showLaunch, doneHref });
   }
 
   function showChimpResult(run: ChimpRun, ms: number): void {
     beginPhase();
-    dispose = renderChimpResult(run, ms, { onAgain: () => showPlay('chimp'), onLaunch: showLaunch });
+    dispose = renderChimpResult(run, ms, { onAgain: () => showPlay('chimp'), onLaunch: showLaunch, doneHref });
   }
 
-  showLaunch();
+  if (start) showPlay(start);
+  else showLaunch();
 }

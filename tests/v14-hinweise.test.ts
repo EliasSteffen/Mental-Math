@@ -44,8 +44,8 @@ test('Verdrahtung: Fenster nur bei „modal“, Lesen nimmt die Punkte weg, Punk
   assert.match(wn, /if \(action === 'remember'\) markNewsSeen\(\);\n  else if \(action === 'modal'\) openWhatsNew\(seen, markNewsSeen\);/);
   assert.match(wn, /export function openChangelog\(\): void \{\n  markNewsSeen\(\);\n  clearNewsDots\(\);/);
   const btn = read('../src/ui/account-button.ts');
-  assert.match(btn, /if \(newsPending\(\)\) addNewsDot\(a\);/, 'Profil-Knopf');
-  assert.match(btn, /if \(pill && newsPending\(\)\) addNewsDot\(link, pill\);/, 'Seitenleiste');
+  assert.match(btn, /a\[data-tab="profile"\] \.tab-pill/, 'Tab Profil (v16)');
+  assert.match(btn, /!newsPending\(\)\) return;\n  pill\.append\(newsDot\(\)\);/, 'Punkt am Tab');
   const settings = read('../src/views/settings.ts');
   assert.match(settings, /trailing: sec\.id === 'hilfe' && newsPending\(\) \? newsDot\(\) : undefined/, 'Menüzeile Hilfe & Info');
   assert.match(settings, /trailing: newsPending\(\) \? newsDot\(\) : undefined/, 'Zeile „Was ist neu?“');

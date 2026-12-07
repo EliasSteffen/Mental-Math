@@ -34,14 +34,17 @@ model {
         technology 'src/router.ts, Hash-Routen'
         summary 'Ordnet `#/…` einer Seite zu, räumt die alte Seite auf, merkt Scroll-Positionen.'
         description '''
-          Vier Tabs: *Heute · Lernen · Fortschritt · Wettkampf*; Profil hinter dem Liga-Emblem. Auf den Tab-Startseiten
-          wechselt ein waagerechter Wisch den Tab (`ui/tab-swipe.ts`, Entscheidungen in `core/tab-swipe.ts`).
+          Vier Tabs (v16): *Heute · Spiele · Lernen · Profil*. Fortschritt und Erfolge sind Unterseiten von Profil,
+          Wettbewerbe, Duell und Rennen stehen unter Spiele → Mit Freunden. Auf den Tab-Startseiten wechselt ein
+          waagerechter Wisch den Tab (`ui/tab-swipe.ts`, Entscheidungen in `core/tab-swipe.ts`); der Zurück-Wisch vom
+          Rand folgt `core/swipe-back.ts` (Workout und Sprint sind laufende Runden).
           Zeichnet fehlertolerant (Fehlerkarte statt leerer Seite) und meldet jede Seite der Nutzungsstatistik.
         '''
         icon bootstrap:signpost
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/router.ts 'src/router.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/nav.ts 'src/core/nav.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/ui/tab-swipe.ts 'src/ui/tab-swipe.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/swipe-back.ts 'src/core/swipe-back.ts'
       }
 
       seiten = component 'Seiten' {
@@ -52,8 +55,37 @@ model {
 
         heute = component 'Heute' {
           technology '#/ · views/home.ts'
-          summary 'Startseite: „Dein nächster Schritt“ mit den Säulen aller Aufgabentypen, ein Knopf „Jetzt üben“, Kategorien, Mini-Case, Mehr.'
+          summary 'Startseite: das Workout des Tages (drei Runden nach dem Gehirnprofil), ein Knopf startet es; Status mit Runden, Serie und Profilwert; Case Interview.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/home.ts 'views/home.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/design/gehirn-workout/README.md 'Design Gehirn-Workout'
+        }
+        workout = component 'Workout' {
+          technology '#/workout · views/workout.ts'
+          summary 'Führt durch die drei Runden: Übergang mit dem nächsten Spiel, Spiel, zum Schluss das Profil vorher → nachher.'
+          description '''
+            Eine Runde ist ein Sprint ([[calchead.web.seiten.sprint]]) oder ein Fokus- bzw. Gedächtnis-Spiel
+            ([[calchead.web.seiten.fokus]]). Nach jeder Runde wird der Lauf gespeichert: Abbrechen und später
+            Weiterspielen geht, Überspringen auch.
+          '''
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/workout.ts 'views/workout.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v16-gehirn-workout.md 'Plan v16'
+        }
+        spiele = component 'Spiele' {
+          technology '#/spiele, #/spiele/<bereich> · views/games.ts'
+          summary 'Bibliothek nach Bereichen (Rechnen, Fokus, Gedächtnis) mit Level und „zuletzt gespielt“, Case Interview, Mit Freunden; Bereichsseiten mit Wert und „Runde spielen“.'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/games.ts 'views/games.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/game-info.ts 'views/game-info.ts'
+        }
+        sprint = component 'Sprint' {
+          technology '#/sprint · views/sprint.ts'
+          summary 'Rechenspiel: 60 Sekunden, Level 1–20, Aufgabenstrom und Bildschirm des Raketen-Rennens ohne Gegner.'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/sprint.ts 'views/sprint.ts'
+        }
+        fokus = component 'Fokus- und Gedächtnis-Spiele' {
+          technology '#/fokus?spiel=<id> · views/focus/'
+          summary 'Zahlentafel, Ringe, Flug (Fokus), Verschwinden und Schimpanse (Gedächtnis), je Spiel eine Leiter mit Level 1–20.'
+          link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/views/focus 'views/focus/'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/FOKUS-SPIELE.md 'Fokus-Spiele'
         }
         training = component 'Trainingsrunde' {
           technology '#/train/<modus> · views/train/'
@@ -69,23 +101,24 @@ model {
           summary 'Methode, Vorgehen, Trick und typische Fehler für jeden Aufgabentyp.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/lernen.ts 'views/lernen.ts'
         }
-        fortschritt = component 'Fortschritt' {
-          technology '#/fortschritt · views/fortschritt.ts, progress.ts, achievements*.ts'
-          summary 'Kennzahlen der Woche, Aufgabentypen als Feldstreifen, Fehlermuster; Unterseiten Statistik und Erfolge (Liga, Orden, Shop).'
+        fortschritt = component 'Fortschritt & Erfolge' {
+          technology '#/fortschritt, #/erfolge · views/fortschritt.ts, progress.ts, achievements*.ts'
+          summary 'Unterseiten von Profil: Kennzahlen der Woche, Aufgabentypen als Feldstreifen, Fehlermuster, Statistik; Erfolge mit Quests und Orden (Liga, XP, Shop per Schalter aus).'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/fortschritt.ts 'views/fortschritt.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/progress.ts 'views/progress.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/achievements.ts 'views/achievements.ts'
         }
-        wettkampf = component 'Wettkampf' {
+        wettkampf = component 'Mit Freunden' {
           technology '#/wettbewerbe, #/rangliste, #/rennen, #/duell'
-          summary 'Gewertete Daily, Wettbewerbe, Ranglisten, Gruppen, Rennen und Duelle.'
+          summary 'Unter Spiele → Mit Freunden: gewertete Daily, Wettbewerbe, Ranglisten, Gruppen, Rennen und Duelle.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/compete.ts 'views/compete.ts'
           link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/views/race 'views/race/'
         }
-        profil = component 'Profil & Einstellungen' {
-          technology '#/profil · views/settings.ts'
-          summary 'Konto, Daten (Export/Import), Erinnerungen, Theme, Sprache, Hilfe.'
+        profil = component 'Profil' {
+          technology '#/profil · views/settings.ts, brain-card.ts'
+          summary 'Tab Profil: Gehirnprofil je Bereich, Serie und Tagesziel, Wege zu Fortschritt und Erfolgen; darunter Konto, Daten, Erinnerungen, Theme, Sprache, Hilfe.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/settings.ts 'views/settings.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/brain-card.ts 'views/brain-card.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/account-sheet.ts 'views/account-sheet.ts'
         }
       }
@@ -118,6 +151,11 @@ model {
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/race-live.ts 'features/race-live.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/league-sync.ts 'features/league-sync.ts'
         }
+        workout = component 'Workout des Tages' {
+          technology 'features/workout.ts'
+          summary 'Plant das Workout des Tages aus Gehirnprofil, Kategoriewerten und zuletzt Gespieltem und hält den Lauf (mm.workout) über Abbrechen und Neuladen.'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/workout.ts 'features/workout.ts'
+        }
         ki = component 'KI-Client' {
           #optional
           technology 'features/ai-client.ts'
@@ -126,7 +164,7 @@ model {
         }
         motivation = component 'Motivation' {
           technology 'features/rewards.ts, quests.ts, xp.ts, nudge.ts …'
-          summary 'Belohnungen, Comeback, Hinweise unter dem Ergebnis; Quests derzeit per Feature-Schalter aus.'
+          summary 'Serie, Comeback, Belohnungen und Hinweise unter dem Ergebnis; Quests, Liga, XP und Shop derzeit per Feature-Schalter aus.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/rewards.ts 'features/rewards.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/quests.ts 'features/quests.ts'
         }
@@ -138,7 +176,7 @@ model {
         }
         rundgang = component 'Rundgang & Onboarding' {
           technology 'features/tour.ts, onboarding.ts, whats-new.ts'
-          summary 'Begrüßung, Rundgang auf Demo-Daten (unter Profil → Hilfe), „Was ist neu?“.'
+          summary 'Begrüßung (stellt die vier Tabs vor), Rundgang auf Demo-Daten (unter Profil → Hilfe), „Was ist neu?“.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/tour.ts 'features/tour.ts'
         }
       }
@@ -205,11 +243,15 @@ model {
   // ---------- Router → Seiten ----------
 
   calchead.web.router -> calchead.web.seiten.heute 'Tab Heute'
-  calchead.web.router -> calchead.web.seiten.training 'Runde starten'
+  calchead.web.router -> calchead.web.seiten.spiele 'Tab Spiele'
   calchead.web.router -> calchead.web.seiten.lernen 'Tab Lernen'
-  calchead.web.router -> calchead.web.seiten.fortschritt 'Tab Fortschritt'
-  calchead.web.router -> calchead.web.seiten.wettkampf 'Tab Wettkampf'
-  calchead.web.router -> calchead.web.seiten.profil 'Liga-Emblem → Profil'
+  calchead.web.router -> calchead.web.seiten.profil 'Tab Profil'
+  calchead.web.router -> calchead.web.seiten.workout 'Workout starten'
+  calchead.web.router -> calchead.web.seiten.sprint 'Sprint starten'
+  calchead.web.router -> calchead.web.seiten.fokus 'Fokus- oder Gedächtnis-Spiel starten'
+  calchead.web.router -> calchead.web.seiten.training 'Runde starten (Frei üben, Case, Einstufung)'
+  calchead.web.router -> calchead.web.seiten.fortschritt 'Profil → Fortschritt, Erfolge'
+  calchead.web.router -> calchead.web.seiten.wettkampf 'Spiele → Mit Freunden'
 
   // ---------- Seiten ----------
 
@@ -223,19 +265,35 @@ model {
   calchead.web.seiten.training -> calchead.web.features.wettkampf 'gewertete Antworten, Duell'
   calchead.web.seiten.training -> calchead.web.features.ki 'Erklären lassen'
 
-  calchead.web.seiten.heute -> calchead.core.bewertung 'Empfehlung, Meisterungs-Säulen, fällige Wiederholungen'
-  calchead.web.seiten.heute -> calchead.core.motivation 'Runden heute, Serie'
-  calchead.web.seiten.heute -> calchead.web.daten 'liest Versuche und Runden'
+  calchead.web.seiten.heute -> calchead.web.features.workout 'Workout des Tages, Gehirnprofil'
+  calchead.web.seiten.heute -> calchead.core.motivation 'Runden heute, Serie, Comeback'
+  calchead.web.seiten.heute -> calchead.web.daten 'liest Runden und Einstellungen'
+
+  calchead.web.seiten.workout -> calchead.web.features.workout 'Lauf laden, nach jeder Runde speichern'
+  calchead.web.seiten.workout -> calchead.web.seiten.sprint 'Rechen-Runde (playSprint)'
+  calchead.web.seiten.workout -> calchead.web.seiten.fokus 'Fokus- oder Gedächtnis-Runde (renderPlay)'
+  calchead.web.seiten.workout -> calchead.core.gehirn 'Profil vorher → nachher'
+
+  calchead.web.seiten.sprint -> calchead.core.gehirn 'Level-Leiter, Ziel je Level'
+  calchead.web.seiten.sprint -> calchead.core.aufgaben 'Aufgaben der Kategorie'
+  calchead.web.seiten.sprint -> calchead.web.daten 'Versuche, Runde, gameLevels'
+
+  calchead.web.seiten.fokus -> calchead.core.gehirn 'Spiel → Bereich'
+  calchead.web.seiten.fokus -> calchead.web.daten 'Runde, focusLevels'
+
+  calchead.web.seiten.spiele -> calchead.core.gehirn 'Bereiche, Spiele, Werte, zuletzt gespielt'
+  calchead.web.seiten.spiele -> calchead.web.daten 'liest Runden und Einstellungen, Case-Ziel'
 
   calchead.web.seiten.lernen -> calchead.core.aufgaben 'Methoden, Tricks, Beispiele'
   calchead.web.seiten.lernen -> calchead.web.features.ki 'Methode erklären lassen'
 
-  calchead.web.seiten.fortschritt -> calchead.core.motivation 'Liga, Orden, XP'
+  calchead.web.seiten.fortschritt -> calchead.core.motivation 'Orden, Quests, Serie'
   calchead.web.seiten.fortschritt -> calchead.core.bewertung 'Meisterung, Statistik, Fehlermuster'
   calchead.web.seiten.fortschritt -> calchead.web.daten 'liest Versuche'
 
   calchead.web.seiten.wettkampf -> calchead.web.features.wettkampf 'Challenges, Ranglisten, Gruppen, Rennen'
 
+  calchead.web.seiten.profil -> calchead.core.gehirn 'Gehirnprofil je Bereich'
   calchead.web.seiten.profil -> calchead.web.features.konto 'Konto, Passkeys, Wiederherstellungscode'
   calchead.web.seiten.profil -> calchead.web.features.sync 'Sync-Status, Cloud-Daten löschen'
   calchead.web.seiten.profil -> calchead.web.daten 'Export, Import, Zurücksetzen'
@@ -256,6 +314,9 @@ model {
   calchead.web.features.wettkampf -[http]-> calchead.api.challenge 'Daily, Gruppen, Liga, Geister-Rennen'
   calchead.web.features.wettkampf -[ws]-> calchead.api.raceLive 'Live-Rennen'
   calchead.web.features.wettkampf -> calchead.core.wettkampf 'Regeln, Rennraum, Duell-Links'
+
+  calchead.web.features.workout -> calchead.core.gehirn 'brainProfile(), planWorkout(), Lauf prüfen'
+  calchead.web.features.workout -> calchead.web.daten 'liest Versuche, Runden und Level'
 
   calchead.web.features.ki -[http]-> calchead.api.explain 'POST /api/explain'
 

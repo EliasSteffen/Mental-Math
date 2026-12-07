@@ -42,7 +42,7 @@ model {
           - `adaptive.ts`: Treppe je Aufgabentyp (3 Treffer → schwerer, 2 Fehler in 4 → leichter)
           - `placement.ts`: Einstufungstest → Startstufe
           - `review.ts`: Leitner-Boxen 1, 2, 4, 7, 14 Tage
-          - `mastery-map.ts`: Meisterungs-Karte – Säulen auf Heute und im Ergebnis, Feldstreifen im Tab Fortschritt
+          - `mastery-map.ts`: Meisterungs-Karte – Säulen im Ergebnis, Feldstreifen unter Profil → Fortschritt
           - `daily.ts`, `chain.ts`, `parallel.ts`, `modes.ts`, `progress.ts`
         '''
         icon bootstrap:speedometer
@@ -52,12 +52,33 @@ model {
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/mastery-map.ts 'core/mastery-map.ts'
       }
 
+      gehirn = component 'Gehirn-Workout' {
+        technology 'domains.ts, brain-profile.ts, workout.ts, sprint.ts'
+        summary 'Bereiche und ihre Spiele, Gehirnprofil 0–100 je Bereich, Planung des täglichen Workouts, Sprint-Leiter mit Level 1–20.'
+        description '''
+          - `domains.ts`: Bereiche (aktiv: Rechnen, Fokus, Gedächtnis; bald: Logik, Sprache, Reaktion), Spiele je
+            Bereich, welche davon ins Workout dürfen, „zuletzt gespielt“
+          - `brain-profile.ts`: Wert je Bereich – Rechnen aus den Kategoriewerten (sonst Sprint-Level), Fokus aus den
+            Leveln von Tafel, Ringen und Flug, Gedächtnis aus Verschwinden und Schimpanse; schwächster Bereich
+          - `workout.ts`: drei Runden je Tag (Seed `workout:<Tag>`), die dritte im schwächsten Bereich; Kategorie des
+            Sprints (ungespielte zuerst, sonst die schwächste, mit Case-Ziel nur Business und Exhibits); Lauf
+            (Ergebnisse, Startwerte) prüfen und fortschreiben
+          - `sprint.ts`: 20 Level in drei Stufen, Ziel je Level, auf, bleiben, ab
+        '''
+        icon bootstrap:activity
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/domains.ts 'core/domains.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/brain-profile.ts 'core/brain-profile.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/workout.ts 'core/workout.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/sprint.ts 'core/sprint.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v16-gehirn-workout.md 'Plan v16'
+      }
+
       motivation = component 'Motivation & Fortschritt' {
         technology 'xp.ts, league.ts, badges.ts, quests.ts, habit.ts, comeback.ts …'
         summary 'XP, Level, Liga-Stufen, Orden, Karten, Tagesquests, Serie mit Freeze, Comeback.'
         description '''
-          Seit v14 sind Quests und Trick-Karten per Feature-Schalter aus (`features.ts`): ausgeblendet und im
-          Hintergrund angehalten, Gewonnenes bleibt. Wieder einschalten = ein Wert + Live-Update.
+          Seit v14 sind Quests und Trick-Karten per Feature-Schalter aus (`features.ts`), seit v16 auch Liga, XP und
+          Shop: ausgeblendet, Gewonnenes bleibt. Wieder einschalten = ein Wert + Live-Update.
         '''
         icon bootstrap:trophy
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/league.ts 'core/league.ts'
@@ -116,4 +137,6 @@ model {
   calchead.core.wettkampf -> calchead.core.bewertung 'Abgabe werten (evaluate)'
   calchead.core.motivation -> calchead.core.bewertung 'Fortschritt, Skill, Serie'
   calchead.core.aufgaben -> calchead.core.i18n 'Texte der Aufgaben und Lösungswege'
+  calchead.core.gehirn -> calchead.core.aufgaben 'Kategorien, Aufgabenmix'
+  calchead.core.gehirn -> calchead.core.bewertung 'Kategoriewerte aus Versuchen'
 }

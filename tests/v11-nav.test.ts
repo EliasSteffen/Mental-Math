@@ -5,22 +5,25 @@ import { LAST_TAB_KEY, lastTabHash, shellOf, tabOf, type RouteName } from '../sr
 
 const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
-test('tabOf: jede Route gehört zum richtigen Tab', () => {
+test('tabOf: jede Route gehört zum richtigen Tab (v16: Heute · Spiele · Lernen · Profil)', () => {
   const expected: Record<RouteName, string | null> = {
-    today: 'today', custom: 'today', quests: 'today', case: 'today',
+    today: 'today', custom: 'today', quests: 'today',
+    games: 'games', domain: 'games', case: 'games', // v16: Case Interview unter Spiele
+    compete: 'games', board: 'games', challenge: 'games', duel: 'games', race: 'games', // v16: Mit Freunden
     learn: 'learn',
-    achievements: 'progress', progress: 'progress', // v14: Erfolge liegt unter Fortschritt
-    compete: 'compete', board: 'compete', challenge: 'compete', duel: 'compete', race: 'compete', // v12 R1
-    profile: null, chain: null, parallel: null, focus: null, placement: null, train: null, 'race-reihum': null, 'race-group': null, 'race-live': null, // v12 R2, R3
+    profile: 'profile', achievements: 'profile', progress: 'profile', // v16: Profil ist ein Tab
+    chain: null, parallel: null, focus: null, placement: null, train: null, 'race-reihum': null, 'race-group': null, 'race-live': null,
+    workout: null, sprint: null, // v16: Fokus-Modus
   };
   for (const [name, tab] of Object.entries(expected)) assert.equal(tabOf(name as RouteName), tab, name);
   assert.equal(tabOf('case', { caseId: 'random' }), null, 'Mini-Case im Spiel: Fokus-Modus');
-  assert.equal(tabOf('case', { caseId: null }), 'today');
+  assert.equal(tabOf('case', { caseId: null }), 'games');
 });
 
-test('Profil ist Modal (kein Fokus-Modus), Training bleibt Fokus', () => {
-  assert.deepEqual(shellOf('profile'), { tab: null, modal: true });
+test('Profil ist ein Tab (v16), Training und Workout bleiben Fokus-Modus', () => {
+  assert.deepEqual(shellOf('profile'), { tab: 'profile', modal: false });
   assert.deepEqual(shellOf('train'), { tab: null, modal: false });
+  assert.deepEqual(shellOf('workout'), { tab: null, modal: false });
   assert.deepEqual(shellOf('chain'), { tab: null, modal: false });
   assert.deepEqual(shellOf('today'), { tab: 'today', modal: false });
 });
@@ -29,7 +32,7 @@ test('TAB_HREF: vier Tabs in Leistenreihenfolge', () => {
   const shell = read('../src/ui/shell.ts');
   const block = /TAB_HREF[^=]*=\s*\{([^}]*)\}/.exec(shell)?.[1] ?? '';
   const hrefs = Object.fromEntries([...block.matchAll(/(\w+):\s*'([^']+)'/g)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(hrefs, { today: '#/', learn: '#/lernen', progress: '#/fortschritt', compete: '#/wettbewerbe' }); // v14
+  assert.deepEqual(hrefs, { today: '#/', games: '#/spiele', learn: '#/lernen', profile: '#/profil' }); // v16
 });
 
 test('lastTabHash: gültiger Hash bleibt, Unbrauchbares und Profil fallen zurück', () => {
@@ -47,12 +50,12 @@ test('lastTabHash: gültiger Hash bleibt, Unbrauchbares und Profil fallen zurüc
   assert.equal(LAST_TAB_KEY, 'mm.lastTab');
 });
 
-test('index.html: vier Tabs plus Profil-Eintrag der Seitenleiste; Fortschritt mit Gebäude-Icon (v14)', () => {
+test('index.html: vier Tabs (v16), kein eigener Profil-Eintrag mehr', () => {
   const html = read('../public/index.html');
   const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['today', 'learn', 'progress', 'compete']);
-  assert.match(html, /class="tab tabbar-profile press" href="#\/profil"/);
-  assert.match(html, /data-tab="progress">[\s\S]*?M5 21V9h5v12M10 21V3h7v18/);
-  assert.match(read('../src/ui/charts.ts'), /\bmedal: \[/); // Erfolge-Zeile im Fortschritt
+  assert.deepEqual(tabs, ['today', 'games', 'learn', 'profile']);
+  assert.doesNotMatch(html, /tabbar-profile/);
+  assert.match(html, /href="#\/profil" data-tab="profile"/);
+  assert.match(read('../src/ui/charts.ts'), /\bmedal: \[/); // Erfolge-Zeile im Profil
   assert.match(read('../public/css/app.css'), /views\/nav\.css/);
 });

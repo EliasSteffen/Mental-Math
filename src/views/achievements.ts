@@ -162,13 +162,13 @@ const SUB_TITLE: Record<AchievementTab, { title: string; sub: string }> = {
 
 /**
  * v11 E: `#/erfolge` (tabIn = null) ist die Übersicht; `#/erfolge/liga|orden|karten|shop` die Unterseiten mit „‹ Erfolge“.
- * v14: Die Übersicht ist Unterseite des Tabs Fortschritt („‹ Fortschritt“).
+ * v14: Die Übersicht ist Unterseite des Tabs Fortschritt; v16: Unterseite des Tabs Profil („‹ Profil“).
  */
 export function renderAchievements(tabIn: string | null = null): void {
   const tab = ACHIEVEMENT_TABS.find((x) => x === tabIn) ?? null;
   if (tab === null) {
     const panel = h('div', { class: 'ach-panel' }, overviewView(championProvider()));
-    appendChildren(app, [backLink({ label: t('rewards.backProgress'), href: '#/fortschritt' }), largeTitle(t('rewards.title'), t('rewards.sub')), panel]);
+    appendChildren(app, [backLink({ label: t('settings.title'), href: '#/profil' }), largeTitle(t('rewards.title'), t('rewards.sub')), panel]); // v16: Unterseite von Profil
     setPrimaryAction(null);
     addCleanup(onChampionChange(() => panel.replaceChildren(overviewView(championProvider()))));
     void syncLeague();

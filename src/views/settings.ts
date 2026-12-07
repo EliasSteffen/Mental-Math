@@ -3,7 +3,7 @@
 // sich lokal und speichern sofort: kein Toast (E21), kein rerender() (Fix A11). Konto-Verwaltung und Kategorien liegen in modalen Sheets.
 import { setUsageConsent } from '../ui/usage-consent.ts'; // v13 M
 import { usageAllowed } from '../core/nutzung.ts'; // v13 M
-import { playerCard } from './profile-card.ts'; // v9 H
+import { brainCard, streakCard } from './brain-card.ts'; // v16
 import type { CategoryId, Level, Settings, ThemeSetting, TimerDisplay } from '../types.ts';
 import { getSettings, setSettings, resetAll, exportJSON, getAttempts, getSessions, getProfile, onChange } from '../data/storage.ts';
 import { importJSON } from '../data/transfer.ts';
@@ -19,7 +19,7 @@ import { CATEGORIES } from '../core/catalog.ts';
 import { fmt } from '../core/numbers.ts';
 import { deviceKind, feedbackMailto, type FeedbackKind } from '../core/feedback.ts';
 import { app, h, appendChildren, type Child } from '../ui/dom.ts';
-import { rerender, addCleanup, go, lastTabTarget } from '../router.ts';
+import { rerender, addCleanup, go } from '../router.ts';
 import { backLink, button, group, icon, largeTitle, list, row, segmented, stepper, switchRow, type IconName, type SwitchControl } from '../ui/kit.ts';
 import { openSheet } from '../ui/sheet.ts';
 import * as acct from '../features/account.ts';
@@ -643,24 +643,17 @@ function sectionNodes(sec: Section, s: Settings, live: HTMLElement, back: boolea
   ];
 }
 
-/** Hauptseite, Bereich oder ab 1024 px beides nebeneinander. Kein Floating CTA (der Router setzt setPrimaryAction(null)). */
-/** v11 N: Kopf der Profil-Startseite mit „Schließen“ (✕) oben rechts; führt zum zuletzt gezeigten Tab. Esc schließt ebenso. */
+/** Kopf der Profil-Startseite (v16: Profil ist ein Tab, kein „Schließen“ mehr). */
 function profileHead(): HTMLElement {
-  const close = (): void => go(lastTabTarget());
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
-    const el = document.activeElement;
-    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return;
-    close();
-  };
-  document.addEventListener('keydown', onKey);
-  addCleanup(() => document.removeEventListener('keydown', onKey));
-  const head = largeTitle(t('settings.title'));
-  head.classList.add('has-action');
-  head.append(h('button', { type: 'button', class: 'modal-close press', 'aria-label': t('common.profileClose'), onclick: close }, icon('close', 20)));
-  return head;
+  return largeTitle(t('settings.title'));
 }
 
+/** v16: Gehirnprofil, Serie, Fortschritt und Erfolge über Konto und Einstellungen (statt der Spielerkarte mit Liga und XP). */
+function profileTop(): HTMLElement[] {
+  return [brainCard(), streakCard()];
+}
+
+/** Hauptseite, Bereich oder ab 1024 px beides nebeneinander. Kein Floating CTA (der Router setzt setPrimaryAction(null)). */
 export function renderSettings(sectionId: string | null): void {
   const s = getSettings();
   const live = h('p', { class: 'sr-only', role: 'status' });
@@ -673,7 +666,7 @@ export function renderSettings(sectionId: string | null): void {
     addCleanup(onChange(() => menu.paint()));
     appendChildren(app, [
       h('div', { class: 'split' },
-        h('div', { class: 'split-master' }, profileHead(), playerCard(), accountCard(), menu.el),
+        h('div', { class: 'split-master' }, profileHead(), ...profileTop(), accountCard(), menu.el),
         h('div', { class: 'split-detail' }, sectionNodes(shown, s, live, false))),
     ]);
     return;
@@ -682,5 +675,5 @@ export function renderSettings(sectionId: string | null): void {
     appendChildren(app, sectionNodes(section, s, live, true));
     return;
   }
-  appendChildren(app, [profileHead(), playerCard(), accountCard(), sectionMenu(s, null).el]);
+  appendChildren(app, [profileHead(), ...profileTop(), accountCard(), sectionMenu(s, null).el]);
 }

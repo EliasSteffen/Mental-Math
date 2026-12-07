@@ -56,21 +56,19 @@ test('Texte (v14): der Tab heißt Fortschritt, darunter Erfolge und Alle Statist
 test('Texte: ungenutzte Erfolge-/Tab-Schlüssel sind entfernt', () => {
   for (const lang of ['de', 'en'] as const) {
     for (const k of ['rowTitle', 'rowSub', 'tabLeague', 'tabCards']) assert.equal(dicts[lang]['rewards']?.[k], undefined, `${lang}.rewards.${k}`);
-    for (const k of ['tabAchievements', 'tabProfile']) assert.equal(dicts[lang]['common']?.[k], undefined, `${lang}.common.${k}`); // v14
+    for (const k of ['tabAchievements']) assert.equal(dicts[lang]['common']?.[k], undefined, `${lang}.common.${k}`); // v14 (v16: tabProfile ist wieder ein Tab)
     for (const k of ['achievementsTitle', 'achievementsText']) assert.equal(dicts[lang]['onboarding']?.[k], undefined, `${lang}.onboarding.${k}`);
   }
 });
 
 test('Einführung: Schritte passen zu den Tabs der Leiste (Reihenfolge, nichts fehlt)', () => {
-  const routes: RouteName[] = ['today', 'learn', 'progress', 'compete', 'profile'];
+  const routes: RouteName[] = ['today', 'games', 'learn', 'profile'];
   const tabs = routes.map((r) => tabOf(r)).filter((x): x is TabId => x !== null);
-  assert.deepEqual(tabs, ['today', 'learn', 'progress', 'compete']);
-  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'learn', 'progress', 'compete', 'profile', 'placement']);
+  assert.deepEqual(tabs, ['today', 'games', 'learn', 'profile']); // v16
+  assert.deepEqual(ONBOARDING_STEPS.map((s) => s.id), ['welcome', 'today', 'games', 'learn', 'profile', 'placement']);
   assert.deepEqual(ONBOARDING_STEPS.filter((s) => s.tab !== null).map((s) => s.tab), tabs);
-  const profile = ONBOARDING_STEPS.find((s) => s.id === 'profile');
-  assert.equal(profile?.tab, null, 'Profil ist kein Tab');
   for (const lang of ['de', 'en'] as const) {
-    assert.match(dicts[lang]['onboarding']?.['profileText'] ?? '', lang === 'de' ? /oben rechts/ : /top right/);
+    assert.doesNotMatch(dicts[lang]['onboarding']?.['profileText'] ?? '', lang === 'de' ? /oben rechts/ : /top right/, 'kein Emblem mehr');
   }
 });
 
@@ -95,8 +93,8 @@ test('Nav-Hinweis: nie im Fokus-Modus, hinter Dialogen, im Rundgang oder ohne Zi
 });
 
 test('Nav-Hinweis: Ziel je Layout, Merker mit try/catch', () => {
-  assert.equal(navHintTarget(false), '.account-button');
-  assert.equal(navHintTarget(true), '.tabbar-profile');
+  assert.equal(navHintTarget(false), 'nav.tabbar a[data-tab="profile"]'); // v16: Profil ist ein Tab
+  assert.equal(navHintTarget(true), 'nav.tabbar a[data-tab="profile"]');
   assert.equal(NAV_HINT_KEY, 'mm.navHint.v11');
   const mem = new Map<string, string>();
   const ok = { getItem: (k: string): string | null => mem.get(k) ?? null, setItem: (k: string, v: string): void => { mem.set(k, v); } };

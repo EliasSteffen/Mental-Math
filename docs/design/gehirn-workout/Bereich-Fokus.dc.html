@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bereich Fokus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1220px; box-sizing: border-box; background: #F6F4EF; color: #1E2227; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 52px 12px 0">
+    <a href="Spiele.dc.html" style="height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; font-size: 16px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E2227" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Spiele
+    </a>
+  </div>
+
+  <div style="padding: 8px 20px 0; display: flex; flex-direction: column; gap: 10px">
+    <span style="width: 48px; height: 48px; border-radius: 14px; background: #1C80C9; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span>
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Fokus</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #5C636D">Wie schnell du Zahlen findest und bewegten Zielen folgst.</p>
+  </div>
+
+  <section style="margin: 20px 16px 0; padding: 20px; background: #FFFFFF; border: 1px solid #E2DDD3; border-radius: 22px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: baseline; gap: 8px">
+      <span style="font-size: 52px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums">74</span>
+      <span style="font-size: 15px; color: #5C636D">von 100 · <span style="color: #3D7A59; font-weight: 600">+8 in 30 Tagen</span></span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 15px">Besser als <strong style="font-weight: 700">73 %</strong> der Spielenden</span>
+      <div role="img" aria-label="Perzentil 73 von 100" style="position: relative; height: 24px">
+        <span style="position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: #EEEBE4"></span>
+        <span style="position: absolute; left: 0; width: 73%; top: 9px; height: 6px; border-radius: 3px; background: #1C80C9"></span>
+        <span style="position: absolute; left: 50%; top: 5px; width: 2px; height: 14px; background: #8A9099"></span>
+        <span style="position: absolute; left: calc(73% - 10px); top: 2px; width: 20px; height: 20px; border-radius: 10px; background: #1C80C9; box-shadow: 0 0 0 3px #FFFFFF"></span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #5C636D"><span>0 %</span><span>Mitte</span><span>100 %</span></div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; font-weight: 600; color: #5C636D">Fokus-Wert je Woche</span>
+      <div role="img" aria-label="Fokus-Wert je Woche: 66, 69, 72, 74" style="height: 96px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; border-bottom: 1px solid #E2DDD3; font-size: 13px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums">
+        <span style="display: flex; flex-direction: column; gap: 4px"><span>66</span><span style="height: 46px; border-radius: 4px 4px 0 0; background: #8FBCE2"></span></span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><span>69</span><span style="height: 56px; border-radius: 4px 4px 0 0; background: #8FBCE2"></span></span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><span>72</span><span style="height: 66px; border-radius: 4px 4px 0 0; background: #8FBCE2"></span></span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><span>74</span><span style="height: 72px; border-radius: 4px 4px 0 0; background: #1C80C9"></span></span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; font-size: 12px; color: #5C636D; text-align: center"><span>vor 3 Wo.</span><span>vor 2 Wo.</span><span>letzte</span><span style="color: #1E2227; font-weight: 600">diese</span></div>
+    </div>
+  </section>
+
+  <section style="margin: 24px 16px 0; display: flex; flex-direction: column">
+    <h2 style="margin: 0 4px 6px; font-size: 18px; font-weight: 700">Spiele</h2>
+    <a href="Workout-Uebergang.dc.html" style="padding: 14px 4px; border-bottom: 1px solid #E2DDD3; display: flex; flex-direction: column; gap: 8px">
+      <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px; font-weight: 600">Tafel</span><span style="font-size: 14px; font-weight: 600">Level 12 <span style="font-weight: 400; color: #5C636D">/ 20</span></span></span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; height: 6px"><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span></span>
+      <span style="font-size: 13px; color: #5C636D">6 × 6, nicht ausgegraut · Rekord Level 13</span>
+    </a>
+    <a href="Workout-Uebergang.dc.html" style="padding: 14px 4px; border-bottom: 1px solid #E2DDD3; display: flex; flex-direction: column; gap: 8px">
+      <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px; font-weight: 600">Ringe</span><span style="font-size: 14px; font-weight: 600">Level 9 <span style="font-weight: 400; color: #5C636D">/ 20</span></span></span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; height: 6px"><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span></span>
+      <span style="font-size: 13px; color: #5C636D">Heute im Workout gestiegen · Rekord Level 9</span>
+    </a>
+    <a href="Workout-Uebergang.dc.html" style="padding: 14px 4px; border-bottom: 1px solid #E2DDD3; display: flex; flex-direction: column; gap: 8px">
+      <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px; font-weight: 600">Flug</span><span style="font-size: 14px; font-weight: 600">Level 6 <span style="font-weight: 400; color: #5C636D">/ 20</span></span></span>
+      <span aria-hidden="true" style="display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; height: 6px"><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#1C80C9;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span><span style="background:#E2DDD3;border-radius:2px"></span></span>
+      <span style="font-size: 13px; color: #5C636D">Zuletzt vor 4 Tagen · Rekord Level 7</span>
+    </a>
+  </section>
+
+  <a href="Lernen.dc.html" style="margin: 20px 16px 0; padding: 16px; border-radius: 18px; background: #E2EFF9; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 15px; font-weight: 600">Was Fokus-Training kann</span>
+    <span style="font-size: 14px; line-height: 1.45">Du wirst in diesen Aufgaben schneller und sicherer. Ob sich das auf Alltag oder Beruf überträgt, ist nicht belegt.</span>
+    <span style="font-size: 14px; font-weight: 600; text-decoration: underline">Mehr dazu in Lernen</span>
+  </a>
+
+  <div style="margin-top: auto; padding: 16px 16px 34px">
+    <a href="Workout-Uebergang.dc.html" style="height: 56px; border-radius: 16px; background: #1E2227; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600">Fokus-Runde · 3 Min</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1220}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -31,7 +31,9 @@ export const common = {
   // Shell (Ruhiger Fokus)
   mainNav: 'Hauptnavigation',
   tabToday: 'Heute',
+  tabGames: 'Spiele', // v16
   tabLearn: 'Lernen',
+  tabProfile: 'Profil', // v16
   tabCompete: 'Wettkampf',
   tabProgress: 'Fortschritt', // v14: dritter Tab (Statistik, darunter Erfolge)
   profileButton: 'Profil und Einstellungen',

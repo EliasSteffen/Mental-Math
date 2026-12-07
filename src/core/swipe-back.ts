@@ -19,6 +19,15 @@ export const SUBPAGE_ROOTS: readonly string[] = ['lernen', 'erfolge'];
 export const V14_TAB_ROOTS: readonly string[] = ['fortschritt', 'wettbewerbe'];
 export const V14_SUBPAGE_ROOT = 'erfolge';
 
+/**
+ * v16 (docs/PLAN-v16-gehirn-workout.md §1): Workout und Sprint sind laufende Runden (nur TS: die Swift-Liste
+ * `sessionRoutes` bleibt bis zum nächsten nativen Release wie sie ist). Profil und Spiele sind Tabs (Startseite ohne
+ * Zurück, Unterseiten mit), Fortschritt und Wettbewerbe deren Unterseiten.
+ */
+export const V16_SESSION_ROOTS: readonly string[] = ['workout', 'sprint'];
+export const V16_TAB_ROOTS: readonly string[] = ['profil', 'spiele'];
+export const V16_SUBPAGE_ROOTS: readonly string[] = ['fortschritt', 'wettbewerbe'];
+
 /** Wie vor v10–v12 in Swift (App-Builds ohne SwipeBack-Plugin): dort macht WebKit die Geste schon selbst. */
 export const LEGACY_SUBPAGE_ROOTS: readonly string[] = ['lernen', 'profil'];
 export const LEGACY_ANY_DEPTH_ROOTS: readonly string[] = ['custom', 'rangliste'];
@@ -41,7 +50,7 @@ export function normalizePath(path: string): string {
 /** Läuft hier eine Runde (Training, Ketten, Parallel, Einstufung, Challenge, Spiel eines Mini-Cases)? */
 export function isSessionPath(path: string | null): boolean {
   const p = parse(path);
-  return p !== null && (SESSION_ROOTS.includes(p.root) || (p.root === 'case' && p.depth > 1));
+  return p !== null && (SESSION_ROOTS.includes(p.root) || V16_SESSION_ROOTS.includes(p.root) || (p.root === 'case' && p.depth > 1));
 }
 
 /**
@@ -56,6 +65,9 @@ export function swipeBackAllowed(path: string, previousPath: string | null): boo
   // Unterseite davon, und „Wettkampf“ hat die Unterseite „Ranglisten & Gruppen“. Die Listen oben bleiben wie in Swift
   // (feste Regel älterer Builds); die App folgt dieser Entscheidung über das Plugin (reportSwipeBack), die feste
   // Swift-Regel zieht mit dem nächsten nativen Release nach.
+  if (V16_SESSION_ROOTS.includes(p.root)) return false; // v16: Workout, Sprint – das ✕ fragt bzw. speichert
+  if (V16_TAB_ROOTS.includes(p.root)) return p.depth > 1; // v16
+  if (V16_SUBPAGE_ROOTS.includes(p.root)) return true; // v16
   if (V14_TAB_ROOTS.includes(p.root)) return p.depth > 1;
   if (p.root === V14_SUBPAGE_ROOT) return true;
   if (ANY_DEPTH_ROOTS.includes(p.root)) return true;

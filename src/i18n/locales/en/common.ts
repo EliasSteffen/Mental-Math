@@ -33,7 +33,9 @@ export const common: Record<keyof typeof De, string> = {
   // Shell (Ruhiger Fokus)
   mainNav: 'Main navigation',
   tabToday: 'Today',
+  tabGames: 'Games', // v16
   tabLearn: 'Learn',
+  tabProfile: 'Profile', // v16
   tabCompete: 'Compete',
   tabProgress: 'Progress', // v14: third tab (statistics, achievements below)
   profileButton: 'Profile and settings',

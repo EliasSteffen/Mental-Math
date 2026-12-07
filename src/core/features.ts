@@ -15,8 +15,12 @@ export const FEATURES = {
   navHint: false,
   /** Belohnungs-Intro nach dem Update auf v10 */
   rewardsIntro: false,
-  /** Liga (v15 ersetzt sie durch die Saison) */
-  league: true,
+  /** Liga (v16: aus; der Vergleich mit anderen kommt als Perzentil ins Gehirnprofil, docs/PLAN-v16-gehirn-workout.md §0) */
+  league: false,
+  /** v16: XP sichtbar (Level, „+120 XP“ im Ergebnis, Reparatur der Serie mit XP). Gesammelt wird weiter. */
+  xp: false,
+  /** v16: Shop (Themes, Rahmen, Freezes für XP) */
+  shop: false,
 } as const;
 
 export type FeatureId = keyof typeof FEATURES;
