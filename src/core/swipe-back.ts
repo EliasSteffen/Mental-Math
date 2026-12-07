@@ -24,7 +24,7 @@ export const V14_SUBPAGE_ROOT = 'erfolge';
  * `sessionRoutes` bleibt bis zum nächsten nativen Release wie sie ist). Profil und Spiele sind Tabs (Startseite ohne
  * Zurück, Unterseiten mit), Fortschritt und Wettbewerbe deren Unterseiten.
  */
-export const V16_SESSION_ROOTS: readonly string[] = ['workout', 'sprint'];
+export const V16_SESSION_ROOTS: readonly string[] = ['workout', 'sprint', 'fokus']; // fokus: `?spiel=` startet direkt ein Spiel
 export const V16_TAB_ROOTS: readonly string[] = ['profil', 'spiele'];
 export const V16_SUBPAGE_ROOTS: readonly string[] = ['fortschritt', 'wettbewerbe'];
 
@@ -119,6 +119,10 @@ export interface NavHistory {
   /** Seite vor der aktuellen oder null */
   previous(): string | null;
   current(): string | null;
+  /** v16: alle Einträge, ältester zuerst (für core/nav-mode.ts) */
+  entries(): readonly string[];
+  /** v16: die obersten n Einträge verwerfen (vor history.go(-n), siehe router.ts navigate) */
+  drop(n: number): void;
 }
 
 export function createNavHistory(limit = 60): NavHistory {
@@ -134,6 +138,8 @@ export function createNavHistory(limit = 60): NavHistory {
     },
     previous: () => stack[stack.length - 2] ?? null,
     current: () => stack[stack.length - 1] ?? null,
+    entries: () => [...stack],
+    drop(n) { if (n > 0) stack = stack.slice(0, Math.max(1, stack.length - n)); },
   };
 }
 
@@ -150,6 +156,10 @@ export function recordRoute(hash: string, replace = false): void {
 }
 
 export function currentRoute(): string | null { return navHistory.current(); }
+/** v16: Verlauf der Web-Schicht, ältester Eintrag zuerst */
+export function routeEntries(): readonly string[] { return navHistory.entries(); }
+/** v16: vor history.go(-n): die obersten n Einträge verwerfen, damit der Verlauf der Web-Schicht dem Browser folgt */
+export function dropRoutes(n: number): void { navHistory.drop(n); }
 export function previousRoute(): string | null { return navHistory.previous(); }
 
 /** Ein laufendes Rennen sperrt den Wisch: er würde es ohne Rückfrage abbrechen. */
