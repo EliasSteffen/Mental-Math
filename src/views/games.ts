@@ -1,5 +1,6 @@
 // Tab „Spiele“ (v16, docs/PLAN-v16-gehirn-workout.md §1/§2, #/spiele): Ziel Case Interview oben, dann je aktivem Bereich
-// seine Spiele mit Level, „Mit Freunden“ (Duell, Rennen, Daily & Ranglisten – früher Tab Wettkampf) und „Bald dabei“.
+// seine Spiele mit Level, „Mit Freunden“ (Duell, Rennen, Daily & Ranglisten – früher Tab Wettkampf) und „Bald dabei“
+// (seit den Denkspielen leer, dann ohne Abschnitt).
 // Ein Bereich hat eine eigene Seite (#/spiele/<bereich>) mit Wert, allen Spielen und einem ehrlichen Satz zur Wirkung.
 import type { Settings } from '../types.ts';
 import { activeCategories } from '../core/catalog.ts';
@@ -107,8 +108,9 @@ function friendsSection(): HTMLElement {
     ]));
 }
 
-function soonSection(): HTMLElement {
+function soonSection(): HTMLElement | null {
   const soon = DOMAINS.filter((d) => !isActiveDomain(d));
+  if (soon.length === 0) return null;
   return h('section', { class: 'games-soon', 'aria-label': t('brain.comingSoon') },
     h('h2', { class: 'group-title' }, t('brain.comingSoon')),
     list(soon.map((d) => row({

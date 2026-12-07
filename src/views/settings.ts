@@ -32,7 +32,7 @@ import { isPushEnabled, pushConfig } from '../platform/reminders.ts';
 import { APP_STORE_URL, isNative, liveUpdateBeta, openMailto, openStorePage, publicUrl, saveFile, setLiveUpdateBeta, unlockBetaUpdates } from '../platform/index.ts';
 import { REPLAY_CHAPTERS } from '../features/tour-scripts.ts';
 import { isTablet, isWide } from '../ui/viewport.ts';
-import { PROFILE_SECTIONS, type ProfileSectionId } from '../core/profile-sections.ts'; // v14 Abschluss P1
+import { PROFILE_GROUPS, PROFILE_SECTIONS, type ProfileSectionId } from '../core/profile-sections.ts'; // v14 Abschluss P1, v16 Gruppen
 
 /** Wartezeit nach dem Routenwechsel zum Profil, bis das Konto-Sheet aufgeht (Tab-Überblendung 200 ms). */
 const ROUTE_SETTLE_MS = 240;
@@ -549,7 +549,7 @@ function accountCard(): HTMLElement {
   draw();
   addCleanup(acct.onAccountChange(draw));
   addCleanup(onSyncStatus(() => { if (sync) sync = swap(sync, syncRow()); }));
-  return h('section', { 'aria-label': t('account.title') }, box);
+  return group(t('account.title'), box); // v16: mit Überschrift, wie die Gruppen darunter
 }
 
 /* ---------- Bereiche und Seite ---------- */
@@ -622,8 +622,11 @@ function sectionMenu(s: Settings, active: Section | null): { el: HTMLElement; pa
     reminders.hidden = true;
     void pushConfig().then((cfg) => { reminders.hidden = !cfg.enabled; });
   }
+  // v16: zwei Gruppen mit Überschrift statt einer langen Liste (core/profile-sections.ts PROFILE_GROUPS)
+  const groups = PROFILE_GROUPS.map((g) => group(t(g.id === 'hilfe' ? 'brain.groupHelp' : 'brain.groupSettings'),
+    list(rows.filter((r) => g.sections.includes(r.sec.id)).map((r) => r.el))));
   return {
-    el: h('nav', { 'aria-label': t('settings.title') }, list(rows.map((r) => r.el))),
+    el: h('nav', { class: 'prof-menu', 'aria-label': t('settings.title') }, ...groups),
     paint: () => {
       const now = getSettings();
       for (const { sec, el } of rows) {

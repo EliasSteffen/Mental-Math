@@ -1,5 +1,5 @@
 // Tages-Workout (v16, docs/PLAN-v16-gehirn-workout.md §3, #/workout, Fokus-Modus): Übergang („Runde 2 von 3“, was eben
-// war, was als Nächstes kommt) → Spiel (Sprint oder Fokus-Spiel) → nächster Übergang → „Workout geschafft“ mit Leveln und
+// war, was als Nächstes kommt) → Spiel (Sprint, Fokus- oder Denkspiel) → nächster Übergang → „Workout geschafft“ mit Leveln und
 // Gehirnprofil vorher → nachher. Jede gespielte Runde ist eine normale Session (Serie, Tagesziel). Der Lauf steht nach
 // jeder Runde geräte-lokal im Speicher (features/workout.ts): Wer unterbricht, macht heute dort weiter.
 import type { CategoryId } from '../types.ts';
@@ -21,6 +21,8 @@ import { renderPlay } from './focus/play.ts';
 import { recordFocusRound } from './focus/result.ts';
 import { playSprint, sprintGoalText, sprintLevel } from './sprint.ts';
 import { sprintSpec } from '../core/sprint.ts';
+import { drillSpec, isDrillGame } from '../core/drill.ts';
+import { drillGoalText, drillLevel, playDrillRound } from './drill/index.ts';
 import { domainName, gameSub, ladderOf, roundMinutes, roundTitle } from './game-info.ts';
 import { go, setCleanup } from '../router.ts';
 import { t } from '../i18n/index.ts';
@@ -34,10 +36,10 @@ function roundBar(run: WorkoutRun): HTMLElement {
     })));
 }
 
-/** Ergebniszeile einer Runde: „14 richtig · 2 falsch“ (Sprint) bzw. „24 von 24“. */
+/** Ergebniszeile einer Runde: „14 richtig · 2 falsch“ (Sprint, Denkspiele) bzw. „24 von 24“. */
 function resultLine(r: RoundResult): string {
   if (r.skipped) return t('brain.skipped');
-  return r.game === 'sprint'
+  return r.game === 'sprint' || isDrillGame(r.game)
     ? t('brain.resultSprint', { correct: r.correct, wrong: Math.max(0, r.n - r.correct) })
     : t('brain.resultFound', { correct: r.correct, n: r.n });
 }
@@ -53,6 +55,20 @@ function lastBlock(round: WorkoutRound, r: RoundResult): HTMLElement {
     h('div', { class: 'wo-last-text' },
       h('p', { class: 'wo-last-title' }, title),
       r.skipped ? null : h('p', { class: 'wo-last-meta num' }, `${resultLine(r)} · ${levelLine(r)}`)));
+}
+
+/** Erklärung im Übergang: wie das Spiel geht. */
+function nextText(round: WorkoutRound): string {
+  if (round.game === 'sprint') return t('brain.sprintIntro');
+  if (isDrillGame(round.game)) return t(`drill.${round.game}.intro`);
+  return gameSub(round.game);
+}
+
+/** Ziel fürs nächste Level (Sprint, Denkspiele). */
+function goalLine(round: WorkoutRound): HTMLElement | null {
+  if (round.game === 'sprint') return h('p', { class: 'wo-next-goal' }, sprintGoalText(sprintSpec(sprintLevel())));
+  if (isDrillGame(round.game)) return h('p', { class: 'wo-next-goal' }, drillGoalText(drillSpec(round.game, drillLevel(round.game))));
+  return null;
 }
 
 /** Level, mit dem eine Runde startet. */
@@ -108,8 +124,8 @@ export function renderWorkout(): void {
             h('p', { class: 'wo-next-eyebrow' }, t('brain.nextUp', { domain: domainName(round.domain) }))),
           title,
           h('p', { class: 'wo-next-meta num' }, t('brain.nextMeta', { n: level, min: roundMinutes(round, s) })),
-          h('p', { class: 'wo-next-text' }, round.game === 'sprint' ? t('brain.sprintIntro') : gameSub(round.game)),
-          round.game === 'sprint' ? h('p', { class: 'wo-next-goal' }, sprintGoalText(sprintSpec(sprintLevel()))) : null)),
+          h('p', { class: 'wo-next-text' }, nextText(round)),
+          goalLine(round))),
       dock,
     ]);
     title.id = 'wo-next-title';
@@ -126,6 +142,15 @@ export function renderWorkout(): void {
       dispose = playSprint({
         level: sprintLevel(), cat,
         onDone: (r) => finishRound({ game: 'sprint', from: r.from, to: r.to, correct: r.score.correct, n: r.n }),
+        onExit: () => go('#/'),
+      });
+      return;
+    }
+    if (isDrillGame(round.game)) {
+      const game = round.game;
+      dispose = playDrillRound({
+        game,
+        onDone: (r) => finishRound({ game, from: r.from, to: r.to, correct: r.score.correct, n: r.score.correct + r.score.wrong }),
         onExit: () => go('#/'),
       });
       return;

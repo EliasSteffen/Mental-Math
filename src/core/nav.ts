@@ -13,7 +13,8 @@ export type RouteName =
   | 'race-group' // v12 R2: Geister-Rennen einer Gruppe (Fokus-Modus)
   | 'race-live' // v12 R3: Live-Rennen (Fokus-Modus)
   | 'games' | 'domain' // v16: Spiele (#/spiele) und ein Bereich (#/spiele/<bereich>)
-  | 'workout' | 'sprint'; // v16: Tages-Workout und Rechenspiel Sprint (Fokus-Modus)
+  | 'workout' | 'sprint' // v16: Tages-Workout und Rechenspiel Sprint (Fokus-Modus)
+  | 'drill'; // v16 B2: Denkspiele (#/spiel/<spiel>, Fokus-Modus)
 
 export interface ShellState {
   /** Aktiver Tab; null = kein Tab */

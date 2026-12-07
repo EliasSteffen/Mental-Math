@@ -1,14 +1,18 @@
 // Das tägliche Gehirn-Workout (v16, docs/PLAN-v16-gehirn-workout.md §3), DOM-frei.
-// Ein Plan sind 3–4 Runden: je ein Spiel aus jedem aktiven Bereich, der schwächste Bereich (Abstand ≥ 8 zum stärksten)
-// bekommt eine zweite Runde. Nie zweimal derselbe Bereich hintereinander; die Reihenfolge wechselt mit dem Tag.
+// Ein Plan sind drei Runden aus drei verschiedenen Bereichen (etwa fünf Minuten; seit den Denkspielen gibt es sechs
+// Bereiche). Fest dabei sind der schwächste Bereich, wenn er ≥ 8 hinter dem stärksten liegt, und mit Ziel Case Interview
+// Rechnen; die übrigen Plätze bekommen die Bereiche, die am längsten Pause hatten (Gleichstand löst der Tag). Im Bereich
+// kommt das am längsten nicht gespielte Spiel dran; die Reihenfolge der Runden wechselt mit dem Tag.
 // Der Lauf (welche Runden gespielt sind) liegt geräte-lokal; Laden und Speichern macht features/workout.ts.
 import type { CategoryId, FocusProgress } from '../types.ts';
 import { CATEGORIES, mixCategories } from './catalog.ts';
 import { mulberry32, seedFromString } from './daily.ts';
-import { ACTIVE_DOMAINS, isDomainId, workoutGamesOf, type DomainId, type GameId } from './domains.ts';
+import { ACTIVE_DOMAINS, GAMES, gamesOf, isDomainId, workoutGamesOf, type DomainId, type GameId } from './domains.ts';
 import type { BrainProfile } from './brain-profile.ts';
 
-/** Abstand zum stärksten Bereich, ab dem der schwächste eine zweite Runde bekommt. */
+/** Runden je Workout (je ein Bereich). */
+export const WORKOUT_ROUNDS = 3;
+/** Abstand zum stärksten Bereich, ab dem der schwächste sicher dabei ist. */
 export const EXTRA_ROUND_GAP = 8;
 /** Case-Kategorien für den Sprint mit Ziel „Case Interview“. */
 export const CASE_CATEGORIES: readonly CategoryId[] = ['biz', 'exhibit'];
@@ -24,7 +28,7 @@ export interface WorkoutPlan {
   /** Berliner Tag (YYYY-MM-DD), für den der Plan gilt */
   day: string;
   rounds: WorkoutRound[];
-  /** Bereich mit zweiter Runde; null = ausgewogen */
+  /** Schwächster Bereich, der deshalb heute dabei ist; null = ausgewogen */
   extra: DomainId | null;
 }
 
@@ -39,7 +43,7 @@ export interface PlanInput {
   caseGoal: boolean;
 }
 
-/** Bereich mit zweiter Runde: der schwächste, wenn er ≥ EXTRA_ROUND_GAP hinter dem stärksten liegt. */
+/** Bereich, der sicher dabei ist: der schwächste, wenn er ≥ EXTRA_ROUND_GAP hinter dem stärksten liegt. */
 export function extraDomain(profile: BrainProfile): DomainId | null {
   const scored = profile.domains.filter((d) => d.score !== null).map((d) => d.score as number);
   if (!profile.weakest || scored.length < 2) return null;
@@ -80,29 +84,36 @@ function shuffle<T>(xs: readonly T[], rng: () => number): T[] {
   return a;
 }
 
-/** Reihenfolge der Bereiche: jeder aktive einmal, der Extra-Bereich zweimal und nie direkt hintereinander. */
-export function domainOrder(extra: DomainId | null, rng: () => number): DomainId[] {
-  const order = shuffle(ACTIVE_DOMAINS, rng);
-  if (!extra) return order;
-  const others = order.filter((d) => d !== extra);
-  // Muster mit zwei nicht benachbarten Plätzen für den Extra-Bereich (x = Extra, o = einer der anderen)
-  const patterns = [['x', 'o', 'x', 'o'], ['x', 'o', 'o', 'x'], ['o', 'x', 'o', 'x']] as const;
-  const p = patterns[Math.floor(rng() * patterns.length)]!;
-  let k = 0;
-  return p.map((slot) => (slot === 'x' ? extra : others[k++]!));
+/** Zuletzt gespielt im Bereich (irgendein Spiel des Bereichs); nie gespielt = -Infinity. */
+export function domainLastPlayed(domain: DomainId, last: Partial<Record<GameId, number>>): number {
+  return Math.max(-Infinity, ...gamesOf(domain).map((g) => last[g.id] ?? -Infinity));
+}
+
+/**
+ * Bereiche des Workouts: WORKOUT_ROUNDS verschiedene, in der Reihenfolge des Tages. Zuerst der Extra-Bereich, mit Ziel
+ * Case Interview Rechnen, dann die Bereiche mit der längsten Pause (nie gespielt zuerst; Gleichstand löst der Zufall).
+ */
+export function pickDomains(o: { extra: DomainId | null; caseGoal: boolean; lastPlayed: Partial<Record<GameId, number>> }, rng: () => number): DomainId[] {
+  const picked: DomainId[] = [];
+  if (o.extra) picked.push(o.extra);
+  if (o.caseGoal && !picked.includes('rechnen')) picked.push('rechnen');
+  const rest = shuffle(ACTIVE_DOMAINS.filter((d) => !picked.includes(d)), rng)
+    .map((d, i) => ({ d, i, ts: domainLastPlayed(d, o.lastPlayed) }))
+    .sort((a, b) => a.ts - b.ts || a.i - b.i);
+  for (const x of rest) {
+    if (picked.length >= WORKOUT_ROUNDS) break;
+    picked.push(x.d);
+  }
+  return shuffle(picked, rng);
 }
 
 export function planWorkout(input: PlanInput): WorkoutPlan {
   const rng = mulberry32(seedFromString(`workout:${input.day}`));
   const extra = extraDomain(input.profile);
-  const order = domainOrder(extra, rng);
-  const used: Partial<Record<DomainId, number>> = {};
+  const order = pickDomains({ extra, caseGoal: input.caseGoal, lastPlayed: input.lastPlayed }, rng);
   const cat = sprintCategory(input, rng);
   const rounds = order.map((domain): WorkoutRound => {
-    const games = gamesByStaleness(domain, input.lastPlayed);
-    const k = used[domain] ?? 0;
-    used[domain] = k + 1;
-    const game = games[k % games.length]!;
+    const game = gamesByStaleness(domain, input.lastPlayed)[0]!;
     return game === 'sprint' ? { domain, game, cat } : { domain, game };
   });
   return { day: input.day, rounds, extra };
@@ -151,8 +162,7 @@ export const levelOf = (p: FocusProgress | undefined): number => p?.level ?? 1;
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isInt = (x: unknown, lo: number, hi: number): x is number => Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi;
-const GAME_IDS: readonly string[] = ['sprint', 'chain', 'estimate', 'parallel', 'grid', 'rings', 'fly', 'vanish', 'chimp'];
-const isGame = (x: unknown): x is GameId => typeof x === 'string' && GAME_IDS.includes(x);
+const isGame = (x: unknown): x is GameId => typeof x === 'string' && GAMES.some((g) => g.id === x);
 const isCat = (x: unknown): x is CategoryId => typeof x === 'string' && CATEGORIES.some((c) => c.id === x);
 
 /** Gespeicherten Lauf prüfen; null bei kaputten Daten oder einem anderen Tag. */

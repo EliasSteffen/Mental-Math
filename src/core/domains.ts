@@ -1,21 +1,22 @@
 // Bereiche und Spiele (v16 Gehirn-Workout, docs/PLAN-v16-gehirn-workout.md §2), DOM-frei.
 // Ein Bereich bündelt Spiele, die dieselbe Fähigkeit üben; jeder hat Farbe und Symbol (Tokens in public/css/tokens.css).
 // Die Reihenfolge der Bereiche ist fest: Sie ist auf Farbenblindheit geprüft (benachbarte Farben).
-import type { FocusGame, MathLadderGame, Session } from '../types.ts';
+import type { DrillGame, FocusGame, MathLadderGame, Session } from '../types.ts';
 import { focusGameOf } from './focus.ts';
+import { drillGameOf } from './drill.ts';
 
 export type DomainId = 'rechnen' | 'gedaechtnis' | 'fokus' | 'logik' | 'sprache' | 'reaktion';
 
 /** Alle Bereiche in fester Reihenfolge (Farbfolge geprüft). */
 export const DOMAINS: readonly DomainId[] = ['rechnen', 'gedaechtnis', 'fokus', 'logik', 'sprache', 'reaktion'];
-/** Bereiche mit Spielen; die übrigen erscheinen als „Bald dabei“. */
-export const ACTIVE_DOMAINS: readonly DomainId[] = ['rechnen', 'gedaechtnis', 'fokus'];
+/** Bereiche mit Spielen; die übrigen erscheinen als „Bald dabei“. Seit den Denkspielen (B2) sind es alle sechs. */
+export const ACTIVE_DOMAINS: readonly DomainId[] = DOMAINS;
 
 export const isDomainId = (x: unknown): x is DomainId => typeof x === 'string' && (DOMAINS as readonly string[]).includes(x);
 export const isActiveDomain = (d: DomainId): boolean => ACTIVE_DOMAINS.includes(d);
 
-/** Spiele der App. Fokus-Spiele heißen wie ihre Spielart (`grid` …), Rechenspiele nach ihrer Route. */
-export type GameId = MathLadderGame | 'chain' | 'estimate' | 'parallel' | FocusGame;
+/** Spiele der App. Fokus-Spiele heißen wie ihre Spielart (`grid` …), Rechenspiele nach ihrer Route, Denkspiele wie in core/drill.ts. */
+export type GameId = MathLadderGame | 'chain' | 'estimate' | 'parallel' | FocusGame | DrillGame;
 
 export interface GameInfo {
   id: GameId;
@@ -37,6 +38,12 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'fly', domain: 'fokus', href: '#/fokus?spiel=fly', workout: true },
   { id: 'vanish', domain: 'gedaechtnis', href: '#/fokus?spiel=vanish', workout: true },
   { id: 'chimp', domain: 'gedaechtnis', href: '#/fokus?spiel=chimp', workout: false },
+  { id: 'sequence', domain: 'logik', href: '#/spiel/sequence', workout: true },
+  { id: 'balance', domain: 'logik', href: '#/spiel/balance', workout: true },
+  { id: 'anagram', domain: 'sprache', href: '#/spiel/anagram', workout: true },
+  { id: 'opposite', domain: 'sprache', href: '#/spiel/opposite', workout: true },
+  { id: 'flanker', domain: 'reaktion', href: '#/spiel/flanker', workout: true },
+  { id: 'gonogo', domain: 'reaktion', href: '#/spiel/gonogo', workout: true },
 ];
 
 export function gameInfo(id: GameId): GameInfo {
@@ -52,7 +59,7 @@ export const domainOf = (id: GameId): DomainId => gameInfo(id).domain;
 /** Spiel einer gespeicherten Runde (Session-Modus), sonst null. Trainingsrunden (#/train) zählen nicht als Spiel. */
 export function gameOfSession(mode: Session['mode']): GameId | null {
   if (mode === 'sprint' || mode === 'chain' || mode === 'parallel') return mode;
-  return focusGameOf(mode);
+  return focusGameOf(mode) ?? drillGameOf(mode);
 }
 
 /** Zuletzt gespielt je Spiel (ms), aus den Sessions. */

@@ -28,6 +28,9 @@ const TAB_LABEL: Readonly<Record<TabId, 'common.tabToday' | 'common.tabGames' | 
 
 const isTabId = (x: string | undefined): x is TabId => x !== undefined && Object.hasOwn(TAB_LABEL, x);
 
+/** Beschriftung eines Tabs in der aktuellen Sprache (v16: auch für die Vorschau beim Wischen, ui/tab-peek.ts). */
+export function tabLabel(tab: TabId): string { return t(TAB_LABEL[tab]); }
+
 let ready = false;
 let currentTab: TabId | null = null;
 

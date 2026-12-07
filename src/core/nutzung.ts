@@ -41,6 +41,7 @@ export const TAP_IDS = [
   'today.workout', 'today.pick', 'today.case',
   'games.case', 'games.free', 'games.custom', 'games.placement', 'games.duel', 'games.race', 'games.compete',
   'games.sprint', 'games.chain', 'games.estimate', 'games.parallel', 'games.grid', 'games.rings', 'games.fly', 'games.vanish', 'games.chimp',
+  'games.sequence', 'games.balance', 'games.anagram', 'games.opposite', 'games.flanker', 'games.gonogo', // v16 B2: Denkspiele
   'domain.play',
 ] as const;
 export type TapId = (typeof TAP_IDS)[number];
@@ -274,7 +275,7 @@ export const usageDayKey = (ts: number): string => {
 /* ---------- Runden ---------- */
 
 /** Aufgaben-Routen: Hier beginnt eine Runde (Quelle der Runde wird beim Betreten festgehalten). */
-export const PLAY_PAGES: readonly string[] = ['/train', '/case', '/chain', '/parallel', '/fokus', '/challenge', '/einstufung', '/rennen/reihum', '/rennen/gruppe', '/rennen/live', '/workout', '/sprint']; // v16: Workout, Sprint
+export const PLAY_PAGES: readonly string[] = ['/train', '/case', '/chain', '/parallel', '/fokus', '/challenge', '/einstufung', '/rennen/reihum', '/rennen/gruppe', '/rennen/live', '/workout', '/sprint', '/spiel']; // v16: Workout, Sprint, Denkspiele
 
 /** Daten des Ereignisses `round`: Modus (ohne Vorlagen-Namen), Kategorie, Anzahl, Trefferquote auf 25 % gerundet. */
 export function roundData(

@@ -41,6 +41,18 @@
      die neue Seite gleitet aus der Wischrichtung herein */
   html.is-tab-swiping, html.is-tab-swiping body { overflow-x:hidden; }
   #app.is-tab-swiping { box-shadow:none; }
+  /* v16: Vorschau des Nachbar-Tabs (ui/tab-peek.ts) – liegt fest über dem Bereich der Seite, eine Seitenbreite versetzt,
+     und gleitet mit derselben Verschiebung herein. Unter der Tab-Leiste, nur Bild (inert). */
+  .tab-peek {
+    position:fixed; top:0; bottom:0; left:var(--peek-left, 0px); width:var(--peek-width, 100vw); z-index:30;
+    overflow:hidden; pointer-events:none;
+    transform:translateX(calc(var(--peek-base, 0px) + var(--swipe-x, 0px))); will-change:transform;
+  }
+  .tab-peek.is-settle { transition:transform var(--dur-enter) var(--ease-out); }
+  .tab-peek > .tab-peek-page { position:absolute; left:0; right:0; top:var(--peek-top, 0px); }
+  .tab-peek-skeleton { gap:var(--space-4); }
+  .tab-peek-block { height:132px; border-radius:var(--radius-lg); background:var(--surface); opacity:.7; }
+  .tab-peek-block.is-tall { height:320px; }
   @media (prefers-reduced-motion: no-preference) {
     #app.tab-arrive-next { animation:tab-arrive-next var(--dur-enter) var(--ease-out); }
     #app.tab-arrive-prev { animation:tab-arrive-prev var(--dur-enter) var(--ease-out); }

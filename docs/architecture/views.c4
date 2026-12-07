@@ -85,7 +85,7 @@ views {
   view seiten {
     title 'Seiten und was sie nutzen'
     description '''
-      Je Tab und Spiel eine Seite (v16: Heute · Spiele · Lernen · Profil, dazu Workout, Sprint und die Fokus-Spiele).
+      Je Tab und Spiel eine Seite (v16: Heute · Spiele · Lernen · Profil, dazu Workout, Sprint, die Fokus- und die Denkspiele).
       Woher holt sie ihre Logik (Kern), ihre Daten (Datenschicht) und ihre Dienste (Features)?
       Einstieg zum Lesen: `src/router.ts` → `draw()`.
     '''

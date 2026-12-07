@@ -159,9 +159,9 @@ export function normalizeChests(v: unknown): Settings['chests'] {
 const FOCUS_GAME_KEYS = ['grid', 'rings', 'fly', 'vanish'] as const;
 const okCount = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
 
-const MATH_GAME_KEYS = ['sprint'] as const;
+const MATH_GAME_KEYS = ['sprint', 'sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo'] as const;
 
-/** v16: Rechenspiele mit Leiter wie die Fokus-Spiele: nur bekannte Spiele, Level 1–20; Kaputtes fällt weg. */
+/** v16: Spiele mit Leiter wie die Fokus-Spiele (Sprint, Denkspiele): nur bekannte Spiele, Level 1–20; Kaputtes fällt weg. */
 export function normalizeGameLevels(raw: unknown): GameProgressMap {
   if (!isObj(raw)) return {};
   const out: GameProgressMap = {};

@@ -6,6 +6,12 @@
 export const PROFILE_SECTIONS = ['training', 'erinnerungen', 'darstellung', 'erweitert', 'daten', 'hilfe'] as const;
 export type ProfileSectionId = typeof PROFILE_SECTIONS[number];
 
+/** v16: Gruppen des Menüs mit Überschrift – Einstellungen, dann Daten & Hilfe (zusammen genau PROFILE_SECTIONS). */
+export const PROFILE_GROUPS: readonly { id: 'einstellungen' | 'hilfe'; sections: readonly ProfileSectionId[] }[] = [
+  { id: 'einstellungen', sections: ['training', 'erinnerungen', 'darstellung', 'erweitert'] },
+  { id: 'hilfe', sections: ['daten', 'hilfe'] },
+];
+
 /** Frühere Bereiche (bis 2.5) → heutiger Bereich. */
 const SECTION_ALIASES: Readonly<Record<string, ProfileSectionId>> = { runde: 'erweitert', eingabe: 'erweitert' };
 

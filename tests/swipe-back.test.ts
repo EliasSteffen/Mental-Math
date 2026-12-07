@@ -16,7 +16,7 @@ test('Unterseiten erlauben den Wisch, Tab-Startseiten nicht', () => {
     '/fortschritt/statistik', '/wettbewerbe', '/spiele/rechnen', '/erfolge', '/wettbewerbe/gruppen', '/analyse', '/quests', '/custom', '/rangliste?board=a', '/duell?d=abc', '/case', '/rennen', '/rennen/reihum', '/rennen/abc123', '/rennen/abc123/live', '#/erfolge/shop'];
   for (const p of yes) assert.equal(swipeBackAllowed(p, PREV), true, p);
   const no = ['', '/', '#/', '/lernen', '/profil', '/spiele', '/spiele?x=1', '/lernen?q=1', '/train/add', '/chain', '/parallel', '/einstufung',
-    '/challenge/abc', '/case/random', '/case/c1', '/workout', '/sprint', '/unbekannt'];
+    '/challenge/abc', '/case/random', '/case/c1', '/workout', '/sprint', '/spiel/balance', '/unbekannt'];
   for (const p of no) assert.equal(swipeBackAllowed(p, PREV), false, p);
 });
 
