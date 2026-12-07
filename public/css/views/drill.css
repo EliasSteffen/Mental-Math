@@ -1,0 +1,134 @@
+/* v16 B2 Denkspiele (src/views/drill/*): Bühne mit Aufgabe, Eingabe im Dock. Ruhiges Feedback wie in den Fokus-Spielen:
+   richtig → die Aufgabe blendet kurz aus, falsch → ockerfarbener Rand und „Richtig: …“. Bereichsfarbe (--dom aus
+   .dom-<bereich>) nur für Flächen und Linien; Text bleibt in Textfarbe. Los/Stopp: Grün/Rot nur bis Level 8 und nie
+   allein – die Form (Kreis/Quadrat) unterscheidet immer. */
+@layer views {
+  .stage.drill-stage { justify-content:flex-start; gap:var(--space-3); padding:var(--space-4) var(--gutter) var(--space-3); }
+  .drill-score { font-size:var(--text-lg); font-weight:var(--weight-bold); font-variant-numeric:tabular-nums; min-width:2ch; text-align:right; margin-left:auto; }
+  .drill-score::after { content:"\2009\2713"; color:var(--good); }
+  .drill-stage + .drill-dock { transition:opacity var(--dur-state) var(--ease-out); }
+  .drill-dock[inert] { opacity:.45; }
+
+  /* Countdown über der (noch leeren) Bühne */
+  .drill-count { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-4); text-align:center; }
+  .drill-count-num { font-size:var(--text-display); font-weight:var(--weight-bold); line-height:1; font-variant-numeric:tabular-nums; }
+  .drill-count-meta { max-width:32ch; font-size:var(--text-md); line-height:1.45; color:var(--muted); text-wrap:pretty; }
+
+  .drill-task {
+    display:flex; flex:1; flex-direction:column; align-self:stretch; min-height:0; padding:var(--space-3); border-radius:var(--radius-md);
+    transition:opacity 120ms var(--ease-out), background-color var(--dur-state) var(--ease-out), box-shadow var(--dur-state) var(--ease-out);
+  }
+  .drill-stage.is-between .drill-task { opacity:0; transition:none; }
+  .drill-stage.is-miss .drill-task { background:var(--warn-soft); box-shadow:inset 0 0 0 2px var(--warn); }
+  .drill-board { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-4); text-align:center; }
+  .drill-ask { font-size:var(--text-sm); font-weight:500; color:var(--muted); }
+  .drill-note { min-height:1.5em; font-size:var(--text-md); font-weight:var(--weight-semibold); text-align:center; }
+  .drill-big { margin:auto; font-size:var(--text-xl); font-weight:var(--weight-bold); text-align:center; }
+  .drill-paused { text-align:center; }
+  .drill-field { flex:none; width:min(220px, 70%); }
+  .drill-entry { display:flex; flex-direction:column; gap:var(--space-2); }
+  .drill-intro, .drill-result { gap:var(--space-4); }
+
+  /* ---------- Zahlenfolgen ---------- */
+  .seq-row {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-2) var(--space-3); max-width:20ch;
+    font-size:calc(clamp(28px, 9vw, 40px) * var(--type-scale-cap, 1)); font-weight:var(--weight-bold); line-height:1.2;
+  }
+  .seq-row.is-long { font-size:calc(clamp(24px, 7vw, 32px) * var(--type-scale-cap, 1)); }
+  .seq-term:not(:last-child)::after { content:","; color:var(--muted); font-weight:500; }
+  .seq-term.is-ask { color:var(--muted); }
+
+  /* ---------- Waage ---------- */
+  .bal-scales { display:flex; flex-direction:column; gap:var(--space-2); width:100%; max-width:420px; margin:0; padding:0; list-style:none; }
+  .bal-scale {
+    display:grid; grid-template-columns:minmax(0, 1fr) 22px minmax(0, 1fr); align-items:end;
+    padding:var(--space-2) var(--space-3) 22px; border-radius:var(--radius-md); background:var(--surface); box-shadow:var(--shadow-1);
+  }
+  .bal-side, .bal-fulcrum { align-self:stretch; display:flex; align-items:flex-end; justify-content:center; border-bottom:3px solid var(--text); }
+  .bal-fulcrum { position:relative; }
+  .bal-fulcrum::after {
+    content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%);
+    border-inline:10px solid transparent; border-bottom:14px solid var(--dom, var(--muted));
+  }
+  .bal-pan { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding-bottom:6px; }
+  .bal-shape { display:block; fill:var(--text); }
+  .bal-shape.is-circle { fill:var(--dom, var(--text)); }
+  .bal-shape.is-diamond { fill:none; stroke:var(--text); stroke-width:2.5; }
+  .bal-weight {
+    display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:30px; padding:0 8px;
+    border-radius:8px 8px 4px 4px; background:var(--surface-2); font-size:var(--text-md); font-weight:var(--weight-bold);
+  }
+  .bal-ask { display:flex; align-items:center; justify-content:center; gap:var(--space-3); width:100%; }
+  .bal-ask-eq { display:inline-flex; align-items:center; gap:var(--space-2); font-size:var(--text-xl); font-weight:var(--weight-bold); }
+  .bal-ask .drill-field { width:min(180px, 55%); }
+  .bal-scales[data-n="3"] { gap:6px; }
+  .bal-scales[data-n="3"] .bal-scale { padding-top:6px; }
+
+  /* ---------- Wortsalat ---------- */
+  .ana-slots { display:flex; justify-content:center; gap:6px; }
+  .ana-slot {
+    display:flex; align-items:center; justify-content:center; width:clamp(30px, 9vw, 42px); height:52px;
+    border-bottom:3px solid var(--border); font-size:calc(28px * var(--type-scale-cap, 1)); font-weight:var(--weight-bold);
+  }
+  .ana-slot.is-filled { border-color:var(--dom, var(--accent)); }
+  .ana-pad { display:flex; align-items:stretch; gap:var(--space-2); }
+  .ana-tiles { flex:1; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+  .ana-tile { flex:0 0 clamp(42px, 13vw, 58px); }
+  .ana-tile, .ana-undo {
+    display:inline-flex; align-items:center; justify-content:center; min-height:56px; border:2px solid var(--border);
+    border-radius:var(--radius-key); background:var(--surface); color:var(--text); cursor:pointer;
+    font-size:calc(24px * var(--type-scale-cap, 1)); font-weight:var(--weight-bold);
+    transition:var(--press-transition), opacity var(--dur-state) var(--ease-out);
+  }
+  .ana-tile.is-used { opacity:.25; cursor:default; }
+  .ana-undo { flex:none; width:56px; background:var(--surface-2); }
+  .ana-undo:disabled { opacity:.45; cursor:default; }
+
+  /* ---------- Gegenteil ---------- */
+  .opp-word { font-size:calc(clamp(28px, 9vw, 40px) * var(--type-scale-cap, 1)); font-weight:var(--weight-bold); line-height:1.2; overflow-wrap:anywhere; }
+
+  /* ---------- Pfeile ---------- */
+  .fl-row { display:flex; justify-content:center; gap:2px; color:var(--text); }
+  .fl-arrow { display:block; width:48px; height:48px; fill:none; stroke:currentColor; stroke-width:2.75; stroke-linecap:round; stroke-linejoin:round; }
+  .fl-row[data-n="7"] .fl-arrow { width:42px; height:42px; }
+  .fl-pad { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-2); }
+  .fl-btn {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:92px;
+    border:2px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text); cursor:pointer;
+    font-size:var(--text-md); font-weight:var(--weight-semibold); touch-action:manipulation; transition:var(--press-transition);
+  }
+  .fl-btn .fl-arrow { width:34px; height:34px; }
+
+  /* ---------- Los / Stopp ---------- */
+  .gng-board { gap:var(--space-5); }
+  .gng-pad {
+    display:flex; align-items:center; justify-content:center; width:min(68vw, 280px); aspect-ratio:1;
+    border:2px solid var(--border); border-radius:var(--radius-lg); background:var(--surface); cursor:pointer;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  }
+  .gng-sign { display:block; width:56%; aspect-ratio:1; opacity:0; }
+  .gng-sign.is-on { opacity:1; }
+  .gng-sign.is-go { border-radius:50%; background:var(--good); }
+  .gng-sign.is-stop { width:50%; border-radius:6px; background:var(--bad); }
+  .gng-pad.is-shape-only .gng-sign { background:var(--text); }
+  .gng-tap {
+    min-height:76px; border:2px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text);
+    cursor:pointer; font-size:var(--text-lg); font-weight:var(--weight-bold); touch-action:manipulation; transition:var(--press-transition);
+  }
+
+  /* Niedrige Telefone (375 × 667): drei Waagen bzw. eine lange Reihe und das Tastenfeld passen nur kompakter */
+  @media (max-height: 720px) {
+    .stage.drill-stage { padding-top:var(--space-1); gap:var(--space-1); }
+    .drill-task { padding:var(--space-2); }
+    .drill-board { gap:var(--space-2); }
+    .drill-ask { font-size:var(--text-xs); }
+    .drill-field { height:52px; }
+    .bal-scales { gap:4px; }
+    .bal-scale { padding:4px var(--space-3) 16px; }
+    .bal-fulcrum::after { border-inline-width:8px; border-bottom-width:11px; }
+    .bal-pan { padding-bottom:4px; }
+    .bal-shape { width:24px; height:24px; }
+    .bal-weight { height:26px; min-width:30px; }
+    .drill-note { min-height:1.3em; font-size:var(--text-sm); }
+  }
+}

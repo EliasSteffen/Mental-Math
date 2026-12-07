@@ -1,7 +1,7 @@
 // Zahlenfolgen (Logik), DOM-frei: „2, 6, 12, 20, ?“ – die nächste Zahl eintippen. Fünf Stufen von Regeln:
 // 0 gleicher Abstand (+/−), 1 größere Abstände und Verdoppeln, 2 wachsende Abstände und Wechsel (+a −b),
 // 3 Quadrat-, Fibonacci- und „×k + c“-Folgen, 4 zwei verschränkte Folgen und Abstände, die sich selbst verdoppeln.
-// Alle Glieder sind ganze Zahlen zwischen −999 und 9999; die Antwort ist eindeutig durch die Regel bestimmt.
+// Alle Glieder sind ganze Zahlen zwischen 0 und 9999 (kein Minus nötig); die Antwort ist eindeutig durch die Regel bestimmt.
 import { int, pick, trialTier, type Rng } from './util.ts';
 
 export interface SequenceTrial {
@@ -56,7 +56,7 @@ function terms(rule: SequenceRule, rng: Rng): number[] {
   }
 }
 
-const inRange = (xs: readonly number[]): boolean => xs.every((x) => Number.isInteger(x) && x >= -999 && x <= 9999);
+const inRange = (xs: readonly number[]): boolean => xs.every((x) => Number.isInteger(x) && x >= 0 && x <= 9999);
 
 /** Eine Folge der Stufe (meist die aktuelle, manchmal eine leichtere). */
 export function sequenceTrial(tier: number, rng: Rng): SequenceTrial {

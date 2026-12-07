@@ -23,4 +23,5 @@
 @import "views/tour.css";
 @import "views/goals.css"; /* v10 F */
 @import "views/brain.css"; /* v16 Gehirn-Workout */
+@import "views/drill.css"; /* v16 B2 Denkspiele */
 @import "exhibit.css";

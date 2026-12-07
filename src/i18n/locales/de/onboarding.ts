@@ -10,7 +10,7 @@ export const onboarding = {
   openAccount: 'Konto öffnen',
   replay: 'Einführung ansehen',
   welcomeTitle: 'Willkommen bei Calchead',
-  welcomeText: 'Trainiere dein Gehirn in kurzen Runden: Rechnen, Gedächtnis und Fokus – ein paar Minuten am Tag genügen. Alles funktioniert offline und ganz ohne Konto.',
+  welcomeText: 'Trainiere dein Gehirn in kurzen Runden: Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion – ein paar Minuten am Tag genügen. Alles funktioniert offline und ganz ohne Konto.',
   todayTitle: 'Heute',
   todayText: 'Dein Workout des Tages: drei kurze Spiele, ca. 5 Minuten, mit einem Tipp gestartet. Es richtet sich nach deinem Profil.',
   gamesTitle: 'Spiele', // v16

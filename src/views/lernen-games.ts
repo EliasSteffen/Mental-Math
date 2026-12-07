@@ -1,11 +1,12 @@
 // Lernen-Tab (v16): Spiele der übrigen Bereiche erklärt – je Bereich ein Abschnitt in der Liste, je Spiel eine Seite
 // (#/lernen/spiel/<spiel>: Worum es geht, So spielst du, Level, Tipp, Was das Spiel übt) und der Artikel
 // „Was Gehirntraining kann – und was nicht“ (#/lernen/wissen/training). Rechnen erklären die Methoden (views/lernen.ts).
-// Neue Bereiche (Logik, Sprache, Reaktion) erscheinen hier, sobald ihre Spiele in GUIDED stehen und Texte in
-// i18n/locales/*/wissen.ts haben.
-import type { FocusGame, Settings } from '../types.ts';
+// Ein Spiel erscheint hier, sobald es in GUIDED steht und Texte in i18n/locales/*/wissen.ts hat (seit B2 auch die
+// Denkspiele aus Logik, Sprache und Reaktion).
+import type { DrillGame, FocusGame, Settings } from '../types.ts';
 import { ACTIVE_DOMAINS, gamesOf, domainOf, type DomainId, type GameInfo } from '../core/domains.ts';
-import { FOCUS_MAX_LEVEL, NEW_PROGRESS, isFocusGame } from '../core/focus.ts';
+import { FOCUS_MAX_LEVEL, NEW_PROGRESS } from '../core/focus.ts';
+import { DRILL_MAX_LEVEL, NEW_DRILL, isDrillGame } from '../core/drill.ts';
 import { getSettings } from '../data/storage.ts';
 import { h } from '../ui/dom.ts';
 import { backLink, card, fold, group, insight, largeTitle, list, row } from '../ui/kit.ts';
@@ -16,16 +17,18 @@ import { t } from '../i18n/index.ts';
 import { normalizeSearch } from './lernen-search.ts';
 import { domainName, gameSub, gameTitle, gameValue } from './game-info.ts';
 
-/** Spiele mit Erklärseite, in Anzeige-Reihenfolge ihres Bereichs. */
-const GUIDED: readonly FocusGame[] = ['vanish', 'chimp', 'grid', 'rings', 'fly'];
+/** Spiele mit Erklärseite (Fokus-, Gedächtnis- und Denkspiele). Die Reihenfolge in der Liste kommt aus GAMES. */
+type GuidedGame = FocusGame | DrillGame;
+const GUIDED: readonly GuidedGame[] = ['vanish', 'chimp', 'grid', 'rings', 'fly', 'sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo'];
+const isGuided = (x: unknown): x is GuidedGame => typeof x === 'string' && (GUIDED as readonly string[]).includes(x);
 const ARTICLE = 'training';
 
-export type LearnPick = { kind: 'game'; game: FocusGame } | { kind: 'article' };
+export type LearnPick = { kind: 'game'; game: GuidedGame } | { kind: 'article' };
 
 /** Pfad-Rest einer Lernen-Seite für Spiel oder Artikel („spiel/grid“, „wissen/training“), sonst null. */
 export function learnPickOf(parts: readonly (string | undefined)[]): string | null {
   const [kind, id] = parts;
-  if (kind === 'spiel' && isFocusGame(id ?? null) && GUIDED.includes(id as FocusGame)) return `spiel/${id}`;
+  if (kind === 'spiel' && isGuided(id)) return `spiel/${id}`;
   if (kind === 'wissen' && id === ARTICLE) return `wissen/${ARTICLE}`;
   return null;
 }
@@ -34,7 +37,7 @@ export function parsePick(id: string | null): LearnPick | null {
   if (!id) return null;
   if (id === `wissen/${ARTICLE}`) return { kind: 'article' };
   const game = id.startsWith('spiel/') ? id.slice(6) : null;
-  return isFocusGame(game) && GUIDED.includes(game) ? { kind: 'game', game } : null;
+  return isGuided(game) ? { kind: 'game', game } : null;
 }
 
 export const pickHref = (p: LearnPick): string => (p.kind === 'article' ? `#/lernen/wissen/${ARTICLE}` : `#/lernen/spiel/${p.game}`);
@@ -50,7 +53,7 @@ export interface BrainParts {
   rows: ReadonlyMap<string, HTMLElement>;
 }
 
-const guidedOf = (d: DomainId): GameInfo[] => gamesOf(d).filter((g) => isFocusGame(g.id) && GUIDED.includes(g.id));
+const guidedOf = (d: DomainId): GameInfo[] => gamesOf(d).filter((g) => isGuided(g.id));
 
 /** Abschnitte je Bereich mit Spielen (Zeichen, Name, „3 Spiele“) und „Hintergrund“ mit dem Artikel. */
 export function brainParts(): BrainParts {
@@ -61,7 +64,7 @@ export function brainParts(): BrainParts {
     const games = guidedOf(d);
     if (!games.length) continue;
     const entries = games.map((g): BrainEntry => {
-      const pick: LearnPick = { kind: 'game', game: g.id as FocusGame };
+      const pick: LearnPick = { kind: 'game', game: g.id as GuidedGame };
       const el = row({ label: gameTitle(g.id), sub: gameSub(g.id), value: gameValue(g.id, s), href: pickHref(pick), class: 'learn-game-row' });
       rows.set(pickKey(pick), el);
       return { el, hay: normalizeSearch([gameTitle(g.id), gameSub(g.id), domainName(d)].join(' ')) };
@@ -87,12 +90,12 @@ export function brainParts(): BrainParts {
 
 /* ---------- Seite eines Spiels ---------- */
 
-function statusText(game: FocusGame, s: Settings): string {
+function statusText(game: GuidedGame, s: Settings): string {
   if (game === 'chimp') return s.focusChimp.best > 0 ? t('wissen.recordChimp', { n: s.focusChimp.best }) : t('wissen.notPlayed');
-  const p = s.focusLevels[game] ?? NEW_PROGRESS;
+  const p = isDrillGame(game) ? s.gameLevels[game] ?? NEW_DRILL : s.focusLevels[game] ?? NEW_PROGRESS;
   if (p.rounds === 0) return t('wissen.notPlayed');
   return [
-    t('wissen.levelOf', { n: p.level, max: FOCUS_MAX_LEVEL }),
+    t('wissen.levelOf', { n: p.level, max: isDrillGame(game) ? DRILL_MAX_LEVEL : FOCUS_MAX_LEVEL }),
     p.top > 0 ? t('wissen.recordLevel', { n: p.top }) : null,
     p.rounds === 1 ? t('wissen.roundsOne') : t('wissen.rounds', { n: p.rounds }),
   ].filter(Boolean).join(' · ');
@@ -100,7 +103,7 @@ function statusText(game: FocusGame, s: Settings): string {
 
 const text = (p: string): HTMLElement => h('p', { class: 'method-text' }, p);
 
-function gameNodes(game: FocusGame, back: boolean): HTMLElement[] {
+function gameNodes(game: GuidedGame, back: boolean): HTMLElement[] {
   const d = domainOf(game);
   const s = getSettings();
   return [
@@ -111,7 +114,7 @@ function gameNodes(game: FocusGame, back: boolean): HTMLElement[] {
     group(t('wissen.ideaTitle'), card([text(t(`wissen.${game}.idea`))])),
     group(t('wissen.howTitle'), card([stepsList([1, 2, 3].map((i) => t(`wissen.${game}.step${i}`)))])),
     group(game === 'chimp' ? t('wissen.seriesTitle') : t('wissen.levelTitle'),
-      card([text(t(`wissen.${game}.level`)), game === 'chimp' ? null : text(t('wissen.ladder'))])),
+      card([text(t(`wissen.${game}.level`)), game === 'chimp' ? null : text(t(isDrillGame(game) ? 'wissen.ladderDrill' : 'wissen.ladder'))])),
     insight({ icon: 'bulb', tone: 'accent', title: t('wissen.tipTitle'), text: t(`wissen.${game}.tip`) }),
     group(t('wissen.claimTitle'), card([text(t(`wissen.claim.${d}`))]),
       list([row({ icon: 'info', label: t('wissen.articleTitle'), sub: t('wissen.articleSub'), href: pickHref({ kind: 'article' }) })])),

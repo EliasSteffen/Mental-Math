@@ -14,9 +14,11 @@ import { renderFocus } from './views/focus/index.ts'; // Fokus-Spiele
 import { renderGames, renderDomain } from './views/games.ts'; // v16
 import { renderWorkout } from './views/workout.ts'; // v16
 import { renderSprint } from './views/sprint.ts'; // v16
+import { renderDrill } from './views/drill/index.ts'; // v16 B2: Denkspiele
+import { isDrillGame } from './core/drill.ts'; // v16 B2
 import { isActiveDomain, isDomainId, type DomainId } from './core/domains.ts'; // v16
 import { isFocusGame } from './core/focus.ts'; // v16
-import type { FocusGame } from './types.ts';
+import type { DrillGame, FocusGame } from './types.ts';
 import { renderCustom } from './views/custom.ts';
 import { isValidMode } from './core/modes.ts';
 import { app } from './ui/dom.ts';
@@ -154,6 +156,7 @@ type Route =
   | { name: 'domain'; domain: DomainId } // v16: ein Bereich (#/spiele/<bereich>)
   | { name: 'workout' } // v16: Tages-Workout (Fokus-Modus)
   | { name: 'sprint' } // v16: Rechenspiel Sprint (Fokus-Modus)
+  | { name: 'drill'; game: DrillGame } // v16 B2: Denkspiel (#/spiel/<spiel>, Fokus-Modus)
   | { name: 'custom' }
   | { name: 'compete'; query: URLSearchParams; groups: boolean } // v14: groups = „Ranglisten & Gruppen“ (#/wettbewerbe/gruppen)
   | { name: 'board'; board: BoardRoute }
@@ -246,6 +249,7 @@ function parseRoute(): Route {
   if (p0 === 'spiele') return p1 && isDomainId(p1) && isActiveDomain(p1) ? { name: 'domain', domain: p1 } : { name: 'games' }; // v16
   if (p0 === 'workout') return { name: 'workout' }; // v16
   if (p0 === 'sprint') return { name: 'sprint' }; // v16
+  if (p0 === 'spiel') return isDrillGame(p1) ? { name: 'drill', game: p1 } : { name: 'games' }; // v16 B2
   if (p0 === 'custom') return { name: 'custom' };
   if (p0 === 'wettbewerbe') return { name: 'compete', query, groups: p1 === 'gruppen' };
   if (p0 === 'einstufung') return { name: 'placement' };
@@ -330,6 +334,7 @@ function routeTitle(route: Route): string | null {
     case 'domain': return t(`brain.domain.${route.domain}`); // v16
     case 'workout': return t('brain.workoutTitle'); // v16
     case 'sprint': return t('brain.sprintTitle'); // v16
+    case 'drill': return t(`drill.${route.game}.title`); // v16 B2
     case 'custom': return t('settings.routeCustom');
     case 'compete': return t('compete.title');
     case 'board': return t('compete.boardTitle');
@@ -357,6 +362,7 @@ function draw(route: Route): void {
   else if (route.name === 'domain') renderDomain(route.domain); // v16
   else if (route.name === 'workout') renderWorkout(); // v16
   else if (route.name === 'sprint') renderSprint(); // v16
+  else if (route.name === 'drill') renderDrill(route.game); // v16 B2
   else if (route.name === 'custom') renderCustom();
   else if (route.name === 'compete') renderCompete(route.query, route.groups);
   else if (route.name === 'board') renderLeaderboard(route.board);

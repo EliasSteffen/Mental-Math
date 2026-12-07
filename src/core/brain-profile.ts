@@ -1,7 +1,7 @@
 // Gehirnprofil (v16, docs/PLAN-v16-gehirn-workout.md §4), DOM-frei: ein Wert 0–100 je aktivem Bereich und ein
 // Gesamtwert. Rechnen kommt aus den Skills der Kategorien (Genauigkeit und Tempo der letzten Versuche), Fokus und
-// Gedächtnis aus den Leveln der Spiele. Perzentile („besser als N %“) liefert später der Server – hier gibt es keine.
-import type { Attempt, CategoryId, ChimpStats, FocusProgressMap, GameProgressMap } from '../types.ts';
+// Gedächtnis aus den Leveln der Spiele, Logik, Sprache und Reaktion aus den Leveln ihrer Denkspiele (core/drill.ts). Perzentile („besser als N %“) liefert später der Server – hier gibt es keine.
+import type { Attempt, CategoryId, ChimpStats, DrillGame, FocusProgressMap, GameProgressMap } from '../types.ts';
 import { activeCategories } from './catalog.ts';
 import { categoryStats } from './scoring.ts';
 import { CHIMP_MAX, CHIMP_START, FOCUS_MAX_LEVEL } from './focus.ts';
@@ -83,10 +83,27 @@ function gedaechtnis(p: ProfileInput): DomainScore {
   return { domain: 'gedaechtnis', score: mean(parts), n };
 }
 
-const BY_DOMAIN: Partial<Record<DomainId, (p: ProfileInput) => DomainScore>> = { rechnen, fokus, gedaechtnis };
+/** Denkspiele: Mittel der Level-Werte der gespielten Spiele des Bereichs. */
+function drills(domain: DomainId, games: readonly DrillGame[]): (p: ProfileInput) => DomainScore {
+  return (p) => {
+    const played = games.map((g) => p.gameLevels[g]).filter((x) => x && x.rounds > 0);
+    return {
+      domain,
+      score: mean(played.map((x) => levelScore(x?.level ?? 1))),
+      n: played.reduce((s, x) => s + (x?.rounds ?? 0), 0),
+    };
+  };
+}
+
+const BY_DOMAIN: Record<DomainId, (p: ProfileInput) => DomainScore> = {
+  rechnen, fokus, gedaechtnis,
+  logik: drills('logik', ['sequence', 'balance']),
+  sprache: drills('sprache', ['anagram', 'opposite']),
+  reaktion: drills('reaktion', ['flanker', 'gonogo']),
+};
 
 export function brainProfile(p: ProfileInput): BrainProfile {
-  const domains = ACTIVE_DOMAINS.map((d) => BY_DOMAIN[d]?.(p) ?? { domain: d, score: null, n: 0 });
+  const domains = ACTIVE_DOMAINS.map((d) => BY_DOMAIN[d](p));
   const scored = domains.filter((d): d is DomainScore & { score: number } => d.score !== null);
   const weakest = scored.length >= 2 ? scored.reduce((a, b) => (b.score < a.score ? b : a)).domain : null;
   return { overall: mean(scored.map((d) => d.score)), domains, weakest };

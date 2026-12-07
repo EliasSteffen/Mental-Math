@@ -24,7 +24,7 @@ export const V14_SUBPAGE_ROOT = 'erfolge';
  * `sessionRoutes` bleibt bis zum nächsten nativen Release wie sie ist). Profil und Spiele sind Tabs (Startseite ohne
  * Zurück, Unterseiten mit), Fortschritt und Wettbewerbe deren Unterseiten.
  */
-export const V16_SESSION_ROOTS: readonly string[] = ['workout', 'sprint', 'fokus']; // fokus: `?spiel=` startet direkt ein Spiel
+export const V16_SESSION_ROOTS: readonly string[] = ['workout', 'sprint', 'fokus', 'spiel']; // fokus: `?spiel=` startet direkt ein Spiel; spiel: Denkspiele
 export const V16_TAB_ROOTS: readonly string[] = ['profil', 'spiele'];
 export const V16_SUBPAGE_ROOTS: readonly string[] = ['fortschritt', 'wettbewerbe'];
 

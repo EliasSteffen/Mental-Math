@@ -12,7 +12,7 @@ export const onboarding: Record<keyof typeof De, string> = {
   openAccount: 'Open account',
   replay: 'Show introduction',
   welcomeTitle: 'Welcome to Calchead',
-  welcomeText: 'Train your brain in short rounds: math, memory and focus – a few minutes a day is enough. Everything works offline, no account needed.',
+  welcomeText: 'Train your brain in short rounds: math, memory, focus, logic, language and reaction – a few minutes a day is enough. Everything works offline, no account needed.',
   todayTitle: 'Today',
   todayText: 'Your workout of the day: three short games, about 5 minutes, started with one tap. It adapts to your profile.',
   gamesTitle: 'Games', // v16

@@ -5,6 +5,7 @@ import { t } from '../i18n/index.ts';
 import type { ExtraSessionMode, Mode } from '../types.ts';
 import { caseById } from './cases/index.ts'; // v9 C
 import { isFocusMode } from './focus.ts'; // Fokus-Spiele
+import { drillGameOf } from './drill.ts'; // v16: Denkspiele
 import { CATEGORIES, SUBTYPES } from './catalog.ts';
 
 /** Fokus-Spiele: Modus → Name der Spielart */
@@ -37,6 +38,8 @@ export function modeName(mode: Mode | ExtraSessionMode): string {
   if (mode === 'race') return t('race.title'); // v12 R1
   if (mode === 'sprint') return t('brain.sprintTitle'); // v16
   if (isFocusMode(mode)) return t('focus.modeName', { game: t(FOCUS_GAME_NAME[mode]) });
+  const drill = drillGameOf(mode); // v16
+  if (drill) return t(`drill.${drill}.title`);
   // v9 C: Mini-Case-Runden („case:<Vorlage>“)
   if (mode.startsWith('case:')) {
     const tpl = caseById(mode.slice(5));

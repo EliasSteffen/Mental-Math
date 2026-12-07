@@ -1,4 +1,4 @@
-// Namespace 'wissen' (Deutsch) – Lernen-Tab: Fokus- und Gedächtnisspiele erklärt (src/views/lernen-games.ts).
+// Namespace 'wissen' (Deutsch) – Lernen-Tab: Fokus-, Gedächtnis- und Denkspiele erklärt (src/views/lernen-games.ts).
 // Ehrlich wie die Hintergrund-Texte der Spiele: belegt ist, dass man in der geübten Aufgabe besser wird – nicht, dass
 // sich das auf den Alltag überträgt (Quellen in docs/FOKUS-SPIELE.md).
 export const wissen = {
@@ -23,6 +23,52 @@ export const wissen = {
   ladder: 'Das Level stellst du nicht ein. Alle Zahlen gefunden: ein Level höher, bis Level 8 sogar zwei, wenn du ohne Fehlgriff in der halben Zeit fertig bist. Mindestens drei Viertel gefunden: Das Level bleibt. Weniger: ein Level zurück. Zu viele Fehlgriffe halten dich auf dem Level, auch wenn du alle findest.',
   'claim.fokus': 'Mit Übung findest du Zahlen schneller und behältst bewegte Ziele besser im Blick – in genau diesen Spielen. Dass sich das auf Konzentration im Alltag überträgt, ist nicht belegt. Nimm es als Aufwärmen für den Kopf.',
   'claim.gedaechtnis': 'Mit Übung merkst du dir mehr Plätze und mehr Zahlen – in genau diesen Spielen. Übersichtsarbeiten zeigen: Training des Arbeitsgedächtnisses verbessert vor allem die geübte Aufgabe, nicht Rechnen, Lesen oder Konzentration im Alltag.',
+  ladderDrill: 'Das Level stellst du nicht ein. Ziel in 60 Sekunden erreicht und höchstens ein Fünftel davon falsch (mindestens 2 Fehler sind erlaubt): ein Level höher. Mindestens 70 % des Ziels: Das Level bleibt. Weniger: ein Level zurück.',
+  'claim.logik': 'Mit Übung erkennst du Regeln in Zahlenreihen schneller und löst Waagen sicherer – in genau diesen Spielen. Ob Training das schlussfolgernde Denken allgemein verbessert, ist umstritten; gut belegt ist vor allem der Übungseffekt in der geübten Aufgabe.',
+  'claim.sprache': 'Mit Übung entwirrst du Wörter schneller und findest Gegenteile sicherer – in genau diesen Spielen. Das hält den Wortschatz in Bewegung. Dass es Lesen oder Sprechen im Alltag verbessert, ist nicht belegt.',
+  'claim.reaktion': 'Mit Übung reagierst du in diesen Aufgaben schneller und hältst falsche Tipps besser zurück. Dass sich das auf Konzentration oder Selbstkontrolle im Alltag überträgt, ist nicht belegt. Reaktionszeiten hängen außerdem vom Gerät ab.',
+  // Logik: Zahlenfolgen
+  'sequence.idea': 'Eine Reihe von Zahlen folgt einer Regel, und du ergänzt die nächste. Solche Zahlenreihen stehen in vielen Intelligenz- und Eignungstests: Sie verlangen, eine Regel aus wenigen Beispielen zu erschließen.',
+  'sequence.step1': 'Schau dir die Abstände zwischen den Zahlen an: Kommt immer dasselbe dazu, verdoppelt sich die Zahl oder wächst der Abstand?',
+  'sequence.step2': 'Tippe die nächste Zahl. Stimmt sie, kommt sofort die nächste Reihe.',
+  'sequence.step3': 'Hängst du fest, tippe auf „Weiter“. Das kostet nur Zeit, keinen Fehler.',
+  'sequence.level': 'Je vier Level kommen neue Regeln dazu: gleiche Abstände, dann große Abstände und Verdoppeln, wachsende und wechselnde Abstände, Quadratzahlen und Fibonacci, zuletzt zwei Reihen im Wechsel. Innerhalb einer Stufe steigt das Ziel, wie viele Reihen du in 60 Sekunden lösen musst.',
+  'sequence.tip': 'Merk dir die Abstände, nicht die Zahlen. Sind die Abstände selbst eine Reihe, hast du die Regel fast. Springen die Zahlen auf und ab, schau nur jede zweite an.',
+  // Logik: Waage
+  'balance.idea': 'Waagen im Gleichgewicht zeigen, was gleich schwer ist. Daraus erschließt du, wie schwer eine Form ist – ein Gleichungssystem in Bildern. Das übt, Beziehungen Schritt für Schritt zu verknüpfen.',
+  'balance.step1': 'Jede Waage ist im Gleichgewicht: Links liegt genauso viel wie rechts.',
+  'balance.step2': 'Fang bei der Waage an, auf der nur eine Form neben Zahlen liegt, und rechne dich zur gesuchten Form vor.',
+  'balance.step3': 'Tippe das Gewicht der gesuchten Form. Stimmt es, kommt die nächste Aufgabe.',
+  'balance.level': 'Zuerst gibt es eine Waage, dann Ketten über zwei Waagen, Summen, drei Formen und zuletzt zwei Gleichungen mit zwei Unbekannten. Die Gewichte sind ganze Zahlen von 1 bis 20. Innerhalb einer Stufe steigt das Ziel.',
+  'balance.tip': 'Nimm von zwei Waagen gleiche Teile weg: Liegt links auf beiden ein Kreis, bleibt nur der Unterschied übrig. So wird aus zwei Gleichungen eine einfache.',
+  // Sprache: Wortsalat
+  'anagram.idea': 'Die Buchstaben eines Wortes stehen durcheinander, und du setzt sie wieder richtig zusammen. Das übt, im Wortschatz zu suchen und Buchstabenfolgen zu prüfen.',
+  'anagram.step1': 'Tippe die Buchstaben in der Reihenfolge, in der sie das Wort bilden. Mit ⌫ nimmst du den letzten zurück.',
+  'anagram.step2': 'Ist das Wort vollständig, wird es geprüft. Jedes passende Wort aus denselben Buchstaben zählt.',
+  'anagram.step3': 'Kommst du nicht drauf, tippe auf „Weiter“. Dann siehst du das Wort.',
+  'anagram.level': 'Je vier Level wird das Wort einen Buchstaben länger, von 4 bis 8 Buchstaben. Ab und zu kommt ein kürzeres Wort zum Durchatmen. Innerhalb einer Stufe steigt das Ziel.',
+  'anagram.tip': 'Such zuerst typische Paare und Endungen wie „ch“, „st“, „en“ oder „er“. Hast du Anfang oder Ende, ergibt sich der Rest oft von selbst.',
+  // Sprache: Gegenteil
+  'opposite.idea': 'Zu einem Wort suchst du unter vier Antworten das Gegenteil. Das übt den schnellen Zugriff auf Bedeutungen. Die Falle: Manche Antworten sind nur verwandt, nicht entgegengesetzt.',
+  'opposite.step1': 'Lies das Wort oben.',
+  'opposite.step2': 'Tippe unter den vier Antworten das Gegenteil an (auf der Tastatur 1 bis 4).',
+  'opposite.step3': 'Eine falsche Wahl zeigt kurz die richtige Antwort, dann geht es weiter.',
+  'opposite.level': 'Ab Level 9 und ab Level 17 werden die Wörter seltener und abstrakter. Ab Level 13 steht unter den Antworten oft ein Wort mit ähnlicher Bedeutung, das wie ein Gegenteil wirkt. Innerhalb einer Stufe steigt das Ziel.',
+  'opposite.tip': 'Frag dich: Schließen sich die beiden Wörter aus? „Warm“ und „heiß“ tun es nicht, „warm“ und „kalt“ schon.',
+  // Reaktion: Pfeile
+  'flanker.idea': 'Eine Reihe Pfeile, und nur der mittlere zählt. Die Nachbarn zeigen mal in dieselbe, mal in die andere Richtung. Die Aufgabe heißt Flanker-Test (nach Eriksen) und misst, wie gut du Störendes ausblendest.',
+  'flanker.step1': 'Schau auf den mittleren Pfeil.',
+  'flanker.step2': 'Tippe „Links“ oder „Rechts“, je nachdem, wohin er zeigt (auf der Tastatur die Pfeiltasten).',
+  'flanker.step3': 'Gleich danach kommt die nächste Reihe. Tempo zählt, aber jeder Fehler auch.',
+  'flanker.level': 'Zuerst sind es 3 Pfeile, die meist in dieselbe Richtung zeigen, dann 5 und 7, und immer öfter zeigen die Nachbarn in die Gegenrichtung. Innerhalb einer Stufe steigt das Ziel.',
+  'flanker.tip': 'Halte den Blick auf der Mitte, wo der nächste Pfeil erscheint. Wer die ganze Reihe liest, wird langsamer und lässt sich von den Nachbarn ziehen.',
+  // Reaktion: Los / Stopp
+  'gonogo.idea': 'Im Takt erscheint ein Zeichen: Beim Kreis tippst du, beim Quadrat nicht. Diese Go/No-Go-Aufgabe misst Reaktionshemmung, also wie gut du einen schon vorbereiteten Tipp zurückhältst.',
+  'gonogo.step1': 'Erscheint ein Kreis, tippe so schnell du kannst auf das Feld oder den Knopf (Leertaste).',
+  'gonogo.step2': 'Erscheint ein Quadrat, tippe nicht. Warte einfach auf das nächste Zeichen.',
+  'gonogo.step3': 'Richtig sind ein Tipp beim Kreis und kein Tipp beim Quadrat. Verpasste Kreise und Tipps aufs Quadrat sind Fehler.',
+  'gonogo.level': 'Mit den Stufen ist jedes Zeichen kürzer zu sehen, von knapp einer Sekunde bis zu einer halben, und Quadrate kommen öfter. Ab Level 9 haben beide Zeichen dieselbe Farbe, nur die Form unterscheidet sie. Für den Aufstieg brauchst du neun von zehn Durchgängen richtig.',
+  'gonogo.tip': 'Tippe nicht auf Verdacht, sobald etwas aufblitzt. Ein kurzer Blick auf die Form kostet weniger als ein Fehler. Am Ende siehst du deine mittlere Reaktionszeit; sie hängt auch vom Gerät ab.',
 
   'grid.idea': 'Auf einer Tafel liegen die Zahlen wild verteilt, und du tippst sie der Reihe nach an. So eine Zahlentafel heißt Schulte-Tabelle. Die Forschung nutzt solche Aufgaben, um visuelle Suche und Verarbeitungstempo zu messen.',
   'grid.step1': 'Such die 1 und tippe sie an, dann die 2, die 3 und so weiter.',

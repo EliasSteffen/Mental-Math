@@ -64,7 +64,7 @@ test('Zahlenfolgen: ganze Zahlen, mindestens vier Glieder, Antwort folgt der Reg
       const tr = sequenceTrial(tier, mulberry32(seed));
       const all = [...tr.shown, tr.answer];
       assert.ok(tr.shown.length >= 4, `${tr.rule}`);
-      assert.ok(all.every((x) => Number.isInteger(x) && x >= -999 && x <= 9999), `${tr.rule} ${all}`);
+      assert.ok(all.every((x) => Number.isInteger(x) && x >= 0 && x <= 9999), `${tr.rule} ${all}`);
       const d = diffs(all);
       switch (tr.rule) {
         case 'add': case 'sub': case 'addBig':

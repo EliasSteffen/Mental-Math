@@ -64,7 +64,7 @@ export function countBests(sessions: readonly Session[]): number {
   let count = 0;
   const ordered = [...sessions].sort((a, b) => a.ts - b.ts);
   for (const s of ordered) {
-    if (NO_BEST.has(s.mode) || s.mode === 'chain' || s.mode === 'parallel' || s.mode.startsWith('case:') || s.mode.startsWith('focus:')) continue;
+    if (NO_BEST.has(s.mode) || s.mode === 'chain' || s.mode === 'parallel' || s.mode.startsWith('case:') || s.mode.startsWith('focus:') || s.mode.startsWith('drill:')) continue;
     if (s.n < 5 || s.correct / s.n < 0.8 || !(s.avgTimeMs > 0)) continue;
     const prev = best.get(s.mode);
     if (prev === undefined || s.avgTimeMs < prev) { best.set(s.mode, s.avgTimeMs); count += 1; }
@@ -72,8 +72,8 @@ export function countBests(sessions: readonly Session[]): number {
   return count;
 }
 
-/** Rechenrunden: ohne Fokus-Spiele (Zahlen suchen statt rechnen; ihre Runden haben 15–36 „Aufgaben“). */
-const mathSessions = (sessions: readonly Session[]): Session[] => sessions.filter((s) => !s.mode.startsWith('focus:'));
+/** Rechenrunden: ohne Fokus-Spiele (Zahlen suchen statt rechnen; ihre Runden haben 15–36 „Aufgaben“) und Denkspiele. */
+const mathSessions = (sessions: readonly Session[]): Session[] => sessions.filter((s) => !s.mode.startsWith('focus:') && !s.mode.startsWith('drill:'));
 
 /** Runden ab 10 Aufgaben, ≥ 90 % richtig und ohne Hilfe (kein Versuch der Runde mit `assisted`). */
 function noHelpRounds(input: BadgeInput): number {

@@ -1,6 +1,6 @@
 // Gehirnprofil und Serie oben im Tab Profil (v16, docs/PLAN-v16-gehirn-workout.md §4): Gesamtwert groß, darunter je
-// Bereich ein Balken in Bereichsfarbe mit Wert (Text in Textfarbe), die Bereiche, die bald kommen, und woher die Werte
-// kommen. Einen Vergleich mit anderen („besser als N %“) gibt es erst, wenn der Server ihn liefert (Paket P2).
+// Bereich ein Balken in Bereichsfarbe mit Wert (Text in Textfarbe), die Bereiche, die bald kommen (seit den Denkspielen
+// keine mehr), und woher die Werte kommen. Einen Vergleich mit anderen („besser als N %“) gibt es erst, wenn der Server ihn liefert (Paket P2).
 import { DOMAINS, isActiveDomain } from '../core/domains.ts';
 import type { BrainProfile, DomainScore } from '../core/brain-profile.ts';
 import { currentProfile } from '../features/workout.ts';
@@ -38,7 +38,7 @@ export function brainCard(profile: BrainProfile = currentProfile()): HTMLElement
       profile.overall === null ? null : h('p', { class: 'bp-overall num', 'aria-label': t('brain.profileOverallAria', { n: profile.overall }) }, String(profile.overall))),
     profile.overall === null ? h('p', { class: 'fk-body' }, t('brain.profileEmpty')) : null,
     h('div', { class: 'bp-rows' }, ...profile.domains.map(domainRow)),
-    h('p', { class: 'bp-soon' }, ...soon.flatMap((d, i) => [
+    soon.length === 0 ? null : h('p', { class: 'bp-soon' }, ...soon.flatMap((d, i) => [
       i > 0 ? ' · ' : null, domainMark(d, { size: 18, muted: true }), ` ${domainName(d)}`,
     ]), ` · ${t('brain.profileSoon')}`),
     h('p', { class: 'fk-body bp-explain' }, t('brain.profileExplain')),
