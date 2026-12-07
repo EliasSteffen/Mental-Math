@@ -63,6 +63,16 @@
     .list.is-plain.learn-sections > .learn-sec-row { min-height:48px; padding-block:6px; }
   }
 
+  /* ---------- v16: Spiele der übrigen Bereiche (views/lernen-games.ts) ---------- */
+  .learn-dom-head { display:flex; align-items:center; gap:10px; min-width:0; }
+  .learn-dom-head > .group-title { flex:1; min-width:0; color:var(--text); font-size:var(--text-md); }
+  .learn-dom-head > .group-meta { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+  .learn-game-row .row-value { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+  .learn-game-head { display:flex; align-items:flex-end; gap:var(--space-3); min-width:0; }
+  .learn-game-head > .dom-mark { flex:none; margin-bottom:6px; }
+  .learn-game-head > .large-title { min-width:0; }
+  .learn-sources { font-size:var(--text-sm); color:var(--muted); }
+
   /* Master-Detail ab 1024 px (renderSplit, Grundgerüst .split in layout.css): kompakte Liste ohne Tipp-Zeile */
   .learn-master .row-sub { display:none; }
   .learn-master .row.has-sub { min-height:48px; }

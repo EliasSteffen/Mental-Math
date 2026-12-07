@@ -24,6 +24,7 @@ import { isDemoData } from './data/storage.ts';
 import { renderHome } from './views/home.ts';
 import { renderTrain } from './views/train/index.ts';
 import { renderLernen } from './views/lernen.ts';
+import { learnPickOf } from './views/lernen-games.ts';
 import { renderAnalyse } from './views/progress.ts';
 import { renderFortschritt } from './views/fortschritt.ts'; // v14
 import { renderAchievements } from './views/achievements.ts'; // v9 J
@@ -233,6 +234,8 @@ function parseRoute(): Route {
   if (switchedOffRedirect(parts, on)) return { name: 'achievements', tab: null }; // v14
   if (p0 === 'erfolge') return { name: 'achievements', tab: p1 ?? null }; // v9 J
   if (p0 === 'lernen') {
+    const pick = learnPickOf(parts.slice(1)); // v16: Spiel oder Artikel erklärt
+    if (pick) return { name: 'learn', id: pick, guide: false };
     const id = p1 && Object.hasOwn(SUBTYPES, p1) ? p1 : null;
     return { name: 'learn', id, guide: id !== null && parts[2] === 'schritte' };
   }
