@@ -139,7 +139,7 @@ export interface Attempt {
 }
 
 /** Runden außerhalb von #/train (zählen fürs Tagesziel, v9) */
-export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | 'sprint' | `case:${string}` | `focus:${FocusGame}`; // v12 R1: Raketen-Rennen; Fokus-Spiele; v16: Sprint
+export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | 'sprint' | `case:${string}` | `focus:${FocusGame}` | `drill:${DrillGame}`; // v12 R1: Raketen-Rennen; Fokus-Spiele; v16: Sprint, Denkspiele
 
 export interface Session {
   id: string;
@@ -328,7 +328,12 @@ export interface FocusProgress { level: number; top: number; rounds: number }
 export type FocusProgressMap = Partial<Record<FocusLadderGame, FocusProgress>>;
 /** v16: Rechenspiele mit Level-Leiter (Ketten, Schätzen, Parallel folgen, docs/PLAN-v16-gehirn-workout.md §6 G2) */
 export type MathLadderGame = 'sprint';
-export type GameProgressMap = Partial<Record<MathLadderGame, FocusProgress>>;
+/**
+ * v16 B2: Denkspiele der Bereiche Logik (Zahlenfolgen, Waage), Sprache (Wortsalat, Gegenteil) und Reaktion
+ * (Pfeile, Los/Stopp) – je 60 s mit Level-Leiter wie der Sprint (src/core/drill.ts).
+ */
+export type DrillGame = 'sequence' | 'balance' | 'anagram' | 'opposite' | 'flanker' | 'gonogo';
+export type GameProgressMap = Partial<Record<MathLadderGame | DrillGame, FocusProgress>>;
 /** Schimpansen-Test: meiste Zahlen in einem geschafften Versuch, gespielte Serien */
 export interface ChimpStats { best: number; rounds: number }
 
