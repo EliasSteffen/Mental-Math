@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FLY_ASPECT, FOCUS_GAMES, FOCUS_MAX_LEVEL, RING_RADII,
-  allowedMisses, cleared, createFocusPlay, createSwarm, focusGameOf, focusMode, focusSpec, foundCount, gridLayout,
-  isFocusMode, nextLevel, remainingMs, ringAngle, ringCountsFor, ringLayout, scoreFocus, stepSwarm, tapValue, tickFocus,
-  tokenPosition, updateProgress, type FocusPlay, type FocusSpec, type Swarm,
+  CHIMP_COLS, CHIMP_MAX, CHIMP_ROWS, CHIMP_START, CHIMP_STRIKES, FLY_ASPECT, FOCUS_GAMES, FOCUS_MAX_LEVEL, FOCUS_MEMORY_GAMES,
+  FOCUS_SEARCH_GAMES, RING_RADII,
+  allowedMisses, chimpLayout, chimpMasked, chimpTap, chimpTrialDone, cleared, createChimpRun, createChimpTrial, createFocusPlay,
+  createSwarm, focusGameOf, focusMode, focusSpec, foundCount, gridLayout, hiddenCount, isFocusMode, nextLevel, remainingMs,
+  ringAngle, ringCountsFor, ringLayout, scoreFocus, stepSwarm, tapValue, tickFocus, tokenPosition, updateChimpStats,
+  updateProgress, vanishAt, type ChimpRun, type FocusPlay, type FocusSpec, type Swarm,
 } from '../src/core/focus.ts';
 import { mulberry32 } from '../src/core/daily.ts';
-import { normalizeFocusLevels, normalizeSettings } from '../src/data/schema.ts';
+import { normalizeFocusChimp, normalizeFocusLevels, normalizeSettings } from '../src/data/schema.ts';
 import { modeName } from '../src/core/modes.ts';
 import { BADGES, countBests } from '../src/core/badges.ts';
 import { setLang } from '../src/i18n/index.ts';
@@ -33,7 +35,8 @@ function playPartial(spec: FocusSpec, found: number): FocusPlay {
 }
 
 test('Level-Leiter: 20 Level je Spielart, wird stetig schwerer', () => {
-  assert.deepEqual(FOCUS_GAMES, ['grid', 'rings', 'fly']);
+  assert.deepEqual(FOCUS_GAMES, ['grid', 'rings', 'fly', 'vanish']);
+  assert.deepEqual([...FOCUS_SEARCH_GAMES, ...FOCUS_MEMORY_GAMES], ['grid', 'rings', 'fly', 'vanish', 'chimp']);
   for (const game of FOCUS_GAMES) {
     const specs = LEVELS.map((l) => focusSpec(game, l));
     for (const s of specs) {
@@ -267,18 +270,100 @@ test('Fortschritt in den Einstellungen: Normalisierung verwirft Unbekanntes und 
 
 test('Session-Modus, Name, keine Rechen-Orden aus Fokus-Runden', () => {
   assert.equal(focusMode('fly'), 'focus:fly');
-  assert.ok(['focus:grid', 'focus:rings', 'focus:fly'].every(isFocusMode));
+  assert.ok(['focus:grid', 'focus:rings', 'focus:fly', 'focus:vanish', 'focus:chimp'].every(isFocusMode));
   assert.ok(!isFocusMode('focus:x') && !isFocusMode('parallel'));
   assert.equal(focusGameOf('focus:rings'), 'rings');
   assert.equal(focusGameOf('chain'), null);
   setLang('de');
-  assert.deepEqual(['focus:grid', 'focus:rings', 'focus:fly'].map((m) => modeName(m)), ['Fokus · Tafel', 'Fokus · Ringe', 'Fokus · Flug']);
+  assert.deepEqual(['focus:grid', 'focus:rings', 'focus:fly', 'focus:vanish', 'focus:chimp'].map((m) => modeName(m)),
+    ['Fokus · Tafel', 'Fokus · Ringe', 'Fokus · Flug', 'Fokus · Verschwinden', 'Fokus · Schimpanse']);
+  assert.equal(focusGameOf('focus:chimp'), 'chimp');
   setLang('en');
-  assert.equal(modeName('focus:fly'), 'Focus · Flight');
+  assert.deepEqual(['focus:fly', 'focus:vanish', 'focus:chimp'].map((m) => modeName(m)), ['Focus · Flight', 'Focus · Vanish', 'Focus · Chimp']);
   setLang('de');
   const s = (ts: number, avgTimeMs: number): Session => ({ id: String(ts), ts, mode: 'focus:grid', n: 25, correct: 25, points: 500, avgTimeMs });
   assert.equal(countBests([s(1, 1200), s(2, 1000)]), 0);
   const input = { attempts: [], sessions: [s(1, 900), s(2, 800)], dailyResults: {}, streakBest: 0, chainBest: {}, parallelBest: 0, leaguePeak: 0, cardCount: 0, placement: false };
   for (const id of ['perfect', 'noHelp'] as const) assert.equal(BADGES.find((b) => b.id === id)?.measure(input), 0, id);
   assert.equal(BADGES.find((b) => b.id === 'rounds')?.measure(input), 2);
+});
+
+test('Verschwinden: drei Größen, Blick kürzer und Verschwinden schneller je Größe, zweite Hälfte ohne Ausgrauen', () => {
+  const specs = LEVELS.map((l) => focusSpec('vanish', l));
+  assert.deepEqual(specs.map((x) => x.side), [3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5]);
+  assert.deepEqual(specs.map((x) => x.fade),
+    [true, true, false, false, false, true, true, true, false, false, false, false, true, true, true, true, false, false, false, false]);
+  assert.deepEqual(focusSpec('vanish', 1).vanish, { previewMs: 3000, stepMs: 1600 });
+  assert.deepEqual(focusSpec('vanish', 5).vanish, { previewMs: 1500, stepMs: 700 });
+  assert.deepEqual(focusSpec('vanish', 6).vanish, { previewMs: 4000, stepMs: 1400 });
+  assert.deepEqual(focusSpec('vanish', 20).vanish, { previewMs: 2500, stepMs: 500 });
+  for (const [from, to] of [[1, 5], [6, 12], [13, 20]] as const) {
+    for (let l = from + 1; l <= to; l += 1) {
+      const a = focusSpec('vanish', l - 1).vanish;
+      const b = focusSpec('vanish', l).vanish;
+      assert.ok(a && b && b.previewMs <= a.previewMs && b.stepMs < a.stepMs, `Level ${l}`);
+    }
+  }
+  // Die Zeit reicht immer, damit alle Zahlen verschwunden sind, bevor die Uhr abläuft
+  for (const x of specs) assert.ok(vanishAt(x, x.total) < x.durationMs, `Level ${x.level}`);
+  // Nur Verschwinden hat einen Zeitplan
+  for (const g of ['grid', 'rings', 'fly'] as const) assert.equal(focusSpec(g, 10).vanish, null);
+});
+
+test('Verschwinden: Zeitplan – erst nach dem Blick die 1, dann je Schritt die nächste', () => {
+  const v = focusSpec('vanish', 1); // 3 × 3, 3 s Blick, 1,6 s je Zahl
+  assert.deepEqual([1, 2, 9].map((n) => vanishAt(v, n)), [3000, 4600, 15_800]);
+  assert.deepEqual([0, 2999, 3000, 4599, 4600, 15_800, 99_999].map((ms) => hiddenCount(v, ms)), [0, 0, 1, 1, 2, 9, 9]);
+  const g = focusSpec('grid', 1);
+  assert.equal(hiddenCount(g, 60_000), 0);
+  assert.equal(vanishAt(g, 1), Infinity);
+});
+
+test('Schimpanse: Felder verschieden und im Raster, deterministisch', () => {
+  for (let n = CHIMP_START; n <= CHIMP_MAX; n += 1) {
+    const cells = chimpLayout(n, mulberry32(n));
+    assert.equal(cells.length, n);
+    assert.equal(new Set(cells).size, n);
+    assert.ok(cells.every((c) => Number.isInteger(c) && c >= 0 && c < CHIMP_COLS * CHIMP_ROWS));
+    assert.deepEqual(chimpLayout(n, mulberry32(n)), cells);
+  }
+  assert.ok(CHIMP_MAX < CHIMP_COLS * CHIMP_ROWS);
+});
+
+test('Schimpanse: ein Versuch – nach der 1 verdeckt, ein falscher Tipp beendet ihn', () => {
+  let t = createChimpTrial(4);
+  assert.equal(chimpMasked(t), false);
+  t = chimpTap(t, 1);
+  assert.equal(chimpMasked(t), true);
+  for (const v of [2, 3]) t = chimpTap(t, v);
+  assert.equal(t.done, false);
+  t = chimpTap(t, 4);
+  assert.deepEqual([t.done, t.failed], [true, false]);
+  assert.deepEqual(chimpTap(t, 1), t);
+  const wrongFirst = chimpTap(createChimpTrial(5), 2);
+  assert.deepEqual([wrongFirst.done, wrongFirst.failed, chimpMasked(wrongFirst)], [true, true, false]);
+  const wrongLater = chimpTap(chimpTap(createChimpTrial(5), 1), 3);
+  assert.deepEqual([wrongLater.done, wrongLater.failed], [true, true]);
+});
+
+test('Schimpanse: Serie – jeder geschaffte Versuch eine Zahl mehr, drei Fehler beenden sie, Rekord bleibt', () => {
+  let run: ChimpRun = createChimpRun();
+  assert.equal(run.n, CHIMP_START);
+  for (const ok of [true, true, false, true, false]) run = chimpTrialDone(run, ok);
+  assert.deepEqual(run, { n: 7, strikes: 2, best: 6, trials: 5, cleared: 3, points: (4 + 5 + 6) * 10, done: false });
+  run = chimpTrialDone(run, false);
+  assert.equal(run.strikes, CHIMP_STRIKES);
+  assert.equal(run.done, true);
+  assert.deepEqual(chimpTrialDone(run, true), run);
+  // Ganz oben endet die Serie nach dem letzten geschafften Versuch
+  let top: ChimpRun = { ...createChimpRun(), n: CHIMP_MAX };
+  top = chimpTrialDone(top, true);
+  assert.deepEqual([top.done, top.best, top.n], [true, CHIMP_MAX, CHIMP_MAX]);
+  assert.deepEqual(updateChimpStats(undefined, run), { best: 6, rounds: 1 });
+  assert.deepEqual(updateChimpStats({ best: 9, rounds: 4 }, run), { best: 9, rounds: 5 });
+  assert.deepEqual(normalizeFocusChimp({ best: 9, rounds: 4 }), { best: 9, rounds: 4 });
+  assert.deepEqual(normalizeFocusChimp({ best: 26, rounds: 4 }), { best: 0, rounds: 0 });
+  assert.deepEqual(normalizeSettings({}).focusChimp, { best: 0, rounds: 0 });
+  assert.deepEqual(normalizeFocusLevels({ vanish: { level: 4, top: 3, rounds: 2 }, chimp: { level: 1, top: 0, rounds: 0 } }),
+    { vanish: { level: 4, top: 3, rounds: 2 } });
 });
