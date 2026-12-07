@@ -70,8 +70,9 @@ views "Abläufe" {
     title 'Das tägliche Workout'
     description '''
       Der Kern der App seit v16 (docs/PLAN-v16-gehirn-workout.md, Entwürfe in docs/design/gehirn-workout):
-      Heute zeigt drei Runden, ein Tipp startet sie. Die App plant sie aus dem Gehirnprofil – die dritte Runde
-      geht in den schwächsten Bereich. Alles passiert lokal; der Lauf übersteht Abbrechen und Neuladen.
+      Heute zeigt drei Runden, ein Tipp startet sie. Die App plant sie aus drei verschiedenen der sechs Bereiche –
+      der schwächste ist dabei, wenn er deutlich zurückliegt, sonst die am längsten nicht gespielten. Alles
+      passiert lokal; der Lauf übersteht Abbrechen und Neuladen.
     '''
 
     lernende -> calchead.web.seiten.heute 'öffnet Heute'
@@ -89,6 +90,8 @@ views "Abläufe" {
       calchead.web.seiten.sprint -> calchead.web.daten 'addAttempt(), addSession(sprint), gameLevels'
       calchead.web.seiten.workout -> calchead.web.seiten.fokus 'Fokus, Gedächtnis: renderPlay(Spiel)'
       calchead.web.seiten.fokus -> calchead.web.daten 'addSession(focus:<spiel>), focusLevels'
+      calchead.web.seiten.workout -> calchead.web.seiten.denkspiele 'Logik, Sprache, Reaktion: playDrillRound(Spiel)'
+      calchead.web.seiten.denkspiele -> calchead.web.daten 'addSession(drill:<spiel>), gameLevels'
       calchead.web.seiten.workout -> calchead.web.features.workout 'saveRun(): Ergebnis der Runde'
     }
     calchead.web.seiten.workout -> calchead.core.gehirn 'Profil vorher → nachher'

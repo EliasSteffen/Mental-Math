@@ -1,4 +1,4 @@
-# Plan v16 – Gehirn-Workout: ein Training aus Rechnen, Fokus und Gedächtnis
+# Plan v16 – Gehirn-Workout: ein Training aus sechs Bereichen
 
 Stand: 2026-12-07 · Basis: `develop` nach den Fokus-Spielen ([FOKUS-SPIELE.md](FOKUS-SPIELE.md)) · Ziel-Version **3.0.0**
 (neue Navigation, neuer Kern der App)
@@ -43,7 +43,7 @@ Daraus folgt, was **wegfällt oder leiser wird** (Prinzip aus v14: erst ausblend
 | Tab | Route | Inhalt |
 |---|---|---|
 | **Heute** | `#/` | Begrüßung, Serie, Gehirnprofil-Wert; Karte **„Dein Workout heute“** (3 Spiele, Grund, ein Knopf); Zeilen *Case Interview* und offene Einladungen |
-| **Spiele** | `#/spiele` | Ziel *Case Interview*; Bereiche *Rechnen*, *Fokus*, *Gedächtnis* mit ihren Spielen (Level, Linie bis 20); *Mit Freunden*; *Bald dabei* |
+| **Spiele** | `#/spiele` | Ziel *Case Interview*; die sechs Bereiche mit ihren Spielen (Level, Linie bis 20); *Mit Freunden*; *Bald dabei* nur, solange ein Bereich noch keine Spiele hat |
 | | `#/spiele/<bereich>` | Bereich: Wert, Verlauf, Spiele mit Level-Leiter, ehrlicher Hinweis „Was Training kann“ |
 | **Lernen** | `#/lernen` | Methoden; je Fokus- und Gedächtnisspiel eine Erklärseite (`#/lernen/spiel/<spiel>`) und „Was Gehirntraining kann – und was nicht“ (`#/lernen/wissen/training`); Case-Wissen offen |
 | **Profil** | `#/profil` | Gehirnprofil, Serie, Freunde, darunter Einstellungen; Unterseiten Statistik (`#/fortschritt`), Erfolge (`#/erfolge`), Bereiche (`#/profil/<bereich>`) |
@@ -69,9 +69,9 @@ Sprache ↔ Reaktion im dunklen Satz im Bereich 6–8 und daher immer mit Text u
 | Rechnen | aktiv | Sprint, Ketten, Schätzen, Parallel; Ziel Case Interview | `#7B3FD0` | `#A57BEB` | = hell | Rechenzeichen + × − = |
 | Gedächtnis | aktiv | Verschwinden, Schimpanse | `#2A8540` | `#5BB06C` | = hell | 2 × 2 Felder, eines gefüllt |
 | Fokus | aktiv | Tafel, Ringe, Flug | `#1C80C9` | `#4FA3E3` | = hell | Zielscheibe |
-| Logik | bald | – | `#C77A00` | `#C4862A` | `#A86600` | Würfel |
-| Sprache | bald | – | `#C93D73` | `#E8689A` | = hell | Sprechblase |
-| Reaktion | bald | – | `#009CB5` | `#16A7B8` | `#00869C` | Blitz |
+| Logik | aktiv | Zahlenfolgen, Waage | `#C77A00` | `#C4862A` | `#A86600` | Würfel |
+| Sprache | aktiv | Wortsalat, Gegenteil | `#C93D73` | `#E8689A` | = hell | Sprechblase |
+| Reaktion | aktiv | Pfeile, Los / Stopp | `#009CB5` | `#16A7B8` | `#00869C` | Blitz |
 
 Regeln für Farbe:
 - Farbe zeigt nur, **wohin etwas gehört**: Symbol-Fläche, Balken, Level-Linie, Abschnitt der Workout-Leiste.
@@ -83,14 +83,19 @@ Regeln für Farbe:
 
 ## 3. Das Workout (`src/core/workout.ts`, DOM-frei)
 
-- **3 Spiele, ca. 5 Minuten**, je ein Spiel aus jedem aktiven Bereich (Rechnen, Fokus, Gedächtnis). Nie zweimal
-  derselbe Bereich hintereinander. Die Reihenfolge wechselt mit dem Tag (Seed aus dem Berliner Tag).
-- **Nach Profil gemischt**: Der schwächste Bereich (niedrigster Profilwert, mit Abstand ≥ 8 zum stärksten) bekommt
-  **2 Runden** statt einer; die Karte sagt warum („Heute mit mehr Gedächtnis: Da hast du am meisten Luft nach oben.“).
-  Ohne Daten (neue Nutzer) ist es ein ausgewogenes Kennenlern-Workout.
+- **3 Runden, ca. 3 Minuten**, aus **drei verschiedenen** der sechs Bereiche (`WORKOUT_ROUNDS`, `pickDomains`).
+  Gewählt wird in dieser Reihenfolge:
+  1. **der schwächste Bereich**, wenn er mindestens 8 Punkte hinter dem stärksten liegt (`EXTRA_ROUND_GAP`); die
+     Karte sagt warum („Heute mit Logik: Da hast du am meisten Luft nach oben.“),
+  2. **Rechnen**, wenn das Ziel *Case Interview* ist,
+  3. sonst **die Bereiche mit der längsten Pause** (nie gespielte zuerst; Gleichstand löst der Seed des Tages).
+
+  Die Reihenfolge der drei Runden wechselt mit dem Tag (Seed aus dem Berliner Tag). So kommen über zwei Tage alle
+  sechs Bereiche dran. Ohne Daten (neue Nutzer) ist es ein Kennenlern-Workout aus drei zufälligen Bereichen.
 - **Spielwahl im Bereich**: das am längsten nicht gespielte Workout-Spiel des Bereichs. Im Workout: Sprint
-  (Rechnen), Tafel/Ringe/Flug (Fokus), Verschwinden (Gedächtnis). Der Schimpansen-Test hat keine Uhr und bleibt
-  außerhalb des Workouts; Ketten, Schätzen und Parallel kommen dazu, sobald sie eine Level-Leiter haben (Paket G2).
+  (Rechnen), Tafel/Ringe/Flug (Fokus), Verschwinden (Gedächtnis) und alle Denkspiele (Logik, Sprache, Reaktion).
+  Der Schimpansen-Test hat keine Uhr und bleibt außerhalb des Workouts; Ketten, Schätzen und Parallel kommen dazu,
+  sobald sie eine Level-Leiter haben (Paket G2).
 - **Sprint im Workout** übt die schwächste Rechen-Kategorie („Prozent-Sprint“); mit Ziel *Case Interview* eine
   Case-Kategorie (Business oder Exhibits).
 - **Level**: jedes Spiel startet auf seinem aktuellen Level und passt es nach jeder Runde an (wie bisher bei Fokus).
@@ -106,6 +111,7 @@ Regeln für Farbe:
     aktiven Kategorien mit Daten; ohne Versuche aus dem Sprint-Level.
   - Fokus: Mittel der Level-Werte von Tafel, Ringe, Flug (nur gespielte); Level 1 → 5, Level 20 → 100.
   - Gedächtnis: Mittel aus Verschwinden (Level-Wert) und Schimpanse (Rekord 4 → 5 … 25 → 100).
+  - Logik, Sprache, Reaktion: Mittel der Level-Werte ihrer Denkspiele (nur gespielte), wie bei Fokus.
 - **Gesamtwert** = Mittel der Bereiche mit Wert; „Profil 68“ auf Heute.
 - **Schwächster Bereich** steuert das Workout (§3).
 - **Vergleich mit anderen (Perzentil)** braucht Werte aller Spielenden und kommt vom Server (Paket P2:
@@ -136,7 +142,7 @@ Regeln für Farbe:
 | **G2** | Level-Leitern für Ketten, Schätzen, Parallel; dann ins Workout | danach |
 | **P2** | Perzentile vom Server (Verteilung je Bereich), Anzeige „besser als N %“ | danach |
 | **W2** | Tagesziel in Workouts statt Runden, Erinnerung „Dein Workout wartet“, Onboarding ohne Rundgang → erstes Workout | danach |
-| **B2** | Neue Bereiche Logik, Sprache, Reaktion (je 2–3 Spiele mit Leiter) | später |
+| **B2** | Neue Bereiche Logik, Sprache, Reaktion (je 2 Spiele mit Leiter), im Workout, Profil und Lernen | v16 |
 | **R2** | Aufräumen: Code von Liga, XP, Shop, Quests löschen, wenn die Nutzungsdaten es tragen | später |
 
 ## 6a. Umsetzung im Detail (v16)
@@ -144,10 +150,10 @@ Regeln für Farbe:
 - **Schalter** (`src/core/features.ts`): `league`, `xp`, `shop` stehen auf `false`. Die Daten laufen weiter (keine
   Migration); `#/erfolge/liga` und `#/erfolge/shop` leiten auf `#/erfolge` um (`switchedOffRedirect`).
 - **Nutzungsdaten** (`TAP_IDS` in `src/core/nutzung.ts`): neu `today.workout`, `today.pick`, `today.case`,
-  `games.<spiel>`, `games.case|free|custom|placement|duel|race|compete` und `domain.play`; `/workout` und `/sprint`
-  zählen als Spielseiten (`PLAY_PAGES`).
-- **Zurück-Wisch** (`src/core/swipe-back.ts`): Workout, Sprint und Fokus-Spiele (`#/fokus?spiel=` startet direkt)
-  sind laufende Runden (nie dorthin zurück), Profil und Spiele Tab-Startseiten, Fortschritt und Wettbewerbe
+  `games.<spiel>`, `games.case|free|custom|placement|duel|race|compete` und `domain.play`; `/workout`, `/sprint` und
+  `/spiel` zählen als Spielseiten (`PLAY_PAGES`).
+- **Zurück-Wisch** (`src/core/swipe-back.ts`): Workout, Sprint, Fokus-Spiele (`#/fokus?spiel=` startet direkt) und
+  Denkspiele (`#/spiel/<id>`) sind laufende Runden (nie dorthin zurück), Profil und Spiele Tab-Startseiten, Fortschritt und Wettbewerbe
   Unterseiten. Die feste Swift-Liste (`sessionRoutes`) zieht mit dem nächsten nativen Release nach; bis dahin
   entscheidet die App über das Plugin.
 - **Verlauf** (`src/core/nav-mode.ts`, `navigate()` in `src/router.ts`): Ein Tab-Wechsel legte bisher einen
@@ -168,10 +174,10 @@ Regeln für Farbe:
   Erfolge ohne Spielerkarte und Shop.
 - **Fokus-Spiele direkt**: `#/fokus?spiel=<id>` startet ein Spiel ohne Auswahl; „Fertig“ führt dann zur Bereichsseite.
 
-## 6b. Vorschlag: erste Spiele für Logik, Sprache, Reaktion (Paket B2)
+## 6b. Erste Spiele für Logik, Sprache, Reaktion (Paket B2)
 
-Jedes Spiel wie die Fokus-Spiele: Kern DOM-frei mit RNG (Tests), Level-Leiter 1–20, feste Dauer (60–90 s), damit es
-ins Workout passt, und eine Erklärseite in Lernen. Reihenfolge = Empfehlung.
+Jedes Spiel wie die Fokus-Spiele: Kern DOM-frei mit RNG (Tests), Level-Leiter 1–20, feste Dauer, damit es ins
+Workout passt, und eine Erklärseite in Lernen. **Fett = umgesetzt** (v16); die übrigen bleiben Vorschläge für später.
 
 | Bereich | Spiel | Idee | Leiter | Anmerkung |
 |---|---|---|---|---|
@@ -188,11 +194,36 @@ ins Workout passt, und eine Erklärseite in Lernen. Reihenfolge = Empfehlung.
 Ehrlich bleiben: Die Spiele messen und üben genau diese Aufgaben. Reaktionszeiten hängen vom Gerät ab (Bildschirm,
 Touch-Latenz); verglichen wird daher nur mit dir selbst, bis es Werte je Gerät gibt.
 
+### Umsetzung (v16)
+
+- **Kern** `src/core/drill.ts` (Leiter) und `src/core/drill/*.ts` (Aufgaben je Spiel), Tests in
+  `tests/v16-drill.test.ts`. Jede Runde dauert **60 s**. **20 Level = 5 Stufen × 4 Level**: Die Stufe macht die
+  einzelne Aufgabe schwerer, innerhalb der Stufe steigt das Ziel (Richtige in 60 s). Aufstieg: Ziel erreicht und
+  höchstens max(2, Ziel/5) Fehler; bleibt ab 70 % des Ziels; sonst ein Level zurück (wie der Sprint).
+
+  | Spiel | Ziel (Stufenanfang + je Level) | Stufen |
+  |---|---|---|
+  | Zahlenfolgen | 5 + 1 | gleicher Abstand → Verdoppeln → wachsende Abstände, Wechsel → Quadrat, Fibonacci, ×k + c → zwei verschränkte Folgen; Glieder 0–9999 |
+  | Waage | 4 + 1 | eine Waage → Kette über zwei → Summe und Teiler → drei Waagen → zwei Gleichungen mit zwei Unbekannten; Gewichte 1–20, Antwort eindeutig |
+  | Wortsalat | 5 + 1 | Wörter mit 4 → 8 Buchstaben; jedes Wort der Liste mit denselben Buchstaben zählt |
+  | Gegenteil | 10 + 2 | leichte → mittlere → schwere Wörter; ab Stufe 3 eine Falle mit ähnlicher Bedeutung („warm → heiß“) |
+  | Pfeile | 22 + 3 | 3 → 5 → 7 Pfeile, mehr störende Nachbarn; ohne Farben |
+  | Los / Stopp | alle Durchgänge bis auf ein Zehntel (mind. 2 Fehler erlaubt) | fester Takt; Anzeige 950 → 500 ms, mehr Stopps; ab Stufe 2 nur die Form (Kreis/Quadrat) unterscheidet |
+
+- **Stand** in `settings.gameLevels[<spiel>]` (`{ level, top, rounds }`, wie der Sprint), Session `drill:<spiel>`
+  (zählt für Serie und Tagesziel, nicht für Rechen-Bestwerte und -Orden).
+- **Seiten** `src/views/drill/`: `#/spiel/<id>` mit Einführung (Ziel des Levels) → Countdown → Runde → Ergebnis mit
+  Level-Leiter. Fokus-Modus ohne Tab; ✕ pausiert die Uhr; die Uhr hält auch, wenn die App in den Hintergrund geht.
+  Tastatur: Ziffern und Enter, Buchstaben und Rücktaste (Wortsalat), 1–4 (Gegenteil), ← → (Pfeile), Leertaste
+  (Los / Stopp). Bei einem Fehler zeigt die Runde kurz die richtige Antwort.
+- **Workout** spielt sie über `playDrillRound()` (`src/views/workout.ts`). **Lernen** erklärt jedes Spiel
+  (`GUIDED` in `src/views/lernen-games.ts`, Texte im Namespace `wissen`). Texte der Runden im Namespace `drill`.
+
 ## 7. Offene Punkte
 
 - **Name**: „Calchead“ heißt „Rechenkopf“. Mit Gedächtnis, Logik und Sprache passt er weniger; Store-Texte
   („Tägliches Kopfrechentraining“) und [MARKE.md](MARKE.md) müssen vor dem Store-Release 3.0.0 neu geprüft werden.
 - **Ehrlichkeit**: Gehirnjogging verbessert belegt die geübten Aufgaben, nicht allgemein Alltag oder Intelligenz
   ([FOKUS-SPIELE.md](FOKUS-SPIELE.md), „Nicht behaupten“). Das gilt auch für Store-Texte zum Workout.
-- **Screenshot-Tests**: Die Referenzbilder in `tests/visual/__screenshots__` zeigen noch die alte Navigation und
-  müssen über *Actions → Visual → „Referenzbilder neu erzeugen“* erneuert werden.
+- **Screenshot-Tests**: Nach Änderungen an Seiten die Referenzbilder in `tests/visual/__screenshots__` über
+  *Actions → Visual → „Referenzbilder neu erzeugen“* erneuern (zuletzt mit den Denkspielen).

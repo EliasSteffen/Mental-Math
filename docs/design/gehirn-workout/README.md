@@ -1,7 +1,8 @@
 # Design „Gehirn-Workout“ (v16)
 
-Entwürfe zur Neuausrichtung der App als tägliches Gehirn-Workout aus Rechnen, Fokus und Gedächtnis. Die Entscheidungen
-dahinter stehen in [PLAN-v16-gehirn-workout.md](../../PLAN-v16-gehirn-workout.md), die Architektur im LikeC4-Modell
+Entwürfe zur Neuausrichtung der App als tägliches Gehirn-Workout (Boards: Rechnen, Fokus, Gedächtnis; heute sechs
+Bereiche, siehe unten). Die Entscheidungen dahinter stehen in
+[PLAN-v16-gehirn-workout.md](../../PLAN-v16-gehirn-workout.md), die Architektur im LikeC4-Modell
 ([docs/architecture](../../architecture/), Ablauf `ablauf-workout`).
 
 - **Ansicht:** [Claude-Design-Fläche „Calchead – Gehirn-Workout: UX-Entwürfe“](https://claude.ai/artifact/AjpzTL6bhkoHMz9NCBzXnz)
@@ -40,5 +41,7 @@ dahinter stehen in [PLAN-v16-gehirn-workout.md](../../PLAN-v16-gehirn-workout.md
   letzten Spiel und das Case-Wissen („So läuft ein Case ab“, „Exhibits lesen“, „Größenordnungen“).
 - **Profil**: Unter dem Gehirnprofil stehen Gruppen mit Überschrift (Serie & Fortschritt, Konto, Einstellungen,
   Daten & Hilfe) statt nur „Einstellungen“ mit zwei Zeilen; Freunde fehlen noch (siehe oben).
-- **Farben:** Rechnen, Fokus und Gedächtnis haben je einen Ton; Logik, Sprache und Reaktion sind als Token schon da und
-  erscheinen nur unter „Bald dabei“.
+- **Sechs Bereiche statt drei:** Die Boards zeigen Rechnen, Fokus und Gedächtnis und darunter „Bald dabei“. Seit
+  Paket B2 sind Logik, Sprache und Reaktion mit je zwei Spielen aktiv (Farben und Symbole wie im Board „Bereiche“);
+  „Bald dabei“ entfällt. Das Workout nimmt drei der sechs Bereiche (Plan §3), die Denkspiele haben kein eigenes
+  Board und folgen dem Aufbau des Sprints (Einführung mit Ziel, Runde im Fokus-Modus, Ergebnis mit Level-Leiter).

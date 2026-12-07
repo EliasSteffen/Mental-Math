@@ -39,7 +39,7 @@ model {
           waagerechter Wisch den Tab (`ui/tab-swipe.ts`, Entscheidungen in `core/tab-swipe.ts`); dabei liegt der
           Nachbar-Tab als Momentaufnahme daneben (`ui/tab-peek.ts`), statt einer leeren Fläche. Auf Unterseiten mit
           Zurück-Link führt ein Wisch nach rechts eine Ebene hinauf. Der Zurück-Wisch vom Rand folgt
-          `core/swipe-back.ts` (Workout, Sprint und Fokus-Spiele sind laufende Runden).
+          `core/swipe-back.ts` (Workout, Sprint, Fokus- und Denkspiele sind laufende Runden).
           Verlauf (`core/nav-mode.ts`): Tab-Startseiten ersetzen den Eintrag statt ihn zu stapeln, Unterseiten legen
           einen an, der direkte Vorgänger wird per `history.back()` erreicht. So führt Browser- oder System-Zurück
           eine Ebene hinauf und nie durch alte Tabs oder aus der App.
@@ -62,7 +62,7 @@ model {
 
         heute = component 'Heute' {
           technology '#/ · views/home.ts'
-          summary 'Startseite: das Workout des Tages (drei Runden nach dem Gehirnprofil), ein Knopf startet es; Status mit Runden, Serie und Profilwert; Case Interview.'
+          summary 'Startseite: das Workout des Tages (drei Runden aus drei von sechs Bereichen), ein Knopf startet es; Status mit Runden, Serie und Profilwert; Case Interview.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/home.ts 'views/home.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/design/gehirn-workout/README.md 'Design Gehirn-Workout'
         }
@@ -70,8 +70,9 @@ model {
           technology '#/workout · views/workout.ts'
           summary 'Führt durch die drei Runden: Übergang mit dem nächsten Spiel, Spiel, zum Schluss das Profil vorher → nachher.'
           description '''
-            Eine Runde ist ein Sprint ([[calchead.web.seiten.sprint]]) oder ein Fokus- bzw. Gedächtnis-Spiel
-            ([[calchead.web.seiten.fokus]]). Nach jeder Runde wird der Lauf gespeichert: Abbrechen und später
+            Eine Runde ist ein Sprint ([[calchead.web.seiten.sprint]]), ein Fokus- bzw. Gedächtnis-Spiel
+            ([[calchead.web.seiten.fokus]]) oder ein Denkspiel aus Logik, Sprache oder Reaktion
+            ([[calchead.web.seiten.denkspiele]]). Nach jeder Runde wird der Lauf gespeichert: Abbrechen und später
             Weiterspielen geht, Überspringen auch.
           '''
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/workout.ts 'views/workout.ts'
@@ -79,7 +80,7 @@ model {
         }
         spiele = component 'Spiele' {
           technology '#/spiele, #/spiele/<bereich> · views/games.ts'
-          summary 'Bibliothek nach Bereichen (Rechnen, Fokus, Gedächtnis) mit Level und „zuletzt gespielt“, Case Interview, Mit Freunden; Bereichsseiten mit Wert und „Runde spielen“.'
+          summary 'Bibliothek nach sechs Bereichen (Rechnen, Gedächtnis, Fokus, Logik, Sprache, Reaktion) mit Level und „zuletzt gespielt“, Case Interview, Mit Freunden; Bereichsseiten mit Wert und „Runde spielen“.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/games.ts 'views/games.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/game-info.ts 'views/game-info.ts'
         }
@@ -94,6 +95,17 @@ model {
           link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/views/focus 'views/focus/'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/FOKUS-SPIELE.md 'Fokus-Spiele'
         }
+        denkspiele = component 'Denkspiele' {
+          technology '#/spiel/<id> · views/drill/'
+          summary 'Logik (Zahlenfolgen, Waage), Sprache (Wortsalat, Gegenteil), Reaktion (Pfeile, Los / Stopp): 60 Sekunden, je Spiel eine Leiter mit Level 1–20.'
+          description '''
+            `play.ts` führt die Runde (Countdown, Uhr, Pause beim Verlassen, Tastatur, Auflösung nach Fehlern),
+            `boards.ts` baut je Spiel Aufgabe und Eingabe, `index.ts` zeigt Einführung und Ergebnis und speichert
+            Runde (`drill:<spiel>`) und Level (`gameLevels`). Das Workout nutzt `playDrillRound()`.
+          '''
+          link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/views/drill 'views/drill/'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v16-gehirn-workout.md 'Plan v16'
+        }
         training = component 'Trainingsrunde' {
           technology '#/train/<modus> · views/train/'
           summary 'Aufgabe stellen, Eingabe, Timer, Bewertung, Lösungsweg, Ergebnis der Runde.'
@@ -105,7 +117,7 @@ model {
         }
         lernen = component 'Lernen' {
           technology '#/lernen · views/lernen*.ts'
-          summary 'Methode, Vorgehen, Trick und typische Fehler für jeden Aufgabentyp; jedes Fokus- und Gedächtnisspiel erklärt (#/lernen/spiel/…) und „Was Gehirntraining kann – und was nicht“.'
+          summary 'Methode, Vorgehen, Trick und typische Fehler für jeden Aufgabentyp; jedes Spiel aus Fokus, Gedächtnis, Logik, Sprache und Reaktion erklärt (#/lernen/spiel/…) und „Was Gehirntraining kann – und was nicht“.'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/lernen.ts 'views/lernen.ts'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/views/lernen-games.ts 'views/lernen-games.ts'
         }
@@ -257,6 +269,7 @@ model {
   calchead.web.router -> calchead.web.seiten.workout 'Workout starten'
   calchead.web.router -> calchead.web.seiten.sprint 'Sprint starten'
   calchead.web.router -> calchead.web.seiten.fokus 'Fokus- oder Gedächtnis-Spiel starten'
+  calchead.web.router -> calchead.web.seiten.denkspiele 'Denkspiel starten'
   calchead.web.router -> calchead.web.seiten.training 'Runde starten (Frei üben, Case, Einstufung)'
   calchead.web.router -> calchead.web.seiten.fortschritt 'Profil → Fortschritt, Erfolge'
   calchead.web.router -> calchead.web.seiten.wettkampf 'Spiele → Mit Freunden'
@@ -280,6 +293,7 @@ model {
   calchead.web.seiten.workout -> calchead.web.features.workout 'Lauf laden, nach jeder Runde speichern'
   calchead.web.seiten.workout -> calchead.web.seiten.sprint 'Rechen-Runde (playSprint)'
   calchead.web.seiten.workout -> calchead.web.seiten.fokus 'Fokus- oder Gedächtnis-Runde (renderPlay)'
+  calchead.web.seiten.workout -> calchead.web.seiten.denkspiele 'Logik-, Sprach- oder Reaktions-Runde (playDrillRound)'
   calchead.web.seiten.workout -> calchead.core.gehirn 'Profil vorher → nachher'
 
   calchead.web.seiten.sprint -> calchead.core.gehirn 'Level-Leiter, Ziel je Level'
@@ -289,6 +303,9 @@ model {
   calchead.web.seiten.fokus -> calchead.core.gehirn 'Spiel → Bereich'
   calchead.web.seiten.fokus -> calchead.web.daten 'Runde, focusLevels'
 
+  calchead.web.seiten.denkspiele -> calchead.core.gehirn 'Leiter, Ziel je Level, Aufgaben je Stufe'
+  calchead.web.seiten.denkspiele -> calchead.web.daten 'Runde (drill:<spiel>), gameLevels'
+
   calchead.web.seiten.spiele -> calchead.core.gehirn 'Bereiche, Spiele, Werte, zuletzt gespielt'
   calchead.web.seiten.spiele -> calchead.web.daten 'liest Runden und Einstellungen, Case-Ziel'
 
@@ -296,6 +313,7 @@ model {
   calchead.web.seiten.lernen -> calchead.web.features.ki 'Methode erklären lassen'
   calchead.web.seiten.lernen -> calchead.core.gehirn 'Bereiche und Spiele, Level-Stand'
   calchead.web.seiten.lernen -> calchead.web.seiten.fokus 'Spiel starten'
+  calchead.web.seiten.lernen -> calchead.web.seiten.denkspiele 'Denkspiel starten'
 
   calchead.web.seiten.fortschritt -> calchead.core.motivation 'Orden, Quests, Serie'
   calchead.web.seiten.fortschritt -> calchead.core.bewertung 'Meisterung, Statistik, Fehlermuster'

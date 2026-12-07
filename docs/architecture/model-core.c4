@@ -53,23 +53,31 @@ model {
       }
 
       gehirn = component 'Gehirn-Workout' {
-        technology 'domains.ts, brain-profile.ts, workout.ts, sprint.ts'
-        summary 'Bereiche und ihre Spiele, Gehirnprofil 0–100 je Bereich, Planung des täglichen Workouts, Sprint-Leiter mit Level 1–20.'
+        technology 'domains.ts, brain-profile.ts, workout.ts, sprint.ts, drill.ts, drill/'
+        summary 'Sechs Bereiche und ihre Spiele, Gehirnprofil 0–100 je Bereich, Planung des täglichen Workouts, Level-Leitern 1–20 für Sprint und Denkspiele.'
         description '''
-          - `domains.ts`: Bereiche (aktiv: Rechnen, Fokus, Gedächtnis; bald: Logik, Sprache, Reaktion), Spiele je
-            Bereich, welche davon ins Workout dürfen, „zuletzt gespielt“
+          - `domains.ts`: sechs Bereiche (Rechnen, Gedächtnis, Fokus, Logik, Sprache, Reaktion), Spiele je Bereich,
+            welche davon ins Workout dürfen, „zuletzt gespielt“
           - `brain-profile.ts`: Wert je Bereich – Rechnen aus den Kategoriewerten (sonst Sprint-Level), Fokus aus den
-            Leveln von Tafel, Ringen und Flug, Gedächtnis aus Verschwinden und Schimpanse; schwächster Bereich
-          - `workout.ts`: drei Runden je Tag (Seed `workout:<Tag>`), die dritte im schwächsten Bereich; Kategorie des
-            Sprints (ungespielte zuerst, sonst die schwächste, mit Case-Ziel nur Business und Exhibits); Lauf
-            (Ergebnisse, Startwerte) prüfen und fortschreiben
+            Leveln von Tafel, Ringen und Flug, Gedächtnis aus Verschwinden und Schimpanse, Logik, Sprache und Reaktion
+            aus den Leveln ihrer Denkspiele; schwächster Bereich
+          - `workout.ts`: drei Runden je Tag aus drei verschiedenen Bereichen (Seed `workout:<Tag>`): der
+            schwächste Bereich bei deutlichem Abstand, Rechnen bei Case-Ziel, sonst die am längsten nicht gespielten;
+            je Bereich das am längsten nicht gespielte Spiel; Kategorie des Sprints (ungespielte zuerst, sonst die
+            schwächste, mit Case-Ziel nur Business und Exhibits); Lauf (Ergebnisse, Startwerte) prüfen und
+            fortschreiben
           - `sprint.ts`: 20 Level in drei Stufen, Ziel je Level, auf, bleiben, ab
+          - `drill.ts`: Leiter der Denkspiele (20 Level in fünf Stufen, Ziel und erlaubte Fehler je Level, auf,
+            bleiben, ab); `drill/*.ts` erzeugt die Aufgaben je Stufe – Zahlenfolgen, Waage, Wortsalat, Gegenteil
+            (Wortlisten DE/EN), Pfeile, Los/Stopp (fester Takt)
         '''
         icon bootstrap:activity
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/domains.ts 'core/domains.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/brain-profile.ts 'core/brain-profile.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/workout.ts 'core/workout.ts'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/sprint.ts 'core/sprint.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/drill.ts 'core/drill.ts'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/core/drill 'core/drill/'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v16-gehirn-workout.md 'Plan v16'
       }
 
