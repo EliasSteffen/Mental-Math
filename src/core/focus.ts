@@ -1,32 +1,120 @@
-// Fokus-Spiele (docs/FOKUS-SPIELE.md): Zahlen 1 … N in der richtigen Reihenfolge antippen, auf Zeit.
-// Zwei Spiele: „Tafel“ (feste Schulte-Tabelle) und „Ringe“ (Zahlen auf Ringen, die sich unterschiedlich schnell drehen).
-// DOM-frei und rein: Aufbau mit injizierbarem RNG (Tests: mulberry32), Spielzustand als neues Objekt je Schritt.
-import type { FocusBest, FocusBestKey, FocusConfig, FocusGame, Level } from '../types.ts';
+// Fokus-Spiele (docs/FOKUS-SPIELE.md): Zahlen 1 … N der Reihe nach antippen, auf Zeit.
+// Drei Spielarten: „Tafel“ (feste Schulte-Tabelle), „Ringe“ (drehende Ringe) und „Flug“ (Zahlen schweben frei,
+// weichen einander aus und mischen sich). Je Spielart 20 Level; das Level passt sich nach jeder Runde selbst an.
+// DOM-frei: Aufbau mit injizierbarem RNG (Tests: mulberry32). Spielzustand rein; nur der Schwarm (Flug) wird aus
+// Effizienzgründen an Ort und Stelle fortgeschrieben (stepSwarm).
+import type { FocusGame, FocusProgress } from '../types.ts';
 
-export const FOCUS_GAMES: readonly FocusGame[] = ['rings', 'grid'];
-export const FOCUS_LEVELS: readonly Level[] = [1, 2, 3];
-export const FOCUS_DURATIONS: readonly number[] = [30_000, 45_000, 60_000];
-export const DEFAULT_FOCUS_CONFIG: FocusConfig = { game: 'rings', level: 1, durationMs: 30_000 };
+export const FOCUS_GAMES: readonly FocusGame[] = ['grid', 'rings', 'fly'];
+export const FOCUS_MAX_LEVEL = 20;
 
-/** Tafel: Seitenlänge je Stufe (4 × 4, 5 × 5 wie die klassische Schulte-Tabelle, 6 × 6). */
-export const GRID_SIDE: Readonly<Record<Level, number>> = { 1: 4, 2: 5, 3: 6 };
-/** Ringe: Zahlen je Ring, von innen nach außen (so verteilt, dass auf jedem Ring gleich viel Platz zwischen den Zahlen bleibt). */
-export const RING_COUNTS: Readonly<Record<Level, readonly number[]>> = { 1: [3, 5, 7], 2: [4, 7, 10], 3: [5, 10, 15] };
-/** Ringe: Tempo je Ring in Grad pro Sekunde (Betrag). Je Runde gemischt; benachbarte Ringe drehen gegenläufig. */
-export const RING_SPEEDS: Readonly<Record<Level, readonly number[]>> = { 1: [8, 12, 16], 2: [12, 18, 24], 3: [16, 24, 32] };
+/* ---------- Level-Leiter ---------- */
+
+export interface FocusSpec {
+  game: FocusGame;
+  level: number;
+  total: number;
+  durationMs: number;
+  /** Gefundene Zahlen blass markieren (leichter); ohne muss man sich merken, wo man ist */
+  fade: boolean;
+  /** Tafel: Seitenlänge */
+  side: number;
+  /** Ringe: Zahlen je Ring (innen → außen) */
+  ringCounts: number[];
+  /** Ringe: Grundtempo in Grad/s; Flug: Feldbreiten pro Sekunde */
+  speed: number;
+  /** Ringe: Schwanken 0–1 (ab etwa 0,7 kehren Ringe zeitweise die Richtung um) */
+  wobble: number;
+  /** Ringe und Flug: Durchmesser einer Zahl als Anteil der Feldbreite */
+  token: number;
+}
+
+/** Höhe des Flug-Felds in Feldbreiten (hochkant: nutzt den Platz auf dem Telefon). */
+export const FLY_ASPECT = 1.25;
 /** Radius der Ringe als Anteil des halben Spielfelds, von innen nach außen. */
 export const RING_RADII: readonly number[] = [0.3, 0.59, 0.88];
 
-/** Punkte je gefundener Zahl (× Stufe), Abzug je Fehlgriff, Bonus je übriger Sekunde (× Stufe) wenn alle gefunden. */
-export const POINTS_PER_HIT = 10;
-export const POINTS_PER_MISS = 5;
-export const POINTS_PER_SECOND_LEFT = 5;
+const clampLevel = (level: number): number => Math.max(1, Math.min(FOCUS_MAX_LEVEL, Math.round(Number.isFinite(level) ? level : 1)));
+/** Zeit auf volle 5 Sekunden aufgerundet (ms). */
+const roundTime = (seconds: number): number => Math.ceil(seconds / 5) * 5 * 1000;
+/** Linear von a (Level 1) nach b (Level 20). */
+const lerpLevel = (level: number, a: number, b: number): number => a + ((b - a) * (level - 1)) / (FOCUS_MAX_LEVEL - 1);
 
-/** Anzahl Zahlen eines Spiels auf einer Stufe. */
-export function focusTotal(game: FocusGame, level: Level): number {
-  if (game === 'grid') return GRID_SIDE[level] ** 2;
-  return RING_COUNTS[level].reduce((a, b) => a + b, 0);
+/** Ringe: N Zahlen auf drei Ringe, ungefähr im Verhältnis der Umfänge (innen mindestens 2). */
+export function ringCountsFor(total: number): number[] {
+  const inner = Math.max(2, Math.round(total * 0.17));
+  const middle = Math.round(total * 0.33);
+  return [inner, middle, total - inner - middle];
 }
+
+/**
+ * Was ein Level bedeutet:
+ * - Tafel: je vier Level eine Größe (3 × 3 … 7 × 7); innerhalb: blass + viel Zeit, blass + knapp, ohne + viel, ohne + knapp.
+ * - Ringe: 8 → 34 Zahlen, Grundtempo 6 → 34 °/s, ab Level 11 schwanken die Ringe, ab Level 7 kein Ausgrauen.
+ * - Flug: 6 → 25 Zahlen, Tempo 0,06 → 0,29 Feldbreiten/s, ab Level 7 kein Ausgrauen.
+ */
+export function focusSpec(game: FocusGame, rawLevel: number): FocusSpec {
+  const level = clampLevel(rawLevel);
+  const base = { game, level, side: 0, ringCounts: [] as number[], speed: 0, wobble: 0, token: 0.12 };
+  if (game === 'grid') {
+    const side = 3 + Math.floor((level - 1) / 4);
+    const step = (level - 1) % 4;
+    const total = side * side;
+    return { ...base, side, total, fade: step < 2, durationMs: roundTime(total * (step % 2 === 0 ? 2 : 1.5)) };
+  }
+  if (game === 'rings') {
+    const total = Math.round(lerpLevel(level, 8, 34));
+    return {
+      ...base, total, ringCounts: ringCountsFor(total), fade: level <= 6,
+      speed: Math.round(lerpLevel(level, 6, 34) * 10) / 10,
+      wobble: level <= 10 ? 0 : Math.round(((level - 10) / 10) * 100) / 100,
+      token: total > 28 ? 0.11 : 0.12,
+      durationMs: roundTime(total * lerpLevel(level, 2.6, 1.8)),
+    };
+  }
+  const total = Math.round(lerpLevel(level, 6, 25));
+  return {
+    ...base, total, fade: level <= 6,
+    speed: Math.round(lerpLevel(level, 0.06, 0.29) * 1000) / 1000,
+    token: total > 22 ? 0.1 : total > 16 ? 0.11 : 0.12,
+    durationMs: roundTime(total * lerpLevel(level, 2.8, 2)),
+  };
+}
+
+/* ---------- Automatische Anpassung ---------- */
+
+/** So viele Fehlgriffe verträgt ein Aufstieg (mindestens 2, bei großen Feldern etwa jede achte Zahl). */
+export const allowedMisses = (total: number): number => Math.max(2, Math.floor(total / 8));
+
+/**
+ * Nächstes Level nach einer Runde: alle gefunden und höchstens allowedMisses → +1 (bis Level 8: +2, wenn fehlerfrei
+ * in höchstens der halben Zeit – so sind Geübte schnell dort, wo es fordert); alle gefunden mit zu vielen Fehlgriffen
+ * → bleibt; nicht fertig, aber ≥ 75 % gefunden → bleibt; sonst −1.
+ */
+export function nextLevel(spec: FocusSpec, r: FocusResult): number {
+  let delta: number;
+  if (r.cleared) {
+    if (r.misses > allowedMisses(spec.total)) delta = 0;
+    else delta = r.misses === 0 && r.ms <= spec.durationMs / 2 && spec.level <= 8 ? 2 : 1;
+  } else {
+    delta = r.found / spec.total >= 0.75 ? 0 : -1;
+  }
+  return clampLevel(spec.level + delta);
+}
+
+export const NEW_PROGRESS: FocusProgress = { level: 1, top: 0, rounds: 0 };
+
+/** Fortschritt nach einer Runde: neues Level, höchstes geschafftes Level, Runden. */
+export function updateProgress(prev: FocusProgress | undefined, spec: FocusSpec, r: FocusResult): FocusProgress {
+  const p = prev ?? NEW_PROGRESS;
+  return {
+    level: nextLevel(spec, r),
+    top: r.cleared ? Math.max(p.top, spec.level) : p.top,
+    rounds: p.rounds + 1,
+  };
+}
+
+/* ---------- Aufbau ---------- */
 
 /** Fisher-Yates mit injizierbarem RNG; Eingabe bleibt unverändert. */
 function shuffled<T>(items: readonly T[], rng: () => number): T[] {
@@ -43,8 +131,8 @@ function shuffled<T>(items: readonly T[], rng: () => number): T[] {
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 
 /** Tafel: die Zahlen 1 … side² zufällig auf die Felder verteilt (zeilenweise). */
-export function gridLayout(level: Level, rng: () => number = Math.random): number[] {
-  return shuffled(range(GRID_SIDE[level] ** 2), rng);
+export function gridLayout(side: number, rng: () => number = Math.random): number[] {
+  return shuffled(range(side * side), rng);
 }
 
 export interface FocusRing {
@@ -54,6 +142,10 @@ export interface FocusRing {
   speed: number;
   /** Drehwinkel beim Start (Grad) */
   offset: number;
+  /** Schwanken: Amplitude (Grad), Kreisfrequenz (rad/s), Phase (rad); amp 0 = gleichmäßig */
+  amp: number;
+  omega: number;
+  phase: number;
 }
 
 export interface FocusToken {
@@ -66,20 +158,27 @@ export interface FocusToken {
 export interface RingLayout { rings: FocusRing[]; tokens: FocusToken[] }
 
 /**
- * Ringe: Plätze gleichmäßig auf jedem Ring (mit zufälligem Startwinkel), die Zahlen 1 … N zufällig auf alle Plätze.
- * Tempo je Ring aus RING_SPEEDS gemischt, die Richtung wechselt von Ring zu Ring (welcher Ring anfängt, ist Zufall).
+ * Ringe: Plätze gleichmäßig auf jedem Ring (zufälliger Startwinkel), die Zahlen zufällig auf alle Plätze. Tempo je
+ * Ring = Grundtempo × (0,7 | 1 | 1,35) gemischt, benachbarte Ringe gegenläufig. Mit wobble schwankt jeder Ring
+ * zusätzlich (Periode 5–8 s); die Spitze der Schwankung ist 1,4 × wobble × Tempo – ab wobble ≈ 0,72 kehrt er um.
  */
-export function ringLayout(level: Level, rng: () => number = Math.random): RingLayout {
-  const counts = RING_COUNTS[level];
-  const speeds = shuffled(RING_SPEEDS[level], rng);
+export function ringLayout(spec: FocusSpec, rng: () => number = Math.random): RingLayout {
+  const factors = shuffled([0.7, 1, 1.35], rng);
   const firstSign = rng() < 0.5 ? 1 : -1;
-  const rings: FocusRing[] = counts.map((_, i) => ({
-    radius: RING_RADII[i] ?? 0.88,
-    speed: (speeds[i] ?? 0) * (i % 2 === 0 ? firstSign : -firstSign),
-    offset: Math.round(rng() * 360),
-  }));
+  const rings: FocusRing[] = spec.ringCounts.map((_, i) => {
+    const speed = Math.round(spec.speed * (factors[i] ?? 1) * 10) / 10 * (i % 2 === 0 ? firstSign : -firstSign);
+    const omega = (2 * Math.PI) / (5 + rng() * 3);
+    return {
+      radius: RING_RADII[i] ?? 0.88,
+      speed,
+      offset: Math.round(rng() * 360),
+      amp: spec.wobble > 0 ? (spec.wobble * 1.4 * Math.abs(speed)) / omega : 0,
+      omega,
+      phase: rng() * 2 * Math.PI,
+    };
+  });
   const slots: Array<{ ring: number; angle: number }> = [];
-  counts.forEach((count, ring) => {
+  spec.ringCounts.forEach((count, ring) => {
     const start = rng() * 360;
     for (let k = 0; k < count; k += 1) slots.push({ ring, angle: (start + (k * 360) / count) % 360 });
   });
@@ -90,7 +189,8 @@ export function ringLayout(level: Level, rng: () => number = Math.random): RingL
 
 /** Drehwinkel eines Rings nach elapsedMs (Grad, 0–360). */
 export function ringAngle(ring: FocusRing, elapsedMs: number): number {
-  const a = (ring.offset + (ring.speed * elapsedMs) / 1000) % 360;
+  const t = elapsedMs / 1000;
+  const a = (ring.offset + ring.speed * t + ring.amp * Math.sin(ring.omega * t + ring.phase)) % 360;
   return a < 0 ? a + 360 : a;
 }
 
@@ -101,10 +201,151 @@ export function tokenPosition(radius: number, angleDeg: number): { x: number; y:
   return { x: round(50 + 50 * radius * Math.cos(rad)), y: round(50 + 50 * radius * Math.sin(rad)) };
 }
 
+/* ---------- Flug: Schwarm ohne Überlappung ---------- */
+
+export interface Body { value: number; x: number; y: number; vx: number; vy: number }
+
+export interface Swarm {
+  bodies: Body[];
+  /** Radius einer Zahl (Feldbreiten) */
+  r: number;
+  /** Feldhöhe in Feldbreiten */
+  h: number;
+  /** Zieltempo (Feldbreiten/s) */
+  speed: number;
+}
+
+/** Abstand, ab dem sich Zahlen sanft wegdrücken (× Durchmesser): sie weichen aus, bevor sie sich berühren. */
+const AVOID = 1.6;
+/** Zufällige Richtungsänderung (rad/s, Höchstwert): Flugbahnen bleiben unvorhersehbar. */
+const WANDER = 2.4;
+/** Stärke des Ausweichens und des Rands (1/s) */
+const PUSH = 6;
+
+/** Zahlen zufällig und ohne Überlappung verteilen (Abstand ≥ 1,3 × Durchmesser), Richtung zufällig. */
+export function createSwarm(spec: FocusSpec, rng: () => number = Math.random): Swarm {
+  const r = spec.token / 2;
+  const h = FLY_ASPECT;
+  const values = shuffled(range(spec.total), rng);
+  const bodies: Body[] = [];
+  const minD = 2 * r * 1.3;
+  for (const value of values) {
+    let x = 0;
+    let y = 0;
+    for (let attempt = 0; attempt < 4000; attempt += 1) {
+      x = r + rng() * (1 - 2 * r);
+      y = r + rng() * (h - 2 * r);
+      if (bodies.every((b) => Math.hypot(b.x - x, b.y - y) >= minD)) break;
+    }
+    const dir = rng() * 2 * Math.PI;
+    bodies.push({ value, x, y, vx: Math.cos(dir) * spec.speed, vy: Math.sin(dir) * spec.speed });
+  }
+  const swarm = { bodies, r, h, speed: spec.speed };
+  separate(swarm);
+  return swarm;
+}
+
+/** Harte Bedingung: keine zwei Zahlen überlappen, alle bleiben im Feld (mehrere Durchgänge gegen Ketten). */
+function separate(s: Swarm): void {
+  const { bodies, r, h } = s;
+  const d2 = 2 * r;
+  for (let pass = 0; pass < 4; pass += 1) {
+    let moved = false;
+    for (let i = 0; i < bodies.length; i += 1) {
+      const a = bodies[i] as Body;
+      for (let j = i + 1; j < bodies.length; j += 1) {
+        const b = bodies[j] as Body;
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        if (d >= d2) continue;
+        if (d < 1e-9) { dx = 1; dy = 0; d = 1; }
+        const nx = dx / d;
+        const ny = dy / d;
+        const push = (d2 - d) / 2 + 1e-6;
+        a.x -= nx * push; a.y -= ny * push;
+        b.x += nx * push; b.y += ny * push;
+        // Aufeinander zu? Dann die Geschwindigkeit entlang der Verbindungslinie tauschen (elastisch)
+        const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (rel < 0) {
+          a.vx += rel * nx; a.vy += rel * ny;
+          b.vx -= rel * nx; b.vy -= rel * ny;
+        }
+        moved = true;
+      }
+    }
+    for (const b of bodies) {
+      if (b.x < r) { b.x = r; b.vx = Math.abs(b.vx); moved = true; }
+      if (b.x > 1 - r) { b.x = 1 - r; b.vx = -Math.abs(b.vx); moved = true; }
+      if (b.y < r) { b.y = r; b.vy = Math.abs(b.vy); moved = true; }
+      if (b.y > h - r) { b.y = h - r; b.vy = -Math.abs(b.vy); moved = true; }
+    }
+    if (!moved) return;
+  }
+}
+
+/**
+ * Schwarm um dtMs weiterrechnen (an Ort und Stelle): zufälliges Abdriften, sanftes Ausweichen voneinander und vom
+ * Rand, Tempo zieht zum Ziel zurück; danach die harte Bedingung (keine Überlappung). Große Zeitsprünge (z. B. nach
+ * einem Ruckler) werden in Schritte ≤ 20 ms zerlegt und auf 100 ms begrenzt.
+ */
+export function stepSwarm(s: Swarm, dtMs: number, rng: () => number = Math.random): void {
+  let left = Math.min(Math.max(0, dtMs), 100) / 1000;
+  while (left > 1e-6) {
+    const dt = Math.min(left, 0.02);
+    left -= dt;
+    step(s, dt, rng);
+  }
+}
+
+function step(s: Swarm, dt: number, rng: () => number): void {
+  const { bodies, r, h, speed } = s;
+  const avoid = 2 * r * AVOID;
+  for (const b of bodies) {
+    const turn = (rng() - 0.5) * 2 * WANDER * dt;
+    const c = Math.cos(turn);
+    const sn = Math.sin(turn);
+    const vx = b.vx * c - b.vy * sn;
+    b.vy = b.vx * sn + b.vy * c;
+    b.vx = vx;
+  }
+  for (let i = 0; i < bodies.length; i += 1) {
+    const a = bodies[i] as Body;
+    for (let j = i + 1; j < bodies.length; j += 1) {
+      const b = bodies[j] as Body;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= avoid || d < 1e-9) continue;
+      const k = ((avoid - d) / avoid) * PUSH * speed * dt;
+      a.vx -= (dx / d) * k; a.vy -= (dy / d) * k;
+      b.vx += (dx / d) * k; b.vy += (dy / d) * k;
+    }
+  }
+  const margin = r * 1.5;
+  for (const b of bodies) {
+    const k = PUSH * speed * dt;
+    if (b.x < margin) b.vx += k * (1 - b.x / margin);
+    if (b.x > 1 - margin) b.vx -= k * (1 - (1 - b.x) / margin);
+    if (b.y < margin) b.vy += k * (1 - b.y / margin);
+    if (b.y > h - margin) b.vy -= k * (1 - (h - b.y) / margin);
+    const v = Math.hypot(b.vx, b.vy);
+    if (v > 1e-9) {
+      const target = v + (speed - v) * Math.min(1, dt * 2.5);
+      b.vx *= target / v; b.vy *= target / v;
+    } else {
+      b.vx = speed;
+    }
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+  }
+  separate(s);
+}
+
 /* ---------- Spielzustand ---------- */
 
 export interface FocusPlay {
-  config: FocusConfig;
+  spec: FocusSpec;
   total: number;
   /** Nächste gesuchte Zahl (1 … total; total + 1 = alle gefunden) */
   next: number;
@@ -114,8 +355,8 @@ export interface FocusPlay {
   done: boolean;
 }
 
-export function createFocusPlay(config: FocusConfig): FocusPlay {
-  return { config, total: focusTotal(config.game, config.level), next: 1, misses: 0, elapsedMs: 0, done: false };
+export function createFocusPlay(spec: FocusSpec): FocusPlay {
+  return { spec, total: spec.total, next: 1, misses: 0, elapsedMs: 0, done: false };
 }
 
 export const foundCount = (p: FocusPlay): number => p.next - 1;
@@ -127,42 +368,42 @@ export function tapValue(p: FocusPlay, value: number, elapsedMs: number): { play
   if (value !== p.next) return { play: { ...p, misses: p.misses + 1 }, hit: false };
   const next = p.next + 1;
   const done = next > p.total;
-  return { play: { ...p, next, done, elapsedMs: done ? Math.min(elapsedMs, p.config.durationMs) : p.elapsedMs }, hit: true };
+  return { play: { ...p, next, done, elapsedMs: done ? Math.min(elapsedMs, p.spec.durationMs) : p.elapsedMs }, hit: true };
 }
 
 /** Zeit abgelaufen? Dann endet die Runde mit der vollen Dauer. */
 export function tickFocus(p: FocusPlay, elapsedMs: number): FocusPlay {
-  if (p.done || elapsedMs < p.config.durationMs) return p;
-  return { ...p, done: true, elapsedMs: p.config.durationMs };
+  if (p.done || elapsedMs < p.spec.durationMs) return p;
+  return { ...p, done: true, elapsedMs: p.spec.durationMs };
 }
 
-export const remainingMs = (p: FocusPlay, elapsedMs: number): number => Math.max(0, p.config.durationMs - elapsedMs);
+export const remainingMs = (p: FocusPlay, elapsedMs: number): number => Math.max(0, p.spec.durationMs - elapsedMs);
 
 export interface FocusResult {
   game: FocusGame;
-  level: Level;
+  level: number;
   total: number;
   found: number;
   misses: number;
   cleared: boolean;
   /** Benötigte Zeit (alle gefunden) bzw. die volle Dauer (ms) */
   ms: number;
-  /** Gefundene je Minute (nur fürs Ergebnis, 0 ohne Zeit) */
+  /** Gefundene je Minute (0 ohne Zeit) */
   perMinute: number;
   points: number;
 }
 
 /**
- * Punkte: 10 × Stufe je gefundener Zahl, −5 je Fehlgriff (nie unter 0); wer alle findet, bekommt 5 × Stufe je übriger
- * angefangener Sekunde dazu – so zählt Tempo, auch wenn zwei Runden beide alle Zahlen schaffen.
+ * Punkte: (5 + Level) je gefundener Zahl, −5 je Fehlgriff (nie unter 0); wer alle findet, bekommt Level × übrige
+ * angefangene Sekunden dazu – so zählt Tempo, auch wenn zwei Runden beide alle Zahlen schaffen.
  */
 export function scoreFocus(p: FocusPlay): FocusResult {
-  const { game, level, durationMs } = p.config;
+  const { game, level, durationMs } = p.spec;
   const found = foundCount(p);
   const done = cleared(p);
   const ms = done ? p.elapsedMs : durationMs;
-  const base = Math.max(0, found * POINTS_PER_HIT * level - p.misses * POINTS_PER_MISS);
-  const bonus = done ? Math.ceil(Math.max(0, durationMs - ms) / 1000) * POINTS_PER_SECOND_LEFT * level : 0;
+  const base = Math.max(0, found * (5 + level) - p.misses * 5);
+  const bonus = done ? Math.ceil(Math.max(0, durationMs - ms) / 1000) * level : 0;
   return {
     game, level, total: p.total, found, misses: p.misses, cleared: done, ms,
     perMinute: ms > 0 ? Math.round((found * 60_000) / ms) : 0,
@@ -170,23 +411,9 @@ export function scoreFocus(p: FocusPlay): FocusResult {
   };
 }
 
-/* ---------- Bestwerte (in den Einstellungen, damit sie mitsynchronisiert werden) ---------- */
-
-export const focusBestKey = (game: FocusGame, level: Level): FocusBestKey => `${game}${level}`;
-/** Bestwert nach einer Runde: meiste gefundene Zahlen; Bestzeit nur, wenn alle gefunden. newBest = Bestzeit verbessert. */
-export function updateFocusBest(prev: FocusBest | undefined, r: FocusResult): { best: FocusBest; newBest: boolean } {
-  const before: FocusBest = prev ?? { found: 0, ms: 0, rounds: 0 };
-  const fasterClear = r.cleared && r.ms > 0 && (before.ms === 0 || r.ms < before.ms);
-  return {
-    best: {
-      found: Math.max(before.found, r.found),
-      ms: fasterClear ? r.ms : before.ms,
-      rounds: before.rounds + 1,
-    },
-    newBest: fasterClear,
-  };
-}
-
 /** Session-Modus einer Fokus-Runde (zählt wie Ketten und Parallel fürs Tagesziel). */
 export const focusMode = (game: FocusGame): `focus:${FocusGame}` => `focus:${game}`;
-export const isFocusMode = (mode: string): mode is `focus:${FocusGame}` => mode === 'focus:rings' || mode === 'focus:grid';
+export const isFocusMode = (mode: string): mode is `focus:${FocusGame}` =>
+  mode === 'focus:grid' || mode === 'focus:rings' || mode === 'focus:fly';
+/** Spielart einer Session (für „Weiterspielen“) oder null. */
+export const focusGameOf = (mode: string): FocusGame | null => (isFocusMode(mode) ? (mode.slice(6) as FocusGame) : null);

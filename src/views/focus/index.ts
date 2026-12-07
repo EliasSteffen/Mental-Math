@@ -1,19 +1,15 @@
-// Fokus-Spiele (Fokus-Modus): Einstellungen → Spielfeld (Ringe oder Tafel) → Ergebnis.
+// Fokus-Spiele (Fokus-Modus): Spielstart (drei Karten) → 3-2-1 und Spielfeld → Ergebnis → gleich die nächste Runde.
+// Das Level je Spielart steht in den Einstellungen (focusLevels) und passt sich nach jeder Runde an.
 // Jede Phase liefert ihre Aufräum-Funktion; sie läuft beim Phasenwechsel und beim Verlassen der Route.
-import type { FocusConfig } from '../../types.ts';
+import type { FocusGame } from '../../types.ts';
 import type { FocusPlay } from '../../core/focus.ts';
-import { DEFAULT_FOCUS_CONFIG } from '../../core/focus.ts';
+import { focusSpec } from '../../core/focus.ts';
 import { setCleanup } from '../../router.ts';
-import { prefersReducedMotion, renderSetup } from './setup.ts';
+import { progressOf, renderLaunch } from './launch.ts';
 import { renderPlay } from './play.ts';
 import { renderResult } from './result.ts';
 
-/** Zuletzt gewählte Einstellungen in diesem Besuch (Zurück aus dem Ergebnis, erneuter Aufruf von #/fokus). */
-let lastConfig: FocusConfig | null = null;
-
 export function renderFocus(): void {
-  // Mit „Bewegung reduzieren“ ist die ruhige Tafel voreingestellt; die Ringe bleiben wählbar
-  let config: FocusConfig = lastConfig ?? { ...DEFAULT_FOCUS_CONFIG, game: prefersReducedMotion() ? 'grid' : DEFAULT_FOCUS_CONFIG.game };
   let dispose: (() => void) | null = null;
 
   const clear = (): void => {
@@ -25,23 +21,20 @@ export function renderFocus(): void {
     window.scrollTo(0, 0);
   };
 
-  function showSetup(): void {
+  function showLaunch(): void {
     beginPhase();
-    renderSetup({
-      config,
-      onStart: (next) => { config = next; lastConfig = next; showPlay(); },
-    });
+    renderLaunch({ onPlay: showPlay });
   }
 
-  function showPlay(): void {
+  function showPlay(game: FocusGame): void {
     beginPhase();
-    dispose = renderPlay(config, (play) => showResult(play));
+    dispose = renderPlay(focusSpec(game, progressOf(game).level), (play) => showResult(play));
   }
 
   function showResult(play: FocusPlay): void {
     beginPhase();
-    dispose = renderResult(play, { onAgain: showPlay, onSettings: showSetup });
+    dispose = renderResult(play, { onNext: () => showPlay(play.spec.game), onLaunch: showLaunch });
   }
 
-  showSetup();
+  showLaunch();
 }

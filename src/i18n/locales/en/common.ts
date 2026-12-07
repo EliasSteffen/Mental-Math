@@ -4,6 +4,7 @@ import type { common as De } from '../de/common.ts';
 export const common: Record<keyof typeof De, string> = {
   again: 'Again',
   start: 'Start',
+  customize: 'Customize',
   letsGo: 'Let\'s go',
   check: 'Check',
   dontKnow: 'Don\'t know',

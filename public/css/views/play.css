@@ -10,6 +10,24 @@
   }
   .play-note > .icon { margin-top:1px; color:var(--accent-text); }
 
+  /* ---------- Spielstart (src/views/play-launch.ts): eine Karte mit Einstellung und Bestwert ---------- */
+  .pl-hero {
+    display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; column-gap:var(--space-4); row-gap:var(--space-3);
+  }
+  .pl-icon {
+    display:flex; align-items:center; justify-content:center; width:56px; height:56px;
+    border-radius:var(--radius-key); background:var(--accent-soft); color:var(--accent-text);
+  }
+  .pl-body { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .pl-summary { font-size:var(--text-md); font-weight:var(--weight-semibold); line-height:1.35; }
+  .pl-detail { font-size:var(--text-sm); line-height:1.4; color:var(--muted); }
+  .pl-record {
+    grid-column:1 / -1; display:flex; align-items:center; gap:var(--space-2); min-width:0;
+    padding-top:var(--space-3); border-top:1px solid var(--border);
+    font-size:var(--text-sm); line-height:1.4; color:var(--muted);
+  }
+  .pl-record > .icon { flex:none; color:var(--accent-text); }
+
   /* ---------- Kettenrechnen: Schritt in Display-Größe ---------- */
   .play-step {
     min-height:1.1em; max-width:100%;
@@ -48,6 +66,8 @@
   .play-dock-top { display:flex; align-items:center; justify-content:flex-end; min-height:var(--hit-min); }
   .play-dock-row { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-2); }
   .play-dock-row.is-split { grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); }
+  /* Spielstart: „Anpassen“ so breit wie nötig, „Start“ nimmt den Rest */
+  .play-dock-row.is-launch { grid-template-columns:auto minmax(0, 1fr); }
   .play-dock-row > .btn { width:100%; }
 
   /* ---------- Parallel · Stream: Restzeit, Ketten-Karten mit Tokens ---------- */

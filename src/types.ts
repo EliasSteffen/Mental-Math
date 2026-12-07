@@ -251,8 +251,16 @@ export interface Settings {
   chests: Record<string, number>;
   /** Liga-Wertung bei der letzten Auswertung (−1 = unbekannt) – Grundlage für „+N LP“ */
   lpSeen: number;
-  /** Fokus-Spiele: Bestwerte je Spiel und Stufe (src/core/focus.ts) */
-  focusBest: FocusBests;
+  /** Fokus-Spiele: Level und Rekord je Spielart (src/core/focus.ts) */
+  focusLevels: FocusProgressMap;
+  /** Zuletzt gewählte Einstellungen von Kettenrechnen und Parallel: der Spielstart startet damit mit einem Tipp */
+  playSetup: PlaySetup;
+}
+
+/** Gemerkte Einstellungen der Spielmodi (Werte wie in den Segmenten von src/views/chain.ts und parallel/launch.ts) */
+export interface PlaySetup {
+  chain: { level: Level; stepMs: 800 | 1200 | 1800 };
+  parallel: { level: Level; intervalMs: 3000 | 4000 | 5000; durationMs: 45000 | 60000 | 90000 };
 }
 
 /** XP-Konto (v10, src/core/xp.ts) */
@@ -303,13 +311,11 @@ export type ChainOp = '+' | '−' | '×' | '÷';
 export interface ChainTask { start: number; steps: Array<{ op: ChainOp; value: number }>; result: number }
 
 // ---------- Fokus-Spiele: Zahlen in Reihenfolge finden (src/core/focus.ts) ----------
-/** 'rings' = Zahlen auf sich drehenden Ringen, 'grid' = feste Tafel (Schulte-Tabelle) */
-export type FocusGame = 'rings' | 'grid';
-export interface FocusConfig { game: FocusGame; level: Level; durationMs: number }
-/** found = meiste gefundene Zahlen, ms = Bestzeit für alle Zahlen (0 = noch nie alle gefunden), rounds = gespielte Runden */
-export interface FocusBest { found: number; ms: number; rounds: number }
-export type FocusBestKey = `${FocusGame}${Level}`;
-export type FocusBests = Partial<Record<FocusBestKey, FocusBest>>;
+/** 'grid' = feste Tafel (Schulte-Tabelle), 'rings' = drehende Ringe, 'fly' = frei schwebende Zahlen */
+export type FocusGame = 'grid' | 'rings' | 'fly';
+/** level = aktuelles Level (passt sich an, 1–20), top = höchstes geschafftes Level (0 = keins), rounds = Runden */
+export interface FocusProgress { level: number; top: number; rounds: number }
+export type FocusProgressMap = Partial<Record<FocusGame, FocusProgress>>;
 
 // ---------- Paralleles Kettenrechnen (Multi-Chain Working Memory) ----------
 export interface ParallelChain {
