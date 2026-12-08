@@ -1,1 +1,76 @@
-/* Denkspiele v17 · Spannen-Spiele: Zahlen merken, Leuchtfolge, Muster merken (PLAN-v17 §2.1–2.3) – Spielfeld (src/views/drill/boards-span.ts) */
+/* Denkspiele v17 · Spannen-Spiele: Zahlen merken, Leuchtfolge, Muster merken (PLAN-v17 §2.3–2.5) – Spielfeld (src/views/drill/boards-span.ts).
+   Bereichsfarbe Gedächtnis (--dom aus .dom-gedaechtnis). Zustände nie nur durch Farbe: Punkt = leuchtet, Haken = gefunden,
+   Kreuz = daneben, Nummern = Lösung. Leuchten ist ein Farbwechsel ohne Bewegung; nur die Zeitlinie läuft (bei
+   „Bewegung reduzieren“ ausgeblendet). */
+@layer views {
+  .drill-score.is-len::after { content:none; }
+
+  .span-board { container-type:inline-size; width:100%; gap:var(--space-3); }
+  .span-body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-4); width:100%; min-height:0; }
+  .span-dock { align-items:center; justify-content:center; min-height:44px; }
+  .span-dock.is-wait { opacity:.45; }
+  .span-hint { margin:0; font-size:var(--text-md); font-weight:var(--weight-semibold); text-align:center; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+  /* Dünne Linie: restliche Anzeigezeit */
+  .span-bar { width:min(100%, 280px); height:4px; border-radius:2px; background:var(--surface-2); overflow:hidden; }
+  .span-bar > i { display:block; width:100%; height:100%; background:var(--dom, var(--accent)); transform-origin:left center; animation:span-bar var(--ms, 1s) linear forwards; }
+  @keyframes span-bar { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+
+  /* ---------- Zahlen merken ---------- */
+  .dg-body { flex:1; }
+  .dg-num { display:flex; flex-direction:column; align-items:center; gap:.15em; font-size:min(56px, calc(100cqi / (var(--n, 4) * .74))); font-weight:var(--weight-bold); line-height:1.1; font-variant-numeric:tabular-nums; }
+  .dg-line { display:flex; justify-content:center; }
+  .dg-digit { display:inline-block; min-width:.66em; text-align:center; }
+  .dg-digit.is-off { text-decoration:underline; text-decoration-thickness:.08em; text-underline-offset:.14em; text-decoration-color:var(--warn); }
+  .dg-ok { margin:0; font-size:var(--text-xl); font-weight:var(--weight-bold); text-align:center; }
+  .dg-reveal { display:flex; flex-direction:column; gap:var(--space-4); width:100%; align-items:center; }
+  .dg-row { display:flex; flex-direction:column; align-items:center; gap:var(--space-1); }
+  .dg-row .dg-num { font-size:min(40px, calc(100cqi / (var(--n, 4) * .74))); }
+  .dg-row:not(.is-right) .dg-num { color:var(--muted); }
+  .dg-label { font-size:var(--text-sm); font-weight:500; color:var(--muted); }
+  .dg-field { flex:none; width:min(100%, 360px); justify-content:center; font-size:min(32px, calc(100cqi / (var(--n, 4) * .72))); }
+  .dg-field .train-input { text-align:center; letter-spacing:.04em; }
+
+  /* ---------- Raster (Leuchtfolge, Muster) ---------- */
+  .sp-grid {
+    display:grid; grid-template-columns:repeat(var(--n, 3), minmax(0, 1fr)); gap:clamp(4px, 1.6cqi, 10px);
+    width:min(100%, 360px, calc(100dvh - 330px)); min-width:200px; margin:0 auto;
+  }
+  .sp-grid[class*="is-pattern"] { gap:clamp(3px, 1.2cqi, 8px); }
+  .sp-cell {
+    position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:1; min-width:0; margin:0; padding:0;
+    border:2px solid var(--border); border-radius:var(--radius-key); background:var(--surface); color:var(--text);
+    box-shadow:var(--shadow-1); font-size:clamp(14px, 4.2cqi, 24px); font-weight:var(--weight-bold); line-height:1;
+    cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+    transition:background-color var(--dur-state) var(--ease-out), border-color var(--dur-state) var(--ease-out);
+  }
+  .sp-cell:disabled { cursor:default; opacity:1; color:var(--text); }
+  .sp-cell:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .sp-mark { display:block; pointer-events:none; text-align:center; word-spacing:.2em; }
+  .sp-cell.is-lit, .sp-cell.is-tap { border-color:var(--dom-fill, var(--dom, var(--accent))); background:var(--dom-fill, var(--dom, var(--accent))); color:var(--bg); }
+  .sp-cell.is-lit .sp-mark { font-size:1.2em; }
+  .sp-cell.is-found { border-color:var(--dom-fill, var(--dom, var(--accent))); background:var(--dom-tint, var(--surface-2)); }
+  .sp-cell.is-wrong { border-color:var(--warn); background:var(--warn-soft); }
+  .sp-cell.is-reveal { border-color:var(--dom-fill, var(--dom, var(--accent))); background:var(--dom-tint, var(--surface-2)); }
+  .sp-cell.is-miss { border-color:var(--warn); background:var(--warn-soft); }
+  .sp-cell.is-miss::after { content:"\2715"; position:absolute; color:var(--warn); font-size:1em; }
+  .sp-cell.is-miss:not(.is-reveal)::after { inset:0; display:flex; align-items:center; justify-content:center; font-size:1.3em; }
+  .sp-cell.is-miss.is-reveal::after { top:2px; right:4px; font-size:.7em; }
+  .sp-grid .sp-cell:not(:disabled):active { background:var(--surface-2); }
+  .sp-grid .sp-cell.is-tap:not(:disabled):active { background:var(--dom-fill, var(--dom, var(--accent))); }
+
+  /* Niedrige Telefone (375 × 667): Raster und Zahl dürfen nicht scrollen */
+  @media (max-height: 720px) {
+    .span-board { gap:var(--space-2); }
+    .span-body { gap:var(--space-3); }
+    .sp-grid { width:min(100%, 360px, calc(100dvh - 300px)); }
+    .dg-reveal { gap:var(--space-3); }
+    .dg-row .dg-num { font-size:min(34px, calc(100cqi / (var(--n, 4) * .74))); }
+    .span-hint { font-size:var(--text-sm); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .span-bar { display:none; }
+    .sp-cell { transition:none; }
+  }
+}
