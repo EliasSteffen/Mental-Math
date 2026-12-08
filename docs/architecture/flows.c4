@@ -71,7 +71,8 @@ views "Abläufe" {
     description '''
       Der Kern der App seit v16 (docs/PLAN-v16-gehirn-workout.md, Entwürfe in docs/design/gehirn-workout):
       Heute zeigt drei Runden, ein Tipp startet sie. Die App plant sie aus drei verschiedenen der sechs Bereiche –
-      der schwächste ist dabei, wenn er deutlich zurückliegt, sonst die am längsten nicht gespielten. Alles
+      der schwächste ist dabei, wenn er deutlich zurückliegt, sonst die am längsten nicht gespielten. Danach geht
+      es mit „Weiter mischen“ beliebig lange weiter (v17, docs/PLAN-v17-gedaechtnis-mix-rechnen.md §3). Alles
       passiert lokal; der Lauf übersteht Abbrechen und Neuladen.
     '''
 
@@ -88,13 +89,22 @@ views "Abläufe" {
       calchead.web.seiten.workout -> calchead.web.seiten.sprint 'Rechnen: playSprint(Level, Kategorie)'
       calchead.web.seiten.sprint -> calchead.core.aufgaben 'Aufgaben der Kategorie'
       calchead.web.seiten.sprint -> calchead.web.daten 'addAttempt(), addSession(sprint), gameLevels'
-      calchead.web.seiten.workout -> calchead.web.seiten.fokus 'Fokus, Gedächtnis: renderPlay(Spiel)'
+      calchead.web.seiten.workout -> calchead.web.seiten.fokus 'Fokus, Verschwinden: renderPlay(Spiel)'
       calchead.web.seiten.fokus -> calchead.web.daten 'addSession(focus:<spiel>), focusLevels'
-      calchead.web.seiten.workout -> calchead.web.seiten.denkspiele 'Logik, Sprache, Reaktion: playDrillRound(Spiel)'
+      calchead.web.seiten.workout -> calchead.web.seiten.denkspiele 'Übrige Spiele (Gedächtnis, Rechnen, Logik, Sprache, Reaktion): playDrillRound(Spiel)'
       calchead.web.seiten.denkspiele -> calchead.web.daten 'addSession(drill:<spiel>), gameLevels'
       calchead.web.seiten.workout -> calchead.web.features.workout 'saveRun(): Ergebnis der Runde'
     }
     calchead.web.seiten.workout -> calchead.core.gehirn 'Profil vorher → nachher'
+    lernende -> calchead.web.seiten.workout 'tippt „Weiter mischen“'
+    loop 'je Extra-Runde, bis „Fertig“' {
+      calchead.web.seiten.workout -> calchead.core.gehirn 'nextMixRound(Lauf, Profil), appendMixRound()' {
+        notes 'Seed mix:<Tag>:<n>; nie zweimal derselbe Bereich, jede dritte Extra-Runde in den schwächsten Bereich.'
+      }
+      calchead.web.seiten.workout -> calchead.web.seiten.denkspiele 'Runde spielen (wie oben)'
+      calchead.web.seiten.workout -> calchead.web.features.workout 'saveRun()'
+    }
+    calchead.web.seiten.workout -> calchead.core.gehirn 'Bilanz: alle Runden des Tages, Profil vorher → nachher'
     calchead.web.daten -> calchead.offlineSync.repository 'Datensätze + Outbox (Sync wie nach jeder Runde)'
 
     // Container als Rahmen

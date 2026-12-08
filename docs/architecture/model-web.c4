@@ -95,16 +95,20 @@ model {
           link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/views/focus 'views/focus/'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/FOKUS-SPIELE.md 'Fokus-Spiele'
         }
-        denkspiele = component 'Denkspiele' {
+        denkspiele = component 'Spiele mit Runde' {
           technology '#/spiel/<id> · views/drill/'
-          summary 'Logik (Zahlenfolgen, Waage), Sprache (Wortsalat, Gegenteil), Reaktion (Pfeile, Los / Stopp): 60 Sekunden, je Spiel eine Leiter mit Level 1–20.'
+          summary 'Denk-, Gedächtnis- und Rechenspiele mit Leiter 1–20: Logik, Sprache, Reaktion (60 s); Zahlen merken, Leuchtfolge, Muster merken (Spanne, bis 3 Fehler), Schon gesehen?; Kette, Schätzen, Stimmt das?, Was ist größer?, Zahlenziel.'
           description '''
-            `play.ts` führt die Runde (Countdown, Uhr, Pause beim Verlassen, Tastatur, Auflösung nach Fehlern),
-            `boards.ts` baut je Spiel Aufgabe und Eingabe, `index.ts` zeigt Einführung und Ergebnis und speichert
-            Runde (`drill:<spiel>`) und Level (`gameLevels`). Das Workout nutzt `playDrillRound()`.
+            `play.ts` führt die Runde (Countdown, Uhr, Pause beim Verlassen, Tastatur, Auflösung nach Fehlern; seit
+            v17 weiches Ende für Spannen-Spiele: der laufende Versuch wird zu Ende gespielt), `boards.ts` registriert
+            die Spielfelder, je Gruppe eine Datei (`boards-span`, `-seen`, `-calc`, `-check`, `-target`, gemeinsame
+            Bausteine in `boards-kit.ts`), `index.ts` zeigt Einführung und Ergebnis (Spannen-Spiele: Länge und
+            Rekord) und speichert Runde (`drill:<spiel>`) und Level (`gameLevels`). Das Workout nutzt
+            `playDrillRound()`.
           '''
           link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/views/drill 'views/drill/'
           link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v16-gehirn-workout.md 'Plan v16'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v17-gedaechtnis-mix-rechnen.md 'Plan v17'
         }
         training = component 'Trainingsrunde' {
           technology '#/train/<modus> · views/train/'
@@ -269,7 +273,7 @@ model {
   calchead.web.router -> calchead.web.seiten.workout 'Workout starten'
   calchead.web.router -> calchead.web.seiten.sprint 'Sprint starten'
   calchead.web.router -> calchead.web.seiten.fokus 'Fokus- oder Gedächtnis-Spiel starten'
-  calchead.web.router -> calchead.web.seiten.denkspiele 'Denkspiel starten'
+  calchead.web.router -> calchead.web.seiten.denkspiele 'Spiel starten (#/spiel/<id>)'
   calchead.web.router -> calchead.web.seiten.training 'Runde starten (Frei üben, Case, Einstufung)'
   calchead.web.router -> calchead.web.seiten.fortschritt 'Profil → Fortschritt, Erfolge'
   calchead.web.router -> calchead.web.seiten.wettkampf 'Spiele → Mit Freunden'
@@ -293,7 +297,7 @@ model {
   calchead.web.seiten.workout -> calchead.web.features.workout 'Lauf laden, nach jeder Runde speichern'
   calchead.web.seiten.workout -> calchead.web.seiten.sprint 'Rechen-Runde (playSprint)'
   calchead.web.seiten.workout -> calchead.web.seiten.fokus 'Fokus- oder Gedächtnis-Runde (renderPlay)'
-  calchead.web.seiten.workout -> calchead.web.seiten.denkspiele 'Logik-, Sprach- oder Reaktions-Runde (playDrillRound)'
+  calchead.web.seiten.workout -> calchead.web.seiten.denkspiele 'Runde eines Spiels mit Runde (playDrillRound)'
   calchead.web.seiten.workout -> calchead.core.gehirn 'Profil vorher → nachher'
 
   calchead.web.seiten.sprint -> calchead.core.gehirn 'Level-Leiter, Ziel je Level'
@@ -303,7 +307,7 @@ model {
   calchead.web.seiten.fokus -> calchead.core.gehirn 'Spiel → Bereich'
   calchead.web.seiten.fokus -> calchead.web.daten 'Runde, focusLevels'
 
-  calchead.web.seiten.denkspiele -> calchead.core.gehirn 'Leiter, Ziel je Level, Aufgaben je Stufe'
+  calchead.web.seiten.denkspiele -> calchead.core.gehirn 'Leiter, Ziel je Level, Spanne, Aufgaben je Stufe'
   calchead.web.seiten.denkspiele -> calchead.web.daten 'Runde (drill:<spiel>), gameLevels'
 
   calchead.web.seiten.spiele -> calchead.core.gehirn 'Bereiche, Spiele, Werte, zuletzt gespielt'
@@ -313,7 +317,7 @@ model {
   calchead.web.seiten.lernen -> calchead.web.features.ki 'Methode erklären lassen'
   calchead.web.seiten.lernen -> calchead.core.gehirn 'Bereiche und Spiele, Level-Stand'
   calchead.web.seiten.lernen -> calchead.web.seiten.fokus 'Spiel starten'
-  calchead.web.seiten.lernen -> calchead.web.seiten.denkspiele 'Denkspiel starten'
+  calchead.web.seiten.lernen -> calchead.web.seiten.denkspiele 'Spiel starten'
 
   calchead.web.seiten.fortschritt -> calchead.core.motivation 'Orden, Quests, Serie'
   calchead.web.seiten.fortschritt -> calchead.core.bewertung 'Meisterung, Statistik, Fehlermuster'
