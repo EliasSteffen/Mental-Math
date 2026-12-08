@@ -21,7 +21,7 @@ import { renderPlay } from './focus/play.ts';
 import { recordFocusRound } from './focus/result.ts';
 import { playSprint, sprintGoalText, sprintLevel } from './sprint.ts';
 import { sprintSpec } from '../core/sprint.ts';
-import { drillSpec, isDrillGame } from '../core/drill.ts';
+import { drillKind, drillSpec, isDrillGame } from '../core/drill.ts';
 import { drillGoalText, drillLevel, playDrillRound } from './drill/index.ts';
 import { domainName, gameSub, ladderOf, roundMinutes, roundTitle } from './game-info.ts';
 import { go, setCleanup } from '../router.ts';
@@ -39,6 +39,7 @@ function roundBar(run: WorkoutRun): HTMLElement {
 /** Ergebniszeile einer Runde: „14 richtig · 2 falsch“ (Sprint, Denkspiele) bzw. „24 von 24“. */
 function resultLine(r: RoundResult): string {
   if (r.skipped) return t('brain.skipped');
+  if (r.best !== undefined) return r.best > 0 ? t('brain.resultSpan', { n: r.best }) : t('drill.spanNone');
   return r.game === 'sprint' || isDrillGame(r.game)
     ? t('brain.resultSprint', { correct: r.correct, wrong: Math.max(0, r.n - r.correct) })
     : t('brain.resultFound', { correct: r.correct, n: r.n });
@@ -150,7 +151,10 @@ export function renderWorkout(): void {
       const game = round.game;
       dispose = playDrillRound({
         game,
-        onDone: (r) => finishRound({ game, from: r.from, to: r.to, correct: r.score.correct, n: r.score.correct + r.score.wrong }),
+        onDone: (r) => finishRound({
+          game, from: r.from, to: r.to, correct: r.score.correct, n: r.score.correct + r.score.wrong,
+          ...(drillKind(game) === 'span' ? { best: r.detail.best ?? 0 } : {}),
+        }),
         onExit: () => go('#/'),
       });
       return;

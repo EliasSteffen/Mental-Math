@@ -2,11 +2,11 @@
 // (#/lernen/spiel/<spiel>: Worum es geht, So spielst du, Level, Tipp, Was das Spiel übt) und der Artikel
 // „Was Gehirntraining kann – und was nicht“ (#/lernen/wissen/training). Rechnen erklären die Methoden (views/lernen.ts).
 // Ein Spiel erscheint hier, sobald es in GUIDED steht und Texte in i18n/locales/*/wissen.ts hat (seit B2 auch die
-// Denkspiele aus Logik, Sprache und Reaktion).
+// Denkspiele aus Logik, Sprache und Reaktion, seit v17 alle Denkspiele inklusive Gedächtnis und Rechnen).
 import type { DrillGame, FocusGame, Settings } from '../types.ts';
 import { ACTIVE_DOMAINS, gamesOf, domainOf, type DomainId, type GameInfo } from '../core/domains.ts';
 import { FOCUS_MAX_LEVEL, NEW_PROGRESS } from '../core/focus.ts';
-import { DRILL_MAX_LEVEL, NEW_DRILL, isDrillGame } from '../core/drill.ts';
+import { DRILL_GAMES, DRILL_MAX_LEVEL, NEW_DRILL, drillDurationS, drillKind, isDrillGame } from '../core/drill.ts';
 import { getSettings } from '../data/storage.ts';
 import { h } from '../ui/dom.ts';
 import { backLink, card, fold, group, insight, largeTitle, list, row } from '../ui/kit.ts';
@@ -19,7 +19,7 @@ import { domainName, gameSub, gameTitle, gameValue } from './game-info.ts';
 
 /** Spiele mit Erklärseite (Fokus-, Gedächtnis- und Denkspiele). Die Reihenfolge in der Liste kommt aus GAMES. */
 type GuidedGame = FocusGame | DrillGame;
-const GUIDED: readonly GuidedGame[] = ['vanish', 'chimp', 'grid', 'rings', 'fly', 'sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo'];
+export const GUIDED: readonly GuidedGame[] = ['vanish', 'chimp', 'grid', 'rings', 'fly', ...DRILL_GAMES];
 const isGuided = (x: unknown): x is GuidedGame => typeof x === 'string' && (GUIDED as readonly string[]).includes(x);
 const ARTICLE = 'training';
 
@@ -96,12 +96,20 @@ function statusText(game: GuidedGame, s: Settings): string {
   if (p.rounds === 0) return t('wissen.notPlayed');
   return [
     t('wissen.levelOf', { n: p.level, max: isDrillGame(game) ? DRILL_MAX_LEVEL : FOCUS_MAX_LEVEL }),
-    p.top > 0 ? t('wissen.recordLevel', { n: p.top }) : null,
+    isDrillGame(game) && drillKind(game) === 'span'
+      ? (p.best ? t('wissen.recordLen', { n: p.best }) : null)
+      : p.top > 0 ? t('wissen.recordLevel', { n: p.top }) : null,
     p.rounds === 1 ? t('wissen.roundsOne') : t('wissen.rounds', { n: p.rounds }),
   ].filter(Boolean).join(' · ');
 }
 
 const text = (p: string): HTMLElement => h('p', { class: 'method-text' }, p);
+
+/** Wie das Level steigt: Fokus-Spiele, Denkspiele mit Ziel je Runde, v17 Spannen-Spiele. */
+function ladderText(game: GuidedGame): string {
+  if (!isDrillGame(game)) return t('wissen.ladder');
+  return drillKind(game) === 'span' ? t('wissen.ladderSpan') : t('wissen.ladderDrill', { s: drillDurationS(game) });
+}
 
 function gameNodes(game: GuidedGame, back: boolean): HTMLElement[] {
   const d = domainOf(game);
@@ -114,7 +122,7 @@ function gameNodes(game: GuidedGame, back: boolean): HTMLElement[] {
     group(t('wissen.ideaTitle'), card([text(t(`wissen.${game}.idea`))])),
     group(t('wissen.howTitle'), card([stepsList([1, 2, 3].map((i) => t(`wissen.${game}.step${i}`)))])),
     group(game === 'chimp' ? t('wissen.seriesTitle') : t('wissen.levelTitle'),
-      card([text(t(`wissen.${game}.level`)), game === 'chimp' ? null : text(t(isDrillGame(game) ? 'wissen.ladderDrill' : 'wissen.ladder'))])),
+      card([text(t(`wissen.${game}.level`)), game === 'chimp' ? null : text(ladderText(game))])),
     insight({ icon: 'bulb', tone: 'accent', title: t('wissen.tipTitle'), text: t(`wissen.${game}.tip`) }),
     group(t('wissen.claimTitle'), card([text(t(`wissen.claim.${d}`))]),
       list([row({ icon: 'info', label: t('wissen.articleTitle'), sub: t('wissen.articleSub'), href: pickHref({ kind: 'article' }) })])),

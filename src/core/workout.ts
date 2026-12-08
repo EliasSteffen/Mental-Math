@@ -129,6 +129,8 @@ export interface RoundResult {
   to: number;
   correct: number;
   n: number;
+  /** v17 Spannen-Spiele: längste geschaffte Länge (0 = keine) */
+  best?: number;
   /** Übersprungen (zählt nicht als Runde) */
   skipped?: true;
 }
@@ -177,7 +179,11 @@ export function parseRun(raw: unknown, day: string): WorkoutRun | null {
   const results: RoundResult[] = [];
   for (const r of raw.results) {
     if (!isObj(r) || !isGame(r.game) || !isInt(r.from, 1, 20) || !isInt(r.to, 1, 20) || !isInt(r.correct, 0, 1000) || !isInt(r.n, 0, 1000)) return null;
-    results.push({ game: r.game, from: r.from, to: r.to, correct: r.correct, n: r.n, ...(r.skipped === true ? { skipped: true as const } : {}) });
+    results.push({
+      game: r.game, from: r.from, to: r.to, correct: r.correct, n: r.n,
+      ...(isInt(r.best, 0, 99) ? { best: r.best } : {}),
+      ...(r.skipped === true ? { skipped: true as const } : {}),
+    });
   }
   const extra = isDomainId(raw.plan.extra) ? raw.plan.extra : null;
   const run: WorkoutRun = { plan: { day, rounds, extra }, results: results.slice(0, rounds.length) };

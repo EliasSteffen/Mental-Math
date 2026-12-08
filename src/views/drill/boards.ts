@@ -3,125 +3,25 @@
 // Zahlenfolgen, Waage: Zahl tippen (Tastenfeld wie im Training, stimmt die Zahl, zählt sie sofort). Wortsalat:
 // Buchstaben-Kacheln. Gegenteil: vier Antworten (Tasten 1–4). Pfeile: links/rechts (Pfeiltasten). Los/Stopp: eine große
 // Tippfläche (Leertaste), fester Takt.
-import type { LangCode } from '../../types.ts';
-import type { DrillSpec } from '../../core/drill.ts';
-import type { Rng } from '../../core/drill/util.ts';
+import type { DrillGame } from '../../types.ts';
 import { sequenceTrial } from '../../core/drill/sequence.ts';
 import { balanceTrial, type PanItem, type Scale, type Shape } from '../../core/drill/balance.ts';
 import { anagramAccepts, anagramTrial, type AnagramTrial } from '../../core/drill/anagram.ts';
 import { oppositeTrial } from '../../core/drill/opposite.ts';
 import { flankerTrial, type Dir } from '../../core/drill/flanker.ts';
 import { gonogoSchedule, gonogoShapeOnly, type GonogoTally } from '../../core/drill/gonogo.ts';
-import { parseAnswer } from '../../core/numbers.ts';
-import { getSettings } from '../../data/storage.ts';
 import { h, svg } from '../../ui/dom.ts';
 import { button, icon } from '../../ui/kit.ts';
-import { numpad, useKeypad } from '../../ui/keypad.ts';
 import { haptic } from '../../ui/fx.ts';
 import { t } from '../../i18n/index.ts';
+import { fmt, numberEntry, type DrillBoard, type DrillCtx } from './boards-kit.ts';
+import { SPAN_BOARDS } from './boards-span.ts';
+import { SEEN_BOARDS } from './boards-seen.ts';
+import { CALC_BOARDS } from './boards-calc.ts';
+import { CHECK_BOARDS } from './boards-check.ts';
+import { TARGET_BOARDS } from './boards-target.ts';
 
-export interface DrillCtx {
-  spec: DrillSpec;
-  rng: Rng;
-  lang: LangCode;
-  /** Eingaben annehmen? (läuft, keine Pause, keine Rückmeldung gerade) */
-  active(): boolean;
-  /** Antwort werten; reveal = richtige Lösung als Text (bei falsch angezeigt) */
-  answer(ok: boolean, reveal?: string): void;
-  /** Überspringen: zählt nicht, zeigt die Lösung, dann die nächste Aufgabe */
-  skip?(reveal: string): void;
-  /** Runde vorbei (nur selbst getaktete Spiele) */
-  finish(): void;
-  /** Text für Screenreader */
-  say(text: string): void;
-  later(fn: () => void, ms: number): void;
-}
-
-/** Zusatzwerte fürs Ergebnis (Los/Stopp: Fehlerarten und Reaktionszeit). */
-export interface DrillDetail {
-  misses?: number;
-  falseAlarms?: number;
-  /** Mittlere Reaktionszeit der Treffer (ms) */
-  rtMs?: number;
-}
-
-export interface DrillBoard {
-  stage: HTMLElement;
-  dock: HTMLElement;
-  /** Nächste Aufgabe zeigen (auch die erste) */
-  next(): void;
-  /** Taste behandeln; true = verbraucht */
-  key?(e: KeyboardEvent): boolean;
-  pause?(): void;
-  resume?(): void;
-  stop?(): void;
-  /** Eigene Rundendauer (Los/Stopp) statt 60 s */
-  durationMs?: number;
-  /** Meldet Durchgänge und Ende selbst; keine Pause zwischen den Aufgaben */
-  selfPaced?: boolean;
-  detail?(): DrillDetail;
-}
-
-const fmt = (n: number): string => (n < 0 ? `−${Math.abs(n)}` : String(n));
-
-/* ---------- Zahl eintippen (Zahlenfolgen, Waage) ---------- */
-
-interface NumberEntry {
-  field: HTMLElement;
-  dock: HTMLElement;
-  /** Neue Aufgabe: Feld leeren, richtige Antwort merken */
-  reset(answer: number): void;
-  focus(): void;
-}
-
-/**
- * Antwortfeld mit Tastenfeld (Touch bzw. Einstellung „an“) oder Prüfen-Knopf; dazu „Weiter“ zum Überspringen.
- * Stimmt die getippte Zahl, zählt sie sofort (wie im Sprint); Prüfen bzw. Enter wertet eine falsche Zahl als Fehler.
- */
-function numberEntry(ctx: DrillCtx): NumberEntry {
-  const s = getSettings();
-  const kp = useKeypad(s.keypad);
-  let answer = 0;
-  const input = h('input', {
-    type: 'text', class: 'train-input num', inputmode: kp ? 'none' : 'numeric', autocomplete: 'off', enterkeyhint: 'done',
-    'aria-label': t('common.answer'), spellcheck: 'false', autocapitalize: 'off', placeholder: ' ',
-  });
-  const field = h('div', { class: `train-field num drill-field${kp ? ' is-kp' : ''}` }, input, h('span', { class: 'train-caret', 'aria-hidden': 'true' }));
-  const submit = (): void => {
-    if (!ctx.active() || input.value.trim() === '') return;
-    const v = parseAnswer(input.value);
-    if (v === null) return;
-    ctx.answer(v === answer, fmt(answer));
-  };
-  input.addEventListener('input', () => {
-    if (!ctx.active() || input.value.trim() === '') return;
-    if (parseAnswer(input.value) === answer) ctx.answer(true);
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); submit(); }
-  });
-  const skip = button({ label: t('drill.skip'), kind: 'quiet', onClick: () => ctx.skip?.(fmt(answer)) });
-  const top = h('div', { class: 'play-dock-top' }, skip);
-  let dockEl: HTMLElement;
-  if (kp) {
-    dockEl = h('div', { class: 'drill-entry' }, top, numpad({ input, onSubmit: submit, layout: s.numpadLayout }).el);
-  } else {
-    const check = button({ label: t('common.check'), kind: 'primary', full: true, onClick: submit });
-    const sync = (): void => { check.disabled = input.value.trim() === ''; };
-    input.addEventListener('input', sync);
-    sync();
-    dockEl = h('div', { class: 'drill-entry' }, top, check);
-  }
-  return {
-    field, dock: dockEl,
-    reset(a) {
-      answer = a;
-      input.value = '';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    },
-    focus() { input.focus({ preventScroll: true }); },
-  };
-}
+export type { DrillBoard, DrillCtx, DrillDetail } from './boards-kit.ts';
 
 /* ---------- Zahlenfolgen ---------- */
 
@@ -465,11 +365,17 @@ function gonogoBoard(ctx: DrillCtx): DrillBoard {
   };
 }
 
-export const BOARDS: Record<DrillSpec['game'], (ctx: DrillCtx) => DrillBoard> = {
+/** Alle Spielfelder; v17-Gruppen je eigene Datei (boards-span, -seen, -calc, -check, -target). */
+export const BOARDS: Record<DrillGame, (ctx: DrillCtx) => DrillBoard> = {
   sequence: sequenceBoard,
   balance: balanceBoard,
   anagram: anagramBoard,
   opposite: oppositeBoard,
   flanker: flankerBoard,
   gonogo: gonogoBoard,
+  ...SPAN_BOARDS,
+  ...SEEN_BOARDS,
+  ...CALC_BOARDS,
+  ...CHECK_BOARDS,
+  ...TARGET_BOARDS,
 };

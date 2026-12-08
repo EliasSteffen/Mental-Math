@@ -1,4 +1,9 @@
 // Namespace 'wissen' (English) – Learn tab: focus, memory and brain games explained (src/views/lernen-games.ts).
+import { wissenSpan } from './drill-span.ts';
+import { wissenSeen } from './drill-seen.ts';
+import { wissenCalc } from './drill-calc.ts';
+import { wissenCheck } from './drill-check.ts';
+import { wissenTarget } from './drill-target.ts';
 export const wissen = {
   learnSub: 'Methods for {n} task types and every game explained',
   searchPlaceholder: 'Search method or game',
@@ -20,7 +25,7 @@ export const wissen = {
   ladder: 'You don’t set the level. Find every number: one level up, or two up to level 8 if you finish in half the time without a miss. Find at least three quarters: the level stays. Fewer: one level down. Too many misses keep you on your level even if you find them all.',
   'claim.fokus': 'With practice you find numbers faster and keep moving targets in view better – in exactly these games. There is no evidence that this carries over to focus in everyday life. Treat it as a warm-up for your head.',
   'claim.gedaechtnis': 'With practice you remember more positions and more numbers – in exactly these games. Reviews show that working-memory training mainly improves the trained task, not arithmetic, reading or everyday focus.',
-  ladderDrill: 'You don’t set the level. Goal reached within 60 seconds with at most a fifth of that wrong (at least 2 mistakes are allowed): one level up. At least 70 % of the goal: the level stays. Less: one level down.',
+  ladderDrill: 'You don’t set the level. Goal reached within {s} seconds with at most a fifth of that wrong (at least 2 mistakes are allowed): one level up. At least 70 % of the goal: the level stays. Less: one level down.',
   'claim.logik': 'With practice you spot the rules in number series faster and solve balance puzzles more reliably – in exactly these games. Whether training improves reasoning in general is disputed; what is well supported is getting better at the trained task.',
   'claim.sprache': 'With practice you unscramble words faster and find opposites more reliably – in exactly these games. It keeps your vocabulary moving. That it improves everyday reading or speaking is not proven.',
   'claim.reaktion': 'With practice you react faster in these tasks and hold back wrong taps better. That this carries over to focus or self-control in daily life is not proven. Reaction times also depend on the device.',
@@ -112,4 +117,13 @@ export const wissen = {
   source3: 'Sala & Gobet (2019), Trends in Cognitive Sciences 23(1): meta-analyses on far transfer.',
   source4: 'Melby-Lervåg & Hulme (2013), Developmental Psychology 49(2): meta-analysis of working-memory training.',
   source5: 'Inoue & Matsuzawa (2007), Current Biology 17(23): numerical memory in chimpanzees.',
+  // v17: memory and math games per group from drill-*.ts
+  ...wissenSpan,
+  ...wissenSeen,
+  ...wissenCalc,
+  ...wissenCheck,
+  ...wissenTarget,
+  ladderSpan: 'You don’t set the level. Each level has a starting length: levels 1 and 2 start at 3, every second level adds one, up to 12. Odd levels show things more slowly, even levels faster. Get two lengths past the start and you go up two levels, one length past it and you go up one. Clear only the starting length and the level stays; miss even that and you go back two levels. That way the start settles at your own span.',
+  'claim.rechnen': 'With practice you calculate faster and more reliably in these tasks – that is well established, because mental arithmetic is a skill you practise directly here. In everyday life it helps wherever you calculate the same way: rounding, estimating and checking numbers.',
+  recordLen: 'Record length {n}',
 } as const;

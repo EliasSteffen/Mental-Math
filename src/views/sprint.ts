@@ -22,6 +22,7 @@ import { playDock } from './play-ui.ts';
 import { playRace, type RaceOutcome } from './race/play.ts';
 import { go, setCleanup } from '../router.ts';
 import { t } from '../i18n/index.ts';
+import { currentMathStartLevel } from '../features/math-start.ts';
 
 export interface SprintRound {
   spec: SprintSpec;
@@ -36,7 +37,8 @@ export interface SprintRound {
 
 const catName = (cat: CategoryId): string => CATEGORIES.find((c) => c.id === cat)?.name ?? cat;
 export const sprintTitle = (cat: CategoryId): string => t('brain.sprintOf', { cat: catName(cat) });
-export const sprintLevel = (): number => getSettings().gameLevels.sprint?.level ?? 1;
+/** Level des Sprints; ohne eigenen Stand ab dem Rechenwert (v17 §4.7). */
+export const sprintLevel = (): number => getSettings().gameLevels.sprint?.level ?? currentMathStartLevel();
 
 /** Kategorie, wenn niemand eine wählt: die schwächste (mit Ziel Case eine Case-Kategorie). */
 export function defaultSprintCategory(): CategoryId {

@@ -93,6 +93,7 @@ export const brain = {
   lastRoundSkipped: '{game} skipped',
   resultFound: '{correct} of {n}',
   resultSprint: '{correct} correct · {wrong} wrong',
+  resultSpan: 'Up to length {n}',
   levelFromTo: 'Level {from} → {to}',
   doneMeta: '{time} · daily goal met',
   doneRounds: 'Your rounds',

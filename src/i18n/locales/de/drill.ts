@@ -1,5 +1,10 @@
 // Namespace 'drill' (Deutsch) – v16 B2 Denkspiele (core/drill.ts, views/drill/*): Logik, Sprache, Reaktion.
 // Zugriff über t('drill.key').
+import { drillSpan } from './drill-span.ts';
+import { drillSeen } from './drill-seen.ts';
+import { drillCalc } from './drill-calc.ts';
+import { drillCheck } from './drill-check.ts';
+import { drillTarget } from './drill-target.ts';
 export const drill = {
   // Namen, Unterzeilen und Anleitung je Spiel
   'sequence.title': 'Zahlenfolgen',
@@ -24,7 +29,7 @@ export const drill = {
   goalTitle: 'Dein Ziel',
   start: 'Start',
   again: 'Nochmal',
-  meta: '{domain} · Level {n} · 60 s',
+  meta: '{domain} · Level {n} · {s} s',
   abort: 'Runde abbrechen',
   abortTitle: 'Runde abbrechen?',
   abortText: 'Die Runde wird beendet und zählt nicht.',
@@ -74,4 +79,22 @@ export const drill = {
   'gonogo.rt': 'Ø Reaktion {ms} ms',
   // Ergebnis
   resultMeta: '{wrong} falsch · Ziel {target}',
+  // v17: Spiele je Gruppe aus drill-*.ts
+  ...drillSpan,
+  ...drillSeen,
+  ...drillCalc,
+  ...drillCheck,
+  ...drillTarget,
+  // v17 Runde: vorzeitig vorbei, Spannen-Ergebnis, freie Variante
+  over: 'Runde vorbei',
+  freePractice: 'Lieber frei üben, ohne Level',
+  spanGoal: 'Du startest mit Länge {start}. Schaffst du {up}, steigt das Level.',
+  spanNone: 'Keine Länge geschafft',
+  spanMeta: '{wrong} Fehler · Start {start}',
+  spanRecord: 'Rekord {n}',
+  spanNewRecord: 'Neuer Rekord',
+  spanUpText: 'Du hast mehr als die Startlänge geschafft. Nächstes Mal geht es länger los.',
+  spanDownText: 'Die Startlänge war diesmal zu viel. Nächstes Mal geht es etwas kürzer los.',
+  spanStayText: 'Schaffst du Länge {up}, steigt das Level.',
+  spanLenAria: 'Länge {n}',
 } as const;
