@@ -2,16 +2,18 @@
 // war, was als Nächstes kommt) → Spiel (Sprint, Fokus- oder Denkspiel) → nächster Übergang → „Workout geschafft“ mit Leveln und
 // Gehirnprofil vorher → nachher. Jede gespielte Runde ist eine normale Session (Serie, Tagesziel). Der Lauf steht nach
 // jeder Runde geräte-lokal im Speicher (features/workout.ts): Wer unterbricht, macht heute dort weiter.
+// v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md §3): Nach „Workout geschafft“ hängt „Weiter mischen“ beliebig viele
+// Extra-Runden an; „Fertig“ oder ✕ in einer Extra-Runde führt zur Bilanz aller Runden des Tages.
 import type { CategoryId } from '../types.ts';
 import { ACTIVE_DOMAINS, type DomainId } from '../core/domains.ts';
 import { focusSpec } from '../core/focus.ts';
-import { nextRound, playedRounds, recordRound, runDone, type RoundResult, type WorkoutRound, type WorkoutRun } from '../core/workout.ts';
+import { dropPendingMix, extraRounds, nextRound, playedRounds, recordRound, canMix, type RoundResult, type WorkoutRound, type WorkoutRun } from '../core/workout.ts';
 import { scoreOf } from '../core/brain-profile.ts';
-import { currentProfile, saveRun, todayRun } from '../features/workout.ts';
+import { currentProfile, mixNext, saveRun, todayRun } from '../features/workout.ts';
 import { currentHabit } from '../features/habit.ts';
 import { getSettings } from '../data/storage.ts';
 import { app, appendChildren, h } from '../ui/dom.ts';
-import { button, focusHead, icon, list, row } from '../ui/kit.ts';
+import { button, focusHead, fold, icon, list, row } from '../ui/kit.ts';
 import { domainMark } from '../ui/domain.ts';
 import { tapGuard } from '../ui/dock.ts';
 import { setTitle } from '../ui/title.ts';
@@ -21,24 +23,32 @@ import { renderPlay } from './focus/play.ts';
 import { recordFocusRound } from './focus/result.ts';
 import { playSprint, sprintGoalText, sprintLevel } from './sprint.ts';
 import { sprintSpec } from '../core/sprint.ts';
-import { drillSpec, isDrillGame } from '../core/drill.ts';
+import { drillKind, drillSpec, isDrillGame } from '../core/drill.ts';
 import { drillGoalText, drillLevel, playDrillRound } from './drill/index.ts';
 import { domainName, gameSub, ladderOf, roundMinutes, roundTitle } from './game-info.ts';
 import { go, setCleanup } from '../router.ts';
 import { t } from '../i18n/index.ts';
 
-/** Leiste der Runden: je Runde ein Abschnitt in Bereichsfarbe; gespielte gefüllt, die aktuelle umrandet. */
+/** Leiste der Runden: je geplante Runde ein Abschnitt in Bereichsfarbe; gespielte gefüllt, die aktuelle umrandet.
+ * Extra-Runden (v17) wachsen nicht mit: Die Leiste bleibt bei drei Abschnitten, daneben steht der Zähler „+N“. */
 function roundBar(run: WorkoutRun): HTMLElement {
+  const base = run.plan.base;
   const at = run.results.length;
-  return h('ol', { class: 'wo-bar', 'aria-label': t('brain.roundOf', { n: Math.min(at + 1, run.plan.rounds.length), total: run.plan.rounds.length }) },
-    ...run.plan.rounds.map((r, i) => h('li', {
+  const extra = extraRounds(run);
+  const bar = h('ol', { class: 'wo-bar', 'aria-label': t('brain.roundOf', { n: Math.min(at + 1, base), total: base }) },
+    ...run.plan.rounds.slice(0, base).map((r, i) => h('li', {
       class: `wo-bar-seg dom-${r.domain}${i < at ? ' is-done' : ''}${i === at ? ' is-now' : ''}${run.results[i]?.skipped ? ' is-skipped' : ''}`,
     })));
+  if (extra === 0) return bar;
+  return h('div', { class: 'wo-bar-wrap' }, bar,
+    h('span', { class: 'wo-chip num', role: 'img', 'aria-label': t(extra === 1 ? 'brain.extraChipAriaOne' : 'brain.extraChipAria', { n: extra }) },
+      t('brain.extraChip', { n: extra })));
 }
 
 /** Ergebniszeile einer Runde: „14 richtig · 2 falsch“ (Sprint, Denkspiele) bzw. „24 von 24“. */
 function resultLine(r: RoundResult): string {
   if (r.skipped) return t('brain.skipped');
+  if (r.best !== undefined) return r.best > 0 ? t('brain.resultSpan', { n: r.best }) : t('drill.spanNone');
   return r.game === 'sprint' || isDrillGame(r.game)
     ? t('brain.resultSprint', { correct: r.correct, wrong: Math.max(0, r.n - r.correct) })
     : t('brain.resultFound', { correct: r.correct, n: r.n });
@@ -87,9 +97,31 @@ export function renderWorkout(): void {
 
   const phase = (): void => { clear(); setCleanup(clear); window.scrollTo(0, 0); };
 
+  /** Läuft gerade eine Extra-Runde (oder steht sie an)? */
+  const inExtra = (): boolean => run.results.length >= run.plan.base;
+
   function finishRound(r: RoundResult): void {
+    const wasExtra = inExtra();
     run = recordRound(run, r);
+    // Nach jeder Extra-Runde steht schon die nächste im Übergang (wird gleich mit gespeichert)
+    if (wasExtra && canMix(run)) run = mixNext(run);
     saveRun(run);
+    step();
+  }
+
+  /** „Fertig“ oder ✕ in einer Extra-Runde: offene Extra-Runde streichen, Bilanz zeigen. */
+  function finishMix(): void {
+    run = dropPendingMix(run);
+    saveRun(run);
+    showDone();
+  }
+
+  /** ✕ im Spiel: geplante Runden unterbrechen (Heute), Extra-Runden enden mit der Bilanz. */
+  const exitRound = (): void => (inExtra() ? finishMix() : go('#/'));
+
+  /** „Weiter mischen“ vom Abschluss: eine Extra-Runde anhängen, Übergang zeigen. */
+  function mixMore(): void {
+    run = mixNext(run);
     step();
   }
 
@@ -109,12 +141,16 @@ export function renderWorkout(): void {
     const s = getSettings();
     const title = h('h1', { class: 'wo-next-title', tabindex: '-1' }, roundTitle(round));
     const goBtn = button({ label: t('brain.go'), kind: 'primary', icon: 'play', full: true, onClick: () => play(round) });
+    const extra = i >= run.plan.base;
     const dock = playDock(goBtn,
-      button({ label: t('brain.skip'), kind: 'quiet', full: true, onClick: () => finishRound({ game: round.game, from: level, to: level, correct: 0, n: 0, skipped: true }) }));
+      button({ label: t('brain.skip'), kind: 'quiet', full: true, onClick: () => finishRound({ game: round.game, from: level, to: level, correct: 0, n: 0, skipped: true }) }),
+      extra ? button({ label: t('brain.mixFinish'), kind: 'quiet', full: true, n: 'workout.finish', onClick: finishMix }) : null);
     tapGuard(dock);
     app.replaceChildren();
     appendChildren(app, [
-      focusHead({ closeLabel: t('brain.exit'), href: '#/', title: t('brain.roundOf', { n: i + 1, total: run.plan.rounds.length }) }),
+      extra
+        ? focusHead({ closeLabel: t('brain.mixFinish'), onClose: finishMix, title: t('brain.extraRoundN', { n: i - run.plan.base + 1 }) })
+        : focusHead({ closeLabel: t('brain.exit'), href: '#/', title: t('brain.roundOf', { n: i + 1, total: run.plan.base }) }),
       h('div', { class: 'stage is-start wo-stage' },
         roundBar(run),
         prev && prevResult ? lastBlock(prev, prevResult) : null,
@@ -131,7 +167,7 @@ export function renderWorkout(): void {
     title.id = 'wo-next-title';
     setTitle(roundTitle(round));
     title.focus({ preventScroll: true });
-    const unbind = bindResultKeys(() => play(round), () => go('#/'));
+    const unbind = bindResultKeys(() => play(round), () => (extra ? finishMix() : go('#/')));
     dispose = unbind;
   }
 
@@ -142,7 +178,7 @@ export function renderWorkout(): void {
       dispose = playSprint({
         level: sprintLevel(), cat,
         onDone: (r) => finishRound({ game: 'sprint', from: r.from, to: r.to, correct: r.score.correct, n: r.n }),
-        onExit: () => go('#/'),
+        onExit: exitRound,
       });
       return;
     }
@@ -150,8 +186,11 @@ export function renderWorkout(): void {
       const game = round.game;
       dispose = playDrillRound({
         game,
-        onDone: (r) => finishRound({ game, from: r.from, to: r.to, correct: r.score.correct, n: r.score.correct + r.score.wrong }),
-        onExit: () => go('#/'),
+        onDone: (r) => finishRound({
+          game, from: r.from, to: r.to, correct: r.score.correct, n: r.score.correct + r.score.wrong,
+          ...(drillKind(game) === 'span' ? { best: r.detail.best ?? 0 } : {}),
+        }),
+        onExit: exitRound,
       });
       return;
     }
@@ -179,24 +218,33 @@ export function renderWorkout(): void {
       const d = after - before;
       return d === 0 ? `${after} · ${t('brain.doneProfileSame')}` : `${before} → ${after}`;
     };
+    const extra = extraRounds(run);
     const doneTitle = playedRounds(run) > 0 ? t('brain.workoutDone') : t('brain.workoutEnded');
     const title = h('h1', { class: 'play-result-title', tabindex: '-1' }, doneTitle);
     const streak = habit.streak > 0 ? t(habit.streak === 1 ? 'brain.streakTitleOne' : 'brain.streakTitle', { n: habit.streak }) : null;
-    const meta = [habit.todayDone ? t('common.goalReached') : null, streak].filter(Boolean).join(' · ');
+    const extraText = extra > 0 ? t(extra === 1 ? 'brain.extraRoundsOne' : 'brain.extraRounds', { n: extra }) : null;
+    const meta = [extraText, habit.todayDone ? t('common.goalReached') : null, streak].filter(Boolean).join(' · ');
     const rounds = run.plan.rounds.map((round, i) => {
       const r = run.results[i];
+      if (!r && i >= run.plan.base) return null;
       return row({
         leading: domainMark(round.domain, { size: 28 }), label: roundTitle(round),
         sub: r ? resultLine(r) : undefined,
         value: r && !r.skipped ? levelLine(r) : undefined,
       });
-    });
+    }).filter((x): x is HTMLElement => x !== null);
     const domains = ACTIVE_DOMAINS.map((d: DomainId) => row({
       leading: domainMark(d, { size: 28 }), label: domainName(d), value: delta(start?.domains[d], scoreOf(profile, d)),
     }));
-    const dock = playDock(
-      button({ label: t('brain.doneFinish'), kind: 'primary', full: true, href: '#/' }),
-      button({ label: t('brain.doneMore'), href: '#/spiele', full: true }));
+    // Direkt nach dem Workout: groß „Weiter mischen“, klein „Fertig“; in der Bilanz nach Extra-Runden nur „Fertig“
+    const offerMix = run.results.length === run.plan.base && canMix(run);
+    const dock = offerMix
+      ? playDock(
+        button({ label: t('brain.mixMore'), kind: 'primary', full: true, icon: 'play', n: 'workout.more', onClick: mixMore }),
+        button({ label: t('brain.mixFinish'), kind: 'quiet', full: true, href: '#/' }))
+      : playDock(
+        button({ label: t('brain.doneFinish'), kind: 'primary', full: true, href: '#/' }),
+        button({ label: t('brain.doneMore'), kind: 'quiet', full: true, href: '#/spiele' }));
     tapGuard(dock);
     app.replaceChildren();
     appendChildren(app, [
@@ -207,14 +255,16 @@ export function renderWorkout(): void {
           meta ? h('p', { class: 'play-result-meta' }, meta) : null),
         roundBar(run),
         h('h2', { class: 'group-title' }, t('brain.doneRounds')),
-        list(rounds),
+        rounds.length >= 6
+          ? fold({ label: t('brain.allRounds', { n: rounds.length }), children: [list(rounds)] })
+          : list(rounds),
         playedRounds(run) > 0 ? h('h2', { class: 'group-title' }, `${t('brain.doneProfile')} · ${delta(start?.overall, profile.overall)}`) : null,
         playedRounds(run) > 0 ? list(domains) : null),
       dock,
     ]);
     setTitle(doneTitle);
     title.focus({ preventScroll: true });
-    dispose = bindResultKeys(() => go('#/'), () => go('#/'));
+    dispose = bindResultKeys(() => (offerMix ? mixMore() : go('#/')), () => go('#/'));
   }
 
   step();

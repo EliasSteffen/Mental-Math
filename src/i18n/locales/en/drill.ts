@@ -1,5 +1,10 @@
 // Namespace 'drill' (English) – v16 B2 brain games (core/drill.ts, views/drill/*): logic, language, reaction.
 // Access via t('drill.key').
+import { drillSpan } from './drill-span.ts';
+import { drillSeen } from './drill-seen.ts';
+import { drillCalc } from './drill-calc.ts';
+import { drillCheck } from './drill-check.ts';
+import { drillTarget } from './drill-target.ts';
 export const drill = {
   'sequence.title': 'Number series',
   'sequence.sub': 'Which number comes next?',
@@ -22,7 +27,7 @@ export const drill = {
   goalTitle: 'Your goal',
   start: 'Start',
   again: 'Again',
-  meta: '{domain} · Level {n} · 60 s',
+  meta: '{domain} · Level {n} · {s} s',
   abort: 'End round',
   abortTitle: 'End this round?',
   abortText: 'The round ends and does not count.',
@@ -65,4 +70,22 @@ export const drill = {
   'gonogo.resultMeta': '{misses} missed · {falseAlarms} wrong taps',
   'gonogo.rt': 'Avg. reaction {ms} ms',
   resultMeta: '{wrong} wrong · goal {target}',
+  // v17: games per group from drill-*.ts
+  ...drillSpan,
+  ...drillSeen,
+  ...drillCalc,
+  ...drillCheck,
+  ...drillTarget,
+  // v17 round: over early, span result, free variant
+  over: 'Round over',
+  freePractice: 'Practise freely instead, without levels',
+  spanGoal: 'You start at length {start}. Reach {up} and the level goes up.',
+  spanNone: 'No length cleared',
+  spanMeta: '{wrong} mistakes · start {start}',
+  spanRecord: 'Record {n}',
+  spanNewRecord: 'New record',
+  spanUpText: 'You got past the starting length. Next time you start longer.',
+  spanDownText: 'The starting length was too much this time. Next time you start a bit shorter.',
+  spanStayText: 'Reach length {up} and the level goes up.',
+  spanLenAria: 'Length {n}',
 } as const;

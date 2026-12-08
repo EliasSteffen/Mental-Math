@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mulberry32 } from '../src/core/daily.ts';
 import {
-  DRILL_GAMES, DRILL_MAX_LEVEL, NEW_DRILL, drillCleared, drillGameOf, drillMode, drillSpec, nextDrillLevel, updateDrillProgress,
+  DRILL_GAMES, DRILL_MAX_LEVEL, NEW_DRILL, drillCleared, drillGameOf, drillMode, drillSpec, nextDrillLevel, updateDrillProgress, drillKind,
 } from '../src/core/drill.ts';
 import { sequenceTrial, SEQUENCE_RULES } from '../src/core/drill/sequence.ts';
 import { balanceTrial, panWeight, type Shape } from '../src/core/drill/balance.ts';
@@ -23,7 +23,8 @@ test('Leiter: 20 Level in fünf Stufen, Ziel steigt innerhalb der Stufe, Fehlerg
       assert.equal(s.tier, Math.floor((level - 1) / 4));
       assert.equal(s.step, (level - 1) % 4);
       assert.ok(s.target > 0 && s.allowedWrong >= 2, `${game} ${level}`);
-      if (game !== 'gonogo' && s.step > 0) assert.ok(s.target > drillSpec(game, level - 1).target, `${game} ${level}`);
+      // v17 Spannen-Spiele: Ziel = Startlänge, steigt nur alle zwei Level (eigener Test in v17-foundation.test.ts)
+      if (game !== 'gonogo' && drillKind(game) === 'count' && s.step > 0) assert.ok(s.target > drillSpec(game, level - 1).target, `${game} ${level}`);
     }
   }
   assert.equal(drillSpec('sequence', 0).level, 1);

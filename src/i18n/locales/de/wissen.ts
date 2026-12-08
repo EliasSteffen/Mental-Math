@@ -1,6 +1,11 @@
 // Namespace 'wissen' (Deutsch) – Lernen-Tab: Fokus-, Gedächtnis- und Denkspiele erklärt (src/views/lernen-games.ts).
 // Ehrlich wie die Hintergrund-Texte der Spiele: belegt ist, dass man in der geübten Aufgabe besser wird – nicht, dass
 // sich das auf den Alltag überträgt (Quellen in docs/FOKUS-SPIELE.md).
+import { wissenSpan } from './drill-span.ts';
+import { wissenSeen } from './drill-seen.ts';
+import { wissenCalc } from './drill-calc.ts';
+import { wissenCheck } from './drill-check.ts';
+import { wissenTarget } from './drill-target.ts';
 export const wissen = {
   learnSub: 'Methoden für {n} Aufgabentypen und alle Spiele erklärt',
   searchPlaceholder: 'Methode oder Spiel suchen',
@@ -23,7 +28,7 @@ export const wissen = {
   ladder: 'Das Level stellst du nicht ein. Alle Zahlen gefunden: ein Level höher, bis Level 8 sogar zwei, wenn du ohne Fehlgriff in der halben Zeit fertig bist. Mindestens drei Viertel gefunden: Das Level bleibt. Weniger: ein Level zurück. Zu viele Fehlgriffe halten dich auf dem Level, auch wenn du alle findest.',
   'claim.fokus': 'Mit Übung findest du Zahlen schneller und behältst bewegte Ziele besser im Blick – in genau diesen Spielen. Dass sich das auf Konzentration im Alltag überträgt, ist nicht belegt. Nimm es als Aufwärmen für den Kopf.',
   'claim.gedaechtnis': 'Mit Übung merkst du dir mehr Plätze und mehr Zahlen – in genau diesen Spielen. Übersichtsarbeiten zeigen: Training des Arbeitsgedächtnisses verbessert vor allem die geübte Aufgabe, nicht Rechnen, Lesen oder Konzentration im Alltag.',
-  ladderDrill: 'Das Level stellst du nicht ein. Ziel in 60 Sekunden erreicht und höchstens ein Fünftel davon falsch (mindestens 2 Fehler sind erlaubt): ein Level höher. Mindestens 70 % des Ziels: Das Level bleibt. Weniger: ein Level zurück.',
+  ladderDrill: 'Das Level stellst du nicht ein. Ziel in {s} Sekunden erreicht und höchstens ein Fünftel davon falsch (mindestens 2 Fehler sind erlaubt): ein Level höher. Mindestens 70 % des Ziels: Das Level bleibt. Weniger: ein Level zurück.',
   'claim.logik': 'Mit Übung erkennst du Regeln in Zahlenreihen schneller und löst Waagen sicherer – in genau diesen Spielen. Ob Training das schlussfolgernde Denken allgemein verbessert, ist umstritten; gut belegt ist vor allem der Übungseffekt in der geübten Aufgabe.',
   'claim.sprache': 'Mit Übung entwirrst du Wörter schneller und findest Gegenteile sicherer – in genau diesen Spielen. Das hält den Wortschatz in Bewegung. Dass es Lesen oder Sprechen im Alltag verbessert, ist nicht belegt.',
   'claim.reaktion': 'Mit Übung reagierst du in diesen Aufgaben schneller und hältst falsche Tipps besser zurück. Dass sich das auf Konzentration oder Selbstkontrolle im Alltag überträgt, ist nicht belegt. Reaktionszeiten hängen außerdem vom Gerät ab.',
@@ -122,4 +127,13 @@ export const wissen = {
   source3: 'Sala & Gobet (2019), Trends in Cognitive Sciences 23(1): Meta-Analysen zum Ferntransfer.',
   source4: 'Melby-Lervåg & Hulme (2013), Developmental Psychology 49(2): Meta-Analyse zum Arbeitsgedächtnis-Training.',
   source5: 'Inoue & Matsuzawa (2007), Current Biology 17(23): Zahlengedächtnis bei Schimpansen.',
+  // v17: Gedächtnis- und Rechen-Spiele je Gruppe aus drill-*.ts
+  ...wissenSpan,
+  ...wissenSeen,
+  ...wissenCalc,
+  ...wissenCheck,
+  ...wissenTarget,
+  ladderSpan: 'Das Level stellst du nicht ein. Jedes Level hat eine Startlänge: Level 1 und 2 beginnen bei 3, jedes zweite Level eins mehr, bis 12. Ungerade Level zeigen langsamer, gerade schneller. Schaffst du zwei Längen mehr als den Start, steigst du zwei Level, bei einer Länge mehr eins. Schaffst du nur die Startlänge, bleibt das Level; schaffst du nicht einmal sie, geht es zwei Level zurück. So pendelt sich der Start bei deiner Spanne ein.',
+  'claim.rechnen': 'Mit Übung rechnest du in diesen Aufgaben schneller und sicherer – das ist gut belegt, denn Kopfrechnen ist eine Fertigkeit, die du hier direkt übst. Im Alltag hilft es dort, wo du genauso rechnest: beim Überschlagen, Schätzen und Prüfen von Zahlen.',
+  recordLen: 'Rekord Länge {n}',
 } as const;

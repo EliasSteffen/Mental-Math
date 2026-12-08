@@ -42,6 +42,8 @@ export const TAP_IDS = [
   'games.case', 'games.free', 'games.custom', 'games.placement', 'games.duel', 'games.race', 'games.compete',
   'games.sprint', 'games.chain', 'games.estimate', 'games.parallel', 'games.grid', 'games.rings', 'games.fly', 'games.vanish', 'games.chimp',
   'games.sequence', 'games.balance', 'games.anagram', 'games.opposite', 'games.flanker', 'games.gonogo', // v16 B2: Denkspiele
+  'games.digits', 'games.lights', 'games.pattern', 'games.seen', 'games.verify', 'games.compare', 'games.target', // v17
+  'workout.more', 'workout.finish', 'today.more', // v17 Weiter mischen
   'domain.play',
 ] as const;
 export type TapId = (typeof TAP_IDS)[number];

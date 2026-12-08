@@ -4,8 +4,10 @@
 // Antwort („Richtig: 42“) – kein Shake, kein Ton (ruhiges Feedback wie in den Fokus-Spielen).
 // Anders als im Rennen hält die Uhr an, solange die App im Hintergrund oder die Rückfrage des ✕ offen ist.
 // Los/Stopp taktet sich selbst (feste Folge von Durchgängen): Es meldet jeden Durchgang und das Ende selbst.
+// v17 Spannen-Spiele (Zahlen merken, Leuchtfolge, Muster merken) enden weich: Ist die Zeit um, spielt das Spielfeld den
+// laufenden Versuch zu Ende (board.timeUp); oben rechts steht dann die aktuelle Länge statt der Richtigen (ctx.setScore).
 import type { DrillGame, LangCode } from '../../types.ts';
-import { DRILL_DOMAIN, DRILL_DURATION_S, drillSpec, type DrillScore, type DrillSpec } from '../../core/drill.ts';
+import { DRILL_DOMAIN, drillDurationS, drillSpec, type DrillScore, type DrillSpec } from '../../core/drill.ts';
 import { mulberry32 } from '../../core/daily.ts';
 import { app, appendChildren, h } from '../../ui/dom.ts';
 import { focusHead, timeLine } from '../../ui/kit.ts';
@@ -26,7 +28,13 @@ const NEXT_OK_MS = 160;
 /** Pause nach einer falschen Antwort: mit richtiger Lösung länger, damit man sie lesen kann */
 const NEXT_BAD_MS = 380;
 const NEXT_REVEAL_MS = 1100;
+/** Lange Lösungen (Zahlenziel: ganzer Rechenweg) bleiben länger stehen: je Zeichen über 12 etwas mehr, höchstens 2,6 s */
+const revealMs = (reveal: string): number => Math.min(2600, NEXT_REVEAL_MS + Math.max(0, reveal.length - 12) * 40);
 const END_HOLD_MS = 900;
+/** Weiches Ende: so lange darf der letzte Versuch nach Ablauf der Zeit höchstens noch dauern */
+const SOFT_END_MAX_MS = 60_000;
+/** Selbst getaktete Spiele: Sicherheitsnetz nach Ablauf der Zeit */
+const SELF_PACED_GRACE_MS = 2000;
 
 export interface DrillOutcome {
   spec: DrillSpec;
@@ -69,6 +77,9 @@ export function playDrill(o: DrillPlayOptions): () => void {
   let lastSecond = -1;
   let lastLineTick = -1;
   let abortDlg: { close(): void } | null = null;
+  /** Spielfeld setzt die Anzeige oben rechts selbst (ctx.setScore) */
+  let ownScore = false;
+  let timeUpSent = false;
 
   const later = (fn: () => void, ms: number): void => {
     const id = window.setTimeout(() => { timers.delete(id); if (phase !== 'stopped') fn(); }, ms);
@@ -88,12 +99,19 @@ export function playDrill(o: DrillPlayOptions): () => void {
     spec, rng, lang,
     active: () => phase === 'run' && !busy && pausedAt === null,
     answer: (ok, reveal) => answer(ok, reveal),
-    finish: () => end(),
+    finish: () => end('board'),
     say: (text) => { status.textContent = text; },
     later,
+    setScore: (text, aria) => {
+      ownScore = true;
+      score.classList.add('is-own');
+      score.textContent = text;
+      score.setAttribute('aria-label', aria);
+    },
+    timeIsUp: () => phase === 'run' && elapsed() >= durationMs,
   };
   const board: DrillBoard = BOARDS[o.game](ctx);
-  const durationMs = board.durationMs ?? DRILL_DURATION_S * 1000;
+  const durationMs = board.durationMs ?? drillDurationS(o.game) * 1000;
 
   const head = focusHead({
     closeLabel: t('drill.abort'),
@@ -134,8 +152,15 @@ export function playDrill(o: DrillPlayOptions): () => void {
     if (phase !== 'run' || pausedAt !== null) return;
     const ms = elapsed();
     paintTime(ms);
+    // Weiches Ende (Spannen-Spiele): Zeit um → laufender Versuch zu Ende, das Spielfeld beendet dann selbst
+    if (board.softEnd && ms >= durationMs && !timeUpSent) {
+      timeUpSent = true;
+      board.timeUp?.();
+      if (phase !== 'run') return;
+    }
     // Los/Stopp endet selbst nach dem letzten Durchgang; die Uhr ist dort nur Sicherheitsnetz
-    if (ms >= durationMs + (board.selfPaced ? 2000 : 0)) { end(); return; }
+    const grace = board.softEnd ? SOFT_END_MAX_MS : board.selfPaced ? SELF_PACED_GRACE_MS : 0;
+    if (ms >= durationMs + grace) { end('time'); return; }
     raf = requestAnimationFrame(frame);
   }
 
@@ -144,8 +169,10 @@ export function playDrill(o: DrillPlayOptions): () => void {
     if (phase !== 'run' || busy) return;
     if (ok) correct += 1;
     else wrong += 1;
-    score.textContent = String(correct);
-    score.setAttribute('aria-label', t('drill.scoreAria', { n: correct }));
+    if (!ownScore) {
+      score.textContent = String(correct);
+      score.setAttribute('aria-label', t('drill.scoreAria', { n: correct }));
+    }
     answerFx(ok);
     status.textContent = ok ? t('drill.right') : reveal ? t('drill.rightWas', { answer: reveal }) : t('drill.wrong');
     if (!ok) {
@@ -163,7 +190,7 @@ export function playDrill(o: DrillPlayOptions): () => void {
       stage.classList.remove('is-miss', 'is-between');
       note.textContent = '';
       if (phase === 'run') board.next();
-    }, ok ? NEXT_OK_MS : reveal ? NEXT_REVEAL_MS : NEXT_BAD_MS);
+    }, ok ? NEXT_OK_MS : reveal ? revealMs(reveal) : NEXT_BAD_MS);
   }
 
   /** Überspringen (Zahlenfolgen, Waage, Wortsalat): zählt weder richtig noch falsch, zeigt aber die Lösung. */
@@ -176,7 +203,7 @@ export function playDrill(o: DrillPlayOptions): () => void {
       busy = false;
       note.textContent = '';
       if (phase === 'run') board.next();
-    }, NEXT_REVEAL_MS);
+    }, revealMs(reveal));
   };
 
   /* ---------- Ablauf ---------- */
@@ -193,10 +220,14 @@ export function playDrill(o: DrillPlayOptions): () => void {
     else raf = requestAnimationFrame(frame);
   }
 
-  function end(): void {
+  /** reason: 'time' = Uhr abgelaufen, 'board' = Spielfeld fertig (Los/Stopp, Fehlergrenze, weiches Ende) */
+  function end(reason: 'time' | 'board'): void {
     if (phase !== 'run') return;
     phase = 'over';
-    const played = Math.min(durationMs, Math.round(elapsed()));
+    const ms = Math.round(elapsed());
+    const played = board.softEnd ? ms : Math.min(durationMs, ms);
+    // Vor Ablauf der Zeit vorbei (3 Fehler) → „Runde vorbei“ statt „Zeit um“
+    const early = reason === 'board' && ms < durationMs - 1000;
     if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
     abortDlg?.close();
     board.stop?.();
@@ -204,7 +235,7 @@ export function playDrill(o: DrillPlayOptions): () => void {
     dockEl.setAttribute('inert', '');
     stage.classList.remove('is-miss', 'is-between');
     note.textContent = '';
-    task.replaceChildren(h('p', { class: 'drill-big', 'aria-live': 'assertive' }, t('drill.timeUp')));
+    task.replaceChildren(h('p', { class: 'drill-big', 'aria-live': 'assertive' }, t(early ? 'drill.over' : 'drill.timeUp')));
     later(() => {
       const out: DrillOutcome = { spec, score: { correct, wrong }, durationMs: played, detail: board.detail?.() ?? {} };
       cleanup();

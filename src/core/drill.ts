@@ -4,11 +4,19 @@
 // Stufe macht die Aufgaben schwerer (Erzeuger in core/drill/*.ts), innerhalb einer Stufe steigt das Ziel.
 // Aufstieg: Ziel erreicht und höchstens max(2, Ziel/5) Fehler; bleibt ab 70 % des Ziels; sonst ein Level zurück.
 // Los/Stopp hat einen festen Takt: Dort ist das Ziel ein Anteil der Durchgänge (core/drill/gonogo.ts).
+// v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md): dazu Gedächtnis (Zahlen merken, Leuchtfolge, Muster merken mit der
+// Spannen-Leiter aus core/span.ts; Schon gesehen? mit dieser Leiter) und Rechnen (Kette, Schätzen, Stimmt das?, Was ist
+// größer?, Zahlenziel). Kette, Zahlenziel und die Spannen-Spiele dauern 90 s.
 import type { DrillGame, FocusProgress } from '../types.ts';
 import type { DomainId } from './domains.ts';
 import { gonogoTrials } from './drill/gonogo.ts';
+import { SPAN_STRIKES, spanStart } from './span.ts';
 
-export const DRILL_GAMES: readonly DrillGame[] = ['sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo'];
+export const DRILL_GAMES: readonly DrillGame[] = [
+  'sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo',
+  // v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md)
+  'digits', 'lights', 'pattern', 'seen', 'chain', 'estimate', 'verify', 'compare', 'target',
+];
 export const DRILL_MAX_LEVEL = 20;
 export const DRILL_DURATION_S = 60;
 
@@ -16,18 +24,41 @@ export const isDrillGame = (x: unknown): x is DrillGame => typeof x === 'string'
 
 export const DRILL_DOMAIN: Readonly<Record<DrillGame, DomainId>> = {
   sequence: 'logik', balance: 'logik', anagram: 'sprache', opposite: 'sprache', flanker: 'reaktion', gonogo: 'reaktion',
+  digits: 'gedaechtnis', lights: 'gedaechtnis', pattern: 'gedaechtnis', seen: 'gedaechtnis',
+  chain: 'rechnen', estimate: 'rechnen', verify: 'rechnen', compare: 'rechnen', target: 'rechnen',
 };
+
+/**
+ * Art der Leiter: 'count' = Richtige in fester Zeit (Ziel, auf, bleiben, ab); 'span' = Spannen-Leiter (core/span.ts):
+ * Start bei der eigenen Länge, nach jedem Treffer +1, Ende nach 3 Fehlern oder Zeit.
+ */
+export type DrillKind = 'count' | 'span';
+export const SPAN_DRILLS: readonly DrillGame[] = ['digits', 'lights', 'pattern'];
+export const drillKind = (game: DrillGame): DrillKind => (SPAN_DRILLS.includes(game) ? 'span' : 'count');
+
+/** Rundendauer in Sekunden: 60, Kette und Zahlenziel 90, Spannen-Spiele 90 (die Uhr unterbricht dort keinen Versuch). */
+export function drillDurationS(game: DrillGame): number {
+  if (drillKind(game) === 'span' || game === 'chain' || game === 'target') return 90;
+  return DRILL_DURATION_S;
+}
 
 export const drillMode = (game: DrillGame): `drill:${DrillGame}` => `drill:${game}`;
 export const drillGameOf = (mode: string): DrillGame | null => (mode.startsWith('drill:') && isDrillGame(mode.slice(6)) ? mode.slice(6) as DrillGame : null);
 
 /** Ziel auf dem ersten Level einer Stufe und Zuwachs je Level der Stufe (Richtige in 60 s). */
-const TARGET: Readonly<Record<Exclude<DrillGame, 'gonogo'>, { base: number; inc: number }>> = {
+const TARGET: Readonly<Record<Exclude<DrillGame, 'gonogo' | 'digits' | 'lights' | 'pattern'>, { base: number; inc: number }>> = {
   sequence: { base: 5, inc: 1 },
   balance: { base: 4, inc: 1 },
   anagram: { base: 5, inc: 1 },
   opposite: { base: 10, inc: 2 },
   flanker: { base: 22, inc: 3 },
+  // v17 – Startwerte, mit Nutzungsdaten nachjustieren (Plan v17 §2.6, §4)
+  seen: { base: 18, inc: 3 },
+  chain: { base: 4, inc: 1 },
+  estimate: { base: 6, inc: 1 },
+  verify: { base: 14, inc: 2 },
+  compare: { base: 12, inc: 2 },
+  target: { base: 3, inc: 1 },
 };
 
 export interface DrillSpec {
@@ -50,6 +81,10 @@ export function drillSpec(game: DrillGame, rawLevel: number): DrillSpec {
   const level = clampDrillLevel(rawLevel);
   const tier = Math.floor((level - 1) / 4);
   const step = (level - 1) % 4;
+  if (game === 'digits' || game === 'lights' || game === 'pattern') {
+    // Spannen-Leiter: „Ziel“ ist die Startlänge (core/span.ts), Fehler beenden die Runde (3)
+    return { game, level, tier, step, target: spanStart(level), allowedWrong: SPAN_STRIKES - 1 };
+  }
   if (game === 'gonogo') {
     // Fester Takt: so viele Durchgänge, wie in 60 s passen; Ziel = alle bis auf ein Zehntel
     const n = gonogoTrials(level);

@@ -6,6 +6,9 @@
   .stage.drill-stage { justify-content:flex-start; gap:var(--space-3); padding:var(--space-4) var(--gutter) var(--space-3); }
   .drill-score { font-size:var(--text-lg); font-weight:var(--weight-bold); font-variant-numeric:tabular-nums; min-width:2ch; text-align:right; margin-left:auto; }
   .drill-score::after { content:"\2009\2713"; color:var(--good); }
+  /* v17: eigene Anzeige des Spielfelds (Spannen-Spiele: „7 Ziffern“) – ohne Haken, etwas kleiner, damit der Titel Platz hat */
+  .drill-score.is-own { font-size:var(--text-md); white-space:nowrap; }
+  .drill-score.is-own::after { content:none; }
   .drill-stage + .drill-dock { transition:opacity var(--dur-state) var(--ease-out); }
   .drill-dock[inert] { opacity:.45; }
 

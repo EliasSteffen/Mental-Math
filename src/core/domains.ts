@@ -30,13 +30,22 @@ export interface GameInfo {
 /** Alle Spiele je Bereich in Anzeige-Reihenfolge. */
 export const GAMES: readonly GameInfo[] = [
   { id: 'sprint', domain: 'rechnen', href: '#/sprint', workout: true },
-  { id: 'chain', domain: 'rechnen', href: '#/chain', workout: false },
-  { id: 'estimate', domain: 'rechnen', href: '#/train/all?est=1', workout: false },
+  // v17: Kette und Schätzen mit Leiter (die freien Varianten #/chain und #/train/all?est=1 bleiben über die Einführung)
+  { id: 'chain', domain: 'rechnen', href: '#/spiel/chain', workout: true },
+  { id: 'estimate', domain: 'rechnen', href: '#/spiel/estimate', workout: true },
+  { id: 'verify', domain: 'rechnen', href: '#/spiel/verify', workout: true },
+  { id: 'compare', domain: 'rechnen', href: '#/spiel/compare', workout: true },
+  { id: 'target', domain: 'rechnen', href: '#/spiel/target', workout: true },
   { id: 'parallel', domain: 'rechnen', href: '#/parallel', workout: false },
   { id: 'grid', domain: 'fokus', href: '#/fokus?spiel=grid', workout: true },
   { id: 'rings', domain: 'fokus', href: '#/fokus?spiel=rings', workout: true },
   { id: 'fly', domain: 'fokus', href: '#/fokus?spiel=fly', workout: true },
   { id: 'vanish', domain: 'gedaechtnis', href: '#/fokus?spiel=vanish', workout: true },
+  // v17: vier Gedächtnis-Spiele (Spannen-Leiter bzw. Wiedererkennen)
+  { id: 'digits', domain: 'gedaechtnis', href: '#/spiel/digits', workout: true },
+  { id: 'lights', domain: 'gedaechtnis', href: '#/spiel/lights', workout: true },
+  { id: 'pattern', domain: 'gedaechtnis', href: '#/spiel/pattern', workout: true },
+  { id: 'seen', domain: 'gedaechtnis', href: '#/spiel/seen', workout: true },
   { id: 'chimp', domain: 'gedaechtnis', href: '#/fokus?spiel=chimp', workout: false },
   { id: 'sequence', domain: 'logik', href: '#/spiel/sequence', workout: true },
   { id: 'balance', domain: 'logik', href: '#/spiel/balance', workout: true },
@@ -58,6 +67,7 @@ export const domainOf = (id: GameId): DomainId => gameInfo(id).domain;
 
 /** Spiel einer gespeicherten Runde (Session-Modus), sonst null. Trainingsrunden (#/train) zählen nicht als Spiel. */
 export function gameOfSession(mode: Session['mode']): GameId | null {
+  // 'chain' = freie Kette (#/chain); seit v17 zählt sie wie die Leiter-Kette (drill:chain) als dasselbe Spiel
   if (mode === 'sprint' || mode === 'chain' || mode === 'parallel') return mode;
   return focusGameOf(mode) ?? drillGameOf(mode);
 }

@@ -24,4 +24,9 @@
 @import "views/goals.css"; /* v10 F */
 @import "views/brain.css"; /* v16 Gehirn-Workout */
 @import "views/drill.css"; /* v16 B2 Denkspiele */
+@import "views/drill-span.css"; /* v17 */
+@import "views/drill-seen.css"; /* v17 */
+@import "views/drill-calc.css"; /* v17 */
+@import "views/drill-check.css"; /* v17 */
+@import "views/drill-target.css"; /* v17 */
 @import "exhibit.css";

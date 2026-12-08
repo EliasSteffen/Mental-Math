@@ -323,8 +323,11 @@ export interface ChainTask { start: number; steps: Array<{ op: ChainOp; value: n
 export type FocusLadderGame = 'grid' | 'rings' | 'fly' | 'vanish';
 /** Alle Fokus-Spielarten; der Schimpansen-Test steigert sich innerhalb einer Serie selbst */
 export type FocusGame = FocusLadderGame | 'chimp';
-/** level = aktuelles Level (passt sich an, 1–20), top = höchstes geschafftes Level (0 = keins), rounds = Runden */
-export interface FocusProgress { level: number; top: number; rounds: number }
+/**
+ * level = aktuelles Level (passt sich an, 1–20), top = höchstes geschafftes Level (0 = keins), rounds = Runden;
+ * best = Rekord-Länge der Spannen-Spiele (v17: Zahlen merken, Leuchtfolge, Muster merken), sonst nicht gesetzt.
+ */
+export interface FocusProgress { level: number; top: number; rounds: number; best?: number }
 export type FocusProgressMap = Partial<Record<FocusLadderGame, FocusProgress>>;
 /** v16: Rechenspiele mit Level-Leiter (Ketten, Schätzen, Parallel folgen, docs/PLAN-v16-gehirn-workout.md §6 G2) */
 export type MathLadderGame = 'sprint';
@@ -332,7 +335,11 @@ export type MathLadderGame = 'sprint';
  * v16 B2: Denkspiele der Bereiche Logik (Zahlenfolgen, Waage), Sprache (Wortsalat, Gegenteil) und Reaktion
  * (Pfeile, Los/Stopp) – je 60 s mit Level-Leiter wie der Sprint (src/core/drill.ts).
  */
-export type DrillGame = 'sequence' | 'balance' | 'anagram' | 'opposite' | 'flanker' | 'gonogo';
+export type DrillGame = 'sequence' | 'balance' | 'anagram' | 'opposite' | 'flanker' | 'gonogo'
+  // v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md): Gedächtnis – Zahlen merken, Leuchtfolge, Muster merken (Spannen), Schon gesehen?
+  | 'digits' | 'lights' | 'pattern' | 'seen'
+  // v17: Rechnen – Kette und Schätzen mit Leiter, Stimmt das?, Was ist größer?, Zahlenziel
+  | 'chain' | 'estimate' | 'verify' | 'compare' | 'target';
 export type GameProgressMap = Partial<Record<MathLadderGame | DrillGame, FocusProgress>>;
 /** Schimpansen-Test: meiste Zahlen in einem geschafften Versuch, gespielte Serien */
 export interface ChimpStats { best: number; rounds: number }

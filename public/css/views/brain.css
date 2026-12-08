@@ -73,6 +73,14 @@
   .wo-bar-seg.is-done { background:var(--dom); }
   .wo-bar-seg.is-skipped { background:var(--dom-tint); }
   .wo-bar-seg.is-now { outline:2px solid var(--dom); outline-offset:1px; }
+  /* v17: Zähler „+N“ für Extra-Runden neben der vollen Leiste */
+  .wo-bar-wrap { display:flex; align-items:center; gap:10px; }
+  .wo-bar-wrap .wo-bar { flex:1; }
+  .wo-chip {
+    display:inline-flex; align-items:center; flex:none; padding:1px 8px; border-radius:var(--radius-pill);
+    background:var(--accent-soft); color:var(--accent); font-size:var(--text-xs); font-weight:var(--weight-semibold);
+    font-variant-numeric:tabular-nums;
+  }
   .wo-last {
     display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:var(--radius-md);
     background:var(--surface); box-shadow:var(--shadow-1);

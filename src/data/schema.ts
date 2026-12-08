@@ -159,7 +159,10 @@ export function normalizeChests(v: unknown): Settings['chests'] {
 const FOCUS_GAME_KEYS = ['grid', 'rings', 'fly', 'vanish'] as const;
 const okCount = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
 
-const MATH_GAME_KEYS = ['sprint', 'sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo'] as const;
+const MATH_GAME_KEYS = [
+  'sprint', 'sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo',
+  'digits', 'lights', 'pattern', 'seen', 'chain', 'estimate', 'verify', 'compare', 'target', // v17
+] as const;
 
 /** v16: Spiele mit Leiter wie die Fokus-Spiele (Sprint, Denkspiele): nur bekannte Spiele, Level 1–20; Kaputtes fällt weg. */
 export function normalizeGameLevels(raw: unknown): GameProgressMap {
@@ -168,7 +171,10 @@ export function normalizeGameLevels(raw: unknown): GameProgressMap {
   for (const key of MATH_GAME_KEYS) {
     const p = raw[key];
     if (isObj(p) && okCount(p.level, 1, 20) && okCount(p.top, 0, 20) && okCount(p.rounds, 0, 1_000_000)) {
-      out[key] = { level: p.level, top: p.top, rounds: p.rounds };
+      // v17: Rekord-Länge der Spannen-Spiele (1–99), sonst weglassen
+      out[key] = okCount(p.best, 1, 99)
+        ? { level: p.level, top: p.top, rounds: p.rounds, best: p.best }
+        : { level: p.level, top: p.top, rounds: p.rounds };
     }
   }
   return out;
