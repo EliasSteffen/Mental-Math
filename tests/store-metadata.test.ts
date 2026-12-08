@@ -106,13 +106,16 @@ test('öffentliches Repo: Kontaktdaten für die Prüfung und erzeugte Release No
 
 test('Fastfile: setzt die App-Namen aus name.txt vor deliver – neue Sprachen erben sonst den der Hauptsprache', () => {
   const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
-  assert.match(fastfile, /def ensure_app_names\n/);
   assert.match(fastfile, /Dir\.glob\(File\.join\(metadata_dir, '\*', 'name\.txt'\)\)/);
   assert.match(fastfile, /loc\.update\(attributes: \{ name: name \}\)/);
   assert.match(fastfile, /info\.create_app_info_localization\(attributes: \{ locale: locale, name: name \}\)/);
+  // Ohne Version in Vorbereitung gibt es keine bearbeitbare App-Information: erst die Version anlegen wie deliver (2.6.0)
+  assert.match(fastfile, /def ensure_app_names\(version\)\n/);
+  assert.match(fastfile, /app\.ensure_version!\(version, platform: ios\)/);
+  assert.match(fastfile, /info = edit_app_info\(app, version\)/);
   // Nach der Anmeldung, vor deliver (das legt sonst zuerst die Sprachen an)
   const login = fastfile.indexOf('app_store_connect_api_key(key_id:');
-  const names = fastfile.indexOf('\n    ensure_app_names\n');
+  const names = fastfile.indexOf('\n    ensure_app_names(version)\n');
   const deliver = fastfile.indexOf('\n    deliver(');
   assert.ok(login > 0 && names > login && deliver > names, 'ensure_app_names zwischen Anmeldung und deliver');
 });

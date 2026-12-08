@@ -66,16 +66,50 @@ end
 # scheitert schon das Anlegen, bevor deliver den eigenen Namen hochladen kann (2.5.0: 'Mental Math' in en-CA). Deshalb
 # vor deliver die Namen aus fastlane/metadata/<Sprache>/name.txt setzen und fehlende Sprachen gleich mit Namen anlegen.
 # Keine typografischen Anführungszeichen in dieser Datei: fastlane ersetzt sie vor dem Einlesen durch gerade.
-def ensure_app_names
+
+# Namen je Sprache aus fastlane/metadata/<Sprache>/name.txt (leere Dateien zählen nicht)
+def app_names
+  Dir.glob(File.join(metadata_dir, '*', 'name.txt')).sort.each_with_object({}) do |path, names|
+    name = File.read(path).strip
+    names[File.basename(File.dirname(path))] = name unless name.empty?
+  end
+end
+
+# Bearbeitbare App-Information (Name, Untertitel je Sprache). Die gibt es nur, solange eine Version in Vorbereitung
+# ist. Ist die letzte Version schon im Store, legt ensure_version! die neue an, wie deliver es auch tut (2.6.0: ohne
+# das brach die Einreichung hier ab). App Store Connect braucht danach einen Moment, wie bei deliver also mit Wartezeit.
+def edit_app_info(app, version)
+  info = app.fetch_edit_app_info
+  return info if info
+
+  ios = Spaceship::ConnectAPI::Platform::IOS
+  UI.message("Version #{version} in App Store Connect anlegen") if app.ensure_version!(version, platform: ios)
+  [5, 10, 20, 40].each do |wait|
+    info = app.fetch_edit_app_info
+    return info if info
+
+    UI.message("Bearbeitbare App-Information noch nicht da, nächster Versuch in #{wait} s")
+    sleep(wait)
+  end
+  app.fetch_edit_app_info
+end
+
+def ensure_app_names(version)
   app = Spaceship::ConnectAPI::App.find(APP_ID)
   UI.user_error!("App #{APP_ID} nicht in App Store Connect gefunden") unless app
-  info = app.fetch_edit_app_info
-  UI.user_error!('Keine bearbeitbare App-Information – gibt es eine Version im Status Bereit zur Einreichung?') unless info
+  info = edit_app_info(app, version)
+  wanted = app_names
+  unless info
+    # Keine Version in Vorbereitung: Dann gibt es auch nichts anzulegen, solange jede Sprache schon ihren Namen hat
+    live = app.fetch_live_app_info
+    names = live ? live.get_app_info_localizations.to_h { |l| [l.locale, l.name] } : {}
+    missing = wanted.reject { |locale, name| names[locale] == name }.keys
+    UI.user_error!("Keine bearbeitbare App-Information für #{version}, Namen fehlen oder weichen ab: #{missing.join(', ')}") unless missing.empty?
+    UI.message('App-Namen stehen schon in allen Sprachen (ohne bearbeitbare App-Information)')
+    return
+  end
   existing = info.get_app_info_localizations.to_h { |l| [l.locale, l] }
-  Dir.glob(File.join(metadata_dir, '*', 'name.txt')).sort.each do |path|
-    locale = File.basename(File.dirname(path))
-    name = File.read(path).strip
-    next if name.empty?
+  wanted.each do |locale, name|
     if (loc = existing[locale])
       next if loc.name == name
       UI.message("App-Name #{locale}: '#{loc.name}' -> '#{name}'")
@@ -140,7 +174,7 @@ platform :ios do
     UI.message("Altersfreigabe: #{rating ? 'fastlane/age_rating.json' : 'unverändert'}, Angaben beim Einreichen: #{submission ? submission.keys.join(', ') : 'keine'}")
 
     asc_login
-    ensure_app_names
+    ensure_app_names(version)
 
     deliver(
       app_identifier: APP_ID,
