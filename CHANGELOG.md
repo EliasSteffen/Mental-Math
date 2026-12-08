@@ -4,14 +4,16 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
-## [2.6.0] - 2026-12-06
+## [2.6.0] - 2026-12-08
 
-### Calchead, jetzt auch auf dem Home-Bildschirm
+### Calchead wird dein tägliches Gehirn-Workout
 
-- Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.
-- Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.
-- Im App Store steht jetzt Englisch neben Deutsch als Sprache der App. Ist dein iPhone auf Englisch eingestellt, fragt die App auch auf Englisch, ob sie deine Ergebniskarte in den Fotos sichern darf.
-- Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.
+- Neu auf Heute: das Workout des Tages. Drei kurze Runden aus Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion, abgestimmt auf dein Gehirnprofil – ein Tipp startet es. Danach hängt „Weiter mischen“ so viele Runden an, wie du magst.
+- Im neuen Tab Spiele findest du 21 kurze Spiele in sechs Bereichen, fast alle mit 20 Leveln, die sich nach jeder Runde an dich anpassen. Dein Profil zeigt dein Gehirnprofil mit einem Wert von 0 bis 100 je Bereich, und unter Lernen erklärt jede Seite, was ein Spiel trainiert.
+- Rechnen: Sprint (60 Sekunden, so viele wie möglich), Kettenrechnen, Schätzen, Stimmt das?, Was ist größer? und Zahlenziel. Die Spiele starten passend zu dem, was du im freien Training schon kannst.
+- Gedächtnis und Fokus: Zahlen merken, Leuchtfolge, Muster merken, Schon gesehen?, Verschwinden und der Schimpansen-Test – dazu Tafel, Ringe und Flug, in denen du Zahlen der Reihe nach findest.
+- Logik, Sprache und Reaktion: Zahlenfolgen und Waage, Wortsalat und Gegenteil, Pfeile und Los / Stopp.
+- Die App heißt jetzt überall Calchead, auch auf dem Home-Bildschirm und in den Mitteilungs-Einstellungen, und hat ein ruhigeres Design mit vier Tabs, zwischen denen du wischen kannst. Liga, XP und Shop pausieren vorerst. Deine Daten, deine Serie, dein Konto und alles Gekaufte bleiben.
 
 ## [2.5.3] - 2026-12-05
 
