@@ -6,7 +6,7 @@ import { getAttempts, getSessions, getSettings } from '../data/storage.ts';
 import { dayKey } from '../core/progress.ts';
 import { lastPlayed } from '../core/domains.ts';
 import { brainProfile, categoryScores, type BrainProfile } from '../core/brain-profile.ts';
-import { parseRun, planWorkout, startRun, type WorkoutPlan, type WorkoutRun } from '../core/workout.ts';
+import { appendMixRound, canMix, nextMixRound, parseRun, planWorkout, startRun, type WorkoutPlan, type WorkoutRun } from '../core/workout.ts';
 
 /** Geräte-lokal (nicht synchronisiert): Ein Lauf gehört zu diesem Gerät und diesem Tag. */
 export const WORKOUT_KEY = 'mm.workout';
@@ -56,4 +56,16 @@ export function todayRun(now: number = Date.now()): WorkoutRun {
   if (saved) return saved;
   const profile = currentProfile();
   return startRun(planFor(now, profile), profile);
+}
+
+/** v17 Weiter mischen: hängt die nächste Extra-Runde an den Lauf (wenn möglich) und speichert ihn. */
+export function mixNext(run: WorkoutRun): WorkoutRun {
+  if (!canMix(run)) return run;
+  const s = getSettings();
+  const next = appendMixRound(run, nextMixRound(run, {
+    profile: currentProfile(), lastPlayed: lastPlayed(getSessions()), catScores: currentCategoryScores(),
+    enabledCategories: s.enabledCategories, caseGoal: s.caseGoal,
+  }));
+  saveRun(next);
+  return next;
 }
