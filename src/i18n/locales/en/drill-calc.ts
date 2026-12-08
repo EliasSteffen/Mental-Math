@@ -25,7 +25,7 @@ export const wissenCalc = {
   'chain.tip': 'Say the number silently to yourself instead of trying to picture it. If you round as you go ("+ 9" means "+ 10, − 1"), you keep more time for the next step.',
   'estimate.idea': 'You estimate the result instead of working it out exactly. It counts if you are within the stated tolerance. That is often what matters at work: quickly knowing whether a number is roughly right.',
   'estimate.step1': 'Read the task and the note above it saying how precise you need to be (for example ±10 %).',
-  'estimate.step2': 'Round the numbers to easy values, calculate with them and type the result. With units such as "Mio." or "Mrd.", type the number in that unit.',
+  'estimate.step2': 'Round the numbers to easy values, calculate with them and type the result. With a unit such as M (million) or B (billion), type the number in that unit.',
   'estimate.step3': 'Press Enter or "Check" to submit. If you are off, you briefly see the exact value.',
   'estimate.level': 'The tolerance gets tighter with each tier, from ±10 % to ±4 %. More kinds of tasks join in: first multiplication and percentages, then division, later large numbers with units. Within a tier the target rises: how many estimates you need to hit in 60 seconds.',
   'estimate.tip': 'If you round one number up, round the other down. That way the errors often cancel out.',

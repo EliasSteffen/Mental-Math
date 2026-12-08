@@ -28,6 +28,8 @@ const NEXT_OK_MS = 160;
 /** Pause nach einer falschen Antwort: mit richtiger Lösung länger, damit man sie lesen kann */
 const NEXT_BAD_MS = 380;
 const NEXT_REVEAL_MS = 1100;
+/** Lange Lösungen (Zahlenziel: ganzer Rechenweg) bleiben länger stehen: je Zeichen über 12 etwas mehr, höchstens 2,6 s */
+const revealMs = (reveal: string): number => Math.min(2600, NEXT_REVEAL_MS + Math.max(0, reveal.length - 12) * 40);
 const END_HOLD_MS = 900;
 /** Weiches Ende: so lange darf der letzte Versuch nach Ablauf der Zeit höchstens noch dauern */
 const SOFT_END_MAX_MS = 60_000;
@@ -102,6 +104,7 @@ export function playDrill(o: DrillPlayOptions): () => void {
     later,
     setScore: (text, aria) => {
       ownScore = true;
+      score.classList.add('is-own');
       score.textContent = text;
       score.setAttribute('aria-label', aria);
     },
@@ -187,7 +190,7 @@ export function playDrill(o: DrillPlayOptions): () => void {
       stage.classList.remove('is-miss', 'is-between');
       note.textContent = '';
       if (phase === 'run') board.next();
-    }, ok ? NEXT_OK_MS : reveal ? NEXT_REVEAL_MS : NEXT_BAD_MS);
+    }, ok ? NEXT_OK_MS : reveal ? revealMs(reveal) : NEXT_BAD_MS);
   }
 
   /** Überspringen (Zahlenfolgen, Waage, Wortsalat): zählt weder richtig noch falsch, zeigt aber die Lösung. */
@@ -200,7 +203,7 @@ export function playDrill(o: DrillPlayOptions): () => void {
       busy = false;
       note.textContent = '';
       if (phase === 'run') board.next();
-    }, NEXT_REVEAL_MS);
+    }, revealMs(reveal));
   };
 
   /* ---------- Ablauf ---------- */

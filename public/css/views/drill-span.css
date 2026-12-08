@@ -3,7 +3,6 @@
    Kreuz = daneben, Nummern = Lösung. Leuchten ist ein Farbwechsel ohne Bewegung; nur die Zeitlinie läuft (bei
    „Bewegung reduzieren“ ausgeblendet). */
 @layer views {
-  .drill-score.is-len::after { content:none; }
 
   .span-board { container-type:inline-size; width:100%; gap:var(--space-3); }
   .span-body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-4); width:100%; min-height:0; }

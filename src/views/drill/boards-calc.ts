@@ -8,6 +8,7 @@ import { chainStepLabel } from '../../core/chain.ts';
 import { estimateAccepts, estimateTask, estimateTolerance } from '../../core/math/estimate.ts';
 import { evaluate } from '../../core/scoring.ts';
 import { fmt as fmtBig } from '../../core/numbers.ts';
+import { lw } from '../../core/l10n.ts';
 import { addAttempt } from '../../data/storage.ts';
 import { newId } from '../../data/ids.ts';
 import { h } from '../../ui/dom.ts';
@@ -138,7 +139,7 @@ function estimateBoard(ctx: DrillCtx): DrillBoard {
   let t0 = performance.now();
   const reveal = (n: number): string => {
     const unit = task?.unit ?? '';
-    return `${fmtBig(n)}${unit ? ` ${unit}` : ''}`;
+    return `${fmtBig(n)}${unit ? ` ${lw(unit)}` : ''}`;
   };
   const pct = Math.round(estimateTolerance(tier) * 100);
 
@@ -178,9 +179,10 @@ function estimateBoard(ctx: DrillCtx): DrillBoard {
     next() {
       task = estimateTask(tier, ctx.rng);
       lastGiven = null;
-      promptEl.textContent = task.prompt;
+      // Anzeige in der App-Sprache (Mio. → M); gewertet wird mit den internen Einheiten der Aufgabe
+      promptEl.textContent = lw(task.prompt);
       promptEl.classList.toggle('is-long', task.prompt.length > 22);
-      unitEl.textContent = task.unit ? t('drill.estimate.unit', { unit: task.unit }) : '';
+      unitEl.textContent = task.unit ? t('drill.estimate.unit', { unit: lw(task.unit) }) : '';
       unitEl.hidden = !task.unit;
       entry.reset(task.expected as number);
       entry.focus();

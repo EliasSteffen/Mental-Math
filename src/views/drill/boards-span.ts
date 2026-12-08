@@ -60,9 +60,8 @@ function spanBoard(ctx: DrillCtx, g: Game, make: (spec: SpanSpec) => SpanGame): 
   };
 
   const paintScore = (): void => {
+    // Der Runner zeigt eigene Anzeigen ohne Haken (der gilt für „Richtige“), siehe .drill-score.is-own
     ctx.setScore(t(`drill.${g}.len`, { n: run.len }), t('drill.spanLenAria', { n: run.len }));
-    // Kein Haken hinter der Länge (der gilt für „Richtige“)
-    document.querySelector('.drill-score')?.classList.add('is-len');
   };
 
   const proceed = (): void => {
