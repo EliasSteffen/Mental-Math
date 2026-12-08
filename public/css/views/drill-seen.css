@@ -1,1 +1,46 @@
-/* Denkspiele v17 · Schon gesehen? (PLAN-v17 §2.4) – Spielfeld (src/views/drill/boards-seen.ts) */
+/* Denkspiele v17 · Schon gesehen? (PLAN-v17 §2.6) – Spielfeld (src/views/drill/boards-seen.ts): Wortkarte, Zeitleiste
+   für das Zeitfenster (ab Stufe 2) und zwei große Knöpfe „Neu“ / „Schon gesehen“. Bereichsfarbe nur für Flächen. */
+@layer views {
+  .seen-board { gap:var(--space-5); }
+  .seen-card {
+    display:flex; align-items:center; justify-content:center; width:min(100%, 360px); min-height:132px; padding:var(--space-4);
+    border:2px solid var(--border); border-radius:var(--radius-lg); background:var(--dom-tint, var(--surface));
+  }
+  .seen-word {
+    font-size:calc(clamp(32px, 11vw, 48px) * var(--type-scale-cap, 1)); font-weight:var(--weight-bold); line-height:1.15;
+    overflow-wrap:anywhere; hyphens:auto; max-width:100%;
+  }
+  .seen-word.is-long { font-size:calc(clamp(28px, 9.5vw, 42px) * var(--type-scale-cap, 1)); }
+
+  /* Zeitfenster je Wort: dünne Leiste unter der Karte, läuft linear leer */
+  .seen-window { width:min(100%, 360px); height:6px; border-radius:var(--radius-pill, 999px); background:var(--surface-2); overflow:hidden; }
+  .seen-window[hidden] { display:block; visibility:hidden; }
+  .seen-window-bar { display:block; width:100%; height:100%; background:var(--dom, var(--muted)); transform-origin:left center; transform:scaleX(0); }
+  .seen-window.is-on .seen-window-bar { animation:seen-run var(--seen-ms, 3s) linear forwards; }
+  @keyframes seen-run { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+
+  .seen-pad { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-2); }
+  .seen-btn {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:92px; padding:var(--space-2);
+    border:2px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text); cursor:pointer;
+    font-size:var(--text-md); font-weight:var(--weight-semibold); line-height:1.2; text-align:center; touch-action:manipulation;
+    transition:var(--press-transition); -webkit-tap-highlight-color:transparent;
+  }
+  .seen-btn.is-seen { background:var(--dom-tint, var(--surface)); }
+  .seen-btn-label { text-wrap:balance; }
+  .seen-btn-key { font-size:var(--text-lg); color:var(--muted); line-height:1; }
+  @media (hover:none) { .seen-btn-key { display:none; } }
+
+  @media (max-height: 720px) {
+    .seen-board { gap:var(--space-3); }
+    .seen-card { min-height:104px; padding:var(--space-3); }
+    .seen-btn { min-height:76px; }
+  }
+  @media (min-width: 700px) and (min-height: 700px) {
+    .seen-card { min-height:170px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Die Zeitleiste ist eine Anzeige und läuft weiter; nur Übergänge entfallen */
+    .seen-btn { transition:none; }
+  }
+}
