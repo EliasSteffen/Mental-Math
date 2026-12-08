@@ -337,6 +337,9 @@ views "Abläufe" {
     lieferung.ci.appstore -> lieferung.ci.gate 'wartet auf das Release-Gate'
     lieferung.ci.gate -> apple.asc 'gleicher Git-Tree in TestFlight?'
     lieferung.ci.appstore -> lieferung.fastlane 'Store-Texte, Build zuordnen'
+    lieferung.fastlane -> apple.asc 'Version anlegen, App-Namen je Sprache setzen' {
+      notes 'Namen lassen sich nur an einer Version in Vorbereitung ändern; ist die letzte schon im Store, legt fastlane die neue zuerst an.'
+    }
     lieferung.fastlane -> apple.asc 'zur Prüfung einreichen (manuelle Veröffentlichung)'
     lieferung.ci.appstore -> lieferung.ci.pruefung 'stündliche Abfrage einschalten'
     loop 'stündlich, bis Apple entschieden hat' {
