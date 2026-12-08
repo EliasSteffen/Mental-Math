@@ -89,7 +89,10 @@ function compareBoard(ctx: DrillCtx): DrillBoard {
     ctx.answer(false, t('drill.compare.reveal', { a: trial.left.shown, b: trial.right.shown }));
   };
   return {
-    stage, dock: h('div', { class: 'chk-hint', 'aria-hidden': 'true' }, t('drill.compare.hint')),
+    // Hinweis im Dock: auf Touch-Geräten „antippen“, mit Maus und Tastatur die Pfeiltasten
+    stage, dock: h('div', { class: 'chk-hint', 'aria-hidden': 'true' },
+      h('span', { class: 'chk-hint-touch' }, t('drill.compare.hintTouch')),
+      h('span', { class: 'chk-hint-keys' }, t('drill.compare.hint'))),
     next() {
       trial = compareTrial(ctx.spec.tier, ctx.spec.step, ctx.rng);
       stage.classList.remove('is-reveal');

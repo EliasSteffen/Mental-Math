@@ -17,6 +17,7 @@ export const drillCheck = {
   'compare.cardAria': '{side}: {text}',
   'compare.reveal': '{a} gegen {b}',
   'compare.hint': 'Pfeiltasten ← → oder antippen',
+  'compare.hintTouch': 'Tippe auf die größere Karte',
 } as const;
 
 export const wissenCheck = {

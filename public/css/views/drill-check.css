@@ -43,8 +43,9 @@
   .cmp-value { min-height:1.3em; font-size:var(--text-md); font-weight:var(--weight-semibold); color:var(--muted); font-variant-numeric:tabular-nums; }
   @media (hover:hover) and (pointer:fine) { .cmp-card:hover { background:var(--dom-tint); } }
 
-  .chk-hint { min-height:var(--hit-min); display:none; align-items:center; justify-content:center; font-size:var(--text-sm); color:var(--muted); }
-  @media (hover:hover) and (pointer:fine) { .chk-hint { display:flex; } }
+  .chk-hint { min-height:var(--hit-min); display:flex; align-items:center; justify-content:center; font-size:var(--text-sm); color:var(--muted); }
+  .chk-hint-keys { display:none; }
+  @media (hover:hover) and (pointer:fine) { .chk-hint-touch { display:none; } .chk-hint-keys { display:inline; } }
 
   /* Niedrige Telefone (375 × 667) */
   @media (max-height: 720px) {

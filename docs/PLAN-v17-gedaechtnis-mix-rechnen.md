@@ -1,7 +1,7 @@
 # Plan v17 – Vier Gedächtnis-Spiele, „Weiter mischen“, Rechnen in neuen Formaten
 
 Stand: 2026-12-08 · Basis: `develop` nach v16 und den Denkspielen (Paket B2, [PLAN-v16](PLAN-v16-gehirn-workout.md)) ·
-Umsetzung in sechs Paketen (§7), jedes mit eigenem Pull Request.
+Umsetzung in sechs Paketen (§7), auf Wunsch des PO parallel gebaut und in **einem** Pull Request nach `develop` zusammengeführt (§9).
 
 ## 0. Wunsch und Entscheidungen des Product Owners (2026-12-08)
 
@@ -439,3 +439,79 @@ Jedes Paket umfasst: Kern mit Tests, Seiten, Texte DE/EN, Lernen-Seite, C4, Doku
   humanbenchmark.com nicht.
 - **Länge der Bereichslisten**: Gedächtnis und Rechnen haben dann je 6–8 Einträge. Falls das zu lang wirkt: Workout-
   Spiele zuerst, der Rest eingeklappt.
+
+## 9. Umsetzung (2026-12-08)
+
+Auf Wunsch des PO wurden alle sechs Pakete auf einmal umgesetzt: zuerst ein gemeinsames Fundament, dann je Paket ein
+eigener Zweig, parallel gebaut, am Ende zusammengeführt, gemeinsam geprüft und in einem Pull Request nach `develop`
+gebracht.
+
+### 9.1 Fundament
+
+- **Typen und Registrierung**: neun neue `DrillGame`-Kennungen, `GAMES`-Einträge (alle im Workout), Ziele je Spiel,
+  `drillKind` (`count` | `span`), `drillDurationS` (90 s für Spannen-Spiele, Kette und Zahlenziel, sonst 60 s),
+  `FocusProgress.best` für den Rekord, Tipp-Ids für Nutzungsdaten.
+- **Spannen-Leiter** `core/span.ts` wie in §2.2.
+- **Gehirnprofil**: Gedächtnis über sechs Spiele, Rechnen nach §4.8, `mathStartLevel` (§4.7) in Sprint, Denkspielen
+  und Spiele-Listen.
+- **Runner** (`views/drill/play.ts`): weiches Ende (`board.softEnd`, `timeUp()`; Sicherheitsnetz 60 s nach Ablauf),
+  eigene Anzeige oben rechts (`ctx.setScore`, ohne Haken), „Runde vorbei“, wenn ein Spielfeld vor Ablauf der Zeit
+  endet, lange Lösungen bleiben bis 2,6 s stehen.
+- **Spielfelder je Gruppe** statt `boards-memory.ts`/`boards-math.ts` (§6): `boards-span.ts`, `boards-seen.ts`,
+  `boards-calc.ts`, `boards-check.ts`, `boards-target.ts`; gemeinsame Bausteine (Schnittstelle, Zahl-Eingabe mit
+  Toleranz) in `boards-kit.ts`. Ebenso Texte (`i18n/locales/*/drill-<gruppe>.ts`, eingemischt in `drill` und
+  `wissen`) und CSS (`public/css/views/drill-<gruppe>.css`). So konnten die Pakete ohne Konflikte parallel entstehen.
+- **Ergebnis der Spannen-Spiele**: „7 Ziffern“, Rekord oder „Neuer Rekord“, eigene Level-Texte; im Workout
+  „Bis Länge 7“.
+- **Lernen** erklärt alle Denkspiele, auch Gedächtnis und Rechnen (Spannen-Leiter mit eigenem Level-Text).
+
+### 9.2 Pakete
+
+| Paket | Kern | Spielfeld | Tests |
+|---|---|---|---|
+| P1 Weiter mischen | `core/workout.ts`: `base`, `nextMixRound`, `appendMixRound`, `workoutDone`, Case-Regel | `views/workout.ts`, `views/home.ts` | `v17-mix` |
+| P2 Spannen-Spiele | `core/drill/digits.ts`, `lights.ts`, `pattern.ts` | `boards-span.ts` | `v17-span-games` |
+| P3 Schon gesehen? | `core/drill/seen.ts`, Wortlisten `words-seen-de/en.ts` (je gut 900 Wörter, 119 bzw. 189 Paare) | `boards-seen.ts` | `v17-seen` |
+| P4 Kette und Schätzen | `core/math/chain-drill.ts`, `core/math/estimate.ts` | `boards-calc.ts` | `v17-calc` |
+| P5 Stimmt das?, Was ist größer? | `core/math/verify.ts`, `core/math/compare.ts` | `boards-check.ts` | `v17-check` |
+| P6 Zahlenziel | `core/math/target.ts` (Erzeuger, Löser) | `boards-target.ts` | `v17-target` |
+
+Dazu `tests/v17-foundation.test.ts` (Leiter, Profil, Registrierung, Texte).
+
+### 9.3 Abweichungen und Entscheidungen
+
+- **Kette**: Die Leiter-Kette hat einen eigenen Erzeuger (`core/math/chain-drill.ts`); die freie Kette (`#/chain`,
+  `core/chain.ts`) bleibt unverändert und ist von der Einführung aus erreichbar („Lieber frei üben“), ebenso das freie
+  Schätzen.
+- **Leuchtfolge, Tastatur**: Im 3 × 3 liegen die Ziffern wie auf dem Ziffernblock der App (7 8 9 oben). Der Zusatz
+  „1 oben links“ in §2.4 widersprach dem Ziffernblock der App; gilt jetzt der Ziffernblock.
+- **Zahlen merken**: eigene Eingabe statt der Zahl-Eingabe, weil Zahlen ab 16 Stellen als Zahl ungenau würden.
+- **Schon gesehen?**: Die Runde endet nach 3 Fehlern; die erlaubten Fehler der Leiter (3–5) zählen nur für den
+  Aufstieg.
+- **Weiter mischen**: Seed-Nummer ist die Gesamtzahl der Runden; „Fertig“ verwirft eine angehängte, noch nicht
+  gespielte Extra-Runde (sie kommt beim nächsten „Weiter mischen“ wieder). Übersprungene Extra-Runden zählen nicht
+  im „+N“.
+- **Zahlenziel**: Auf Stufe 3–4 sucht der Erzeuger höchstens drei Schritte tief (schnell, Stufe 4 braucht trotzdem
+  mindestens drei). Der Test prüft 1.000 statt 10.000 Aufgaben. Es gibt nur die Rechenzeichen der Stufe.
+- **Schätzen** zeigt Aufgabe und Einheit in der App-Sprache (Englisch „M“ statt „Mio.“); gewertet wird wie im
+  Training.
+
+### 9.4 Geprüft
+
+- `npm run typecheck`, alle Tests, `npm run build`, `npm run arch:check` (C4: Seite „Spiele mit Runde“, Kern mit
+  `span.ts` und `core/math/`, Ablauf „Weiter mischen“).
+- Browser (Playwright, iPhone SE/13, 1024 × 768, Deutsch und Englisch): alle neun Spiele von der Einführung über die
+  Runde bis zum Ergebnis, Level 1 und 20, Tastatur; Bereichsseiten, Lernen-Seiten; Workout mit „Weiter mischen“,
+  Extra-Runden und Bilanz. Keine Konsolenfehler.
+- Screenshot-Referenzen neu: Bereiche Gedächtnis und Rechnen, Einführung Zahlenziel.
+
+### 9.5 Offen
+
+- **Wortlisten** von „Schon gesehen?“ durchsehen (PO).
+- **Kalibrierung** (Anzeigezeiten, Ziele, Toleranzen, Vergleichsfenster) sind Startwerte; nach zwei Wochen
+  Nutzungsdaten prüfen.
+- Der **Rechnen-Wert** ändert sich für bestehende Nutzer leicht (§4.8).
+- Auf sehr kleinen Telefonen (320 × 568) scrollt die Kette mit Ziffernblock um wenige Pixel; Ziel bleibt 375 × 667.
+- Die Swift-Liste `sessionRoutes` bleibt unverändert (`#/spiel/…` ist schon abgedeckt). Kein Test auf einem echten
+  iPhone.
+
