@@ -39,7 +39,7 @@ Synchronisiert werden heute die Collections `results` (Versuche, max. 5.000) und
 
 | Dokument | Remote-Name | Regel |
 |---|---|---|
-| `settings` | `settings` | LWW über `updatedAt` für das ganze Dokument. Geräte-lokale Schlüssel (D13) bleiben immer lokal. |
+| `settings` | `settings` | **Vorlieben** (Theme, Sitzungslänge, …) per LWW über `prefsAt` (letzte Vorlieben-Änderung; fehlt es oder hat eine ältere App-Version danach geschrieben – `prefsDocAt` ≠ `updatedAt` –, gilt `updatedAt`). **Fortschritt** pro Feld (`src/data/sync-schema.ts`, `PROGRESS`): Level-Leitern (`focusLevels`, `gameLevels`) je Spiel der Stand mit mehr Runden, `top`/`best` als Maximum; `focusChimp`, `xp` und `chests` je Feld das Maximum; Käufe, Karten, Freezes, Reparatur- und Comeback-Tage vereinigt; Orden die höhere Stufe; Quests: erledigte vereinigt; Liga und Einstufung der neuere `ts` (Liga-`peak` als Maximum). Unbekannte Schlüssel (neuere Versionen) bleiben erhalten. Weicht das Ergebnis vom Server-Stand ab, bekommt es `updatedAt` = max(lokal, Server + 1), damit der LWW-Trigger es annimmt. `setSettings` stempelt `updatedAt` nur bei synchronisierten Änderungen und `prefsAt` nur bei Vorlieben. Geräte-lokale Schlüssel (D13) bleiben immer lokal. |
 | `reviews` | `reviews` | Pro Subtyp gewinnt der Eintrag mit größerem `lastTs`. |
 | `dailyResults` | `dailyResults` | Pro Datum gewinnt der Eintrag mit mehr `points`, bei Gleichstand der frühere `ts`. |
 | `chainBest` | `chainBest` | Pro Level das Maximum. |
