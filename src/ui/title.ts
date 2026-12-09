@@ -1,5 +1,5 @@
-// Dokumenttitel: „{part} | Mental Math“ bzw. „Mental Math“.
-export const APP_TITLE = 'Mental Math'; // Markenname, nicht übersetzt
+// Dokumenttitel: „{part} | Calchead“ bzw. „Calchead“.
+export const APP_TITLE = 'Calchead'; // Markenname, nicht übersetzt
 
 /** Reine Formatierung (DOM-frei, testbar). */
 export function formatTitle(part?: string | null): string {

@@ -2,18 +2,25 @@
 # .github/workflows/ios.yml (scripts/asc-upload.ts) – hier geht kein Binary hoch.
 #
 #   release            Store-Texte aus fastlane/metadata hochladen, den TestFlight-Build der Version zuordnen und zur
-#                      Prüfung einreichen. Nach Apples Freigabe geht die Version automatisch live.
-#                      CI: .github/workflows/app-store.yml nach jedem Push auf release (Build-Nummer vom Release-Gate).
+#                      Prüfung einreichen. auto_release:false = nach Apples Freigabe auf die Veröffentlichung warten.
+#                      Die Prüfungsfragen beantwortet das Repo: Altersfreigabe aus fastlane/age_rating.json,
+#                      Exportkonformität und Rechte an Inhalten aus fastlane/submission.json.
+#                      CI: .github/workflows/app-store.yml für jeden Release-PR auf release (Build-Nummer vom Release-Gate,
+#                      auto_release:false – nach der Freigabe mergt scripts/app-review.ts den PR und gibt die Version frei).
 #                      Lokal: bundle exec fastlane release build:<Build-Nummer>   (submit:false = nur Texte hochladen)
 #                      screenshots:true ersetzt zusätzlich die Screenshots in App Store Connect durch fastlane/screenshots
 #                      (erzeugt von npm run store:screenshots); CI setzt das, wenn sie sich seit der letzten erfolgreichen
 #                      Einreichung geändert haben. Vorher setzt ensure_app_names die Namen aus name.txt (neue Sprachen).
-#   download_metadata  Die Store-Texte, wie sie in App Store Connect stehen, nach fastlane/metadata holen: einmalig und
-#                      immer dann, wenn jemand sie direkt in App Store Connect geändert hat. Danach prüfen und committen.
+#   promo              Werbetext (promotional_text.txt) sofort auf die Version im Store setzen, ohne Release und ohne
+#                      Prüfung (Apple erlaubt das jederzeit), dazu auf eine Version in Vorbereitung.
+#                      CI: .github/workflows/store-promo.yml, sobald sich ein promotional_text.txt auf develop oder release ändert.
+#   download_metadata  Die Store-Texte, wie sie in App Store Connect stehen, nach fastlane/metadata holen, dazu
+#                      Altersfreigabe und Rechte an Inhalten: einmalig und immer dann, wenn jemand sie direkt in App Store
+#                      Connect geändert hat. Danach prüfen und committen.
 #
 # Anmeldung: App-Store-Connect-API-Schlüssel aus der Umgebung – ASC_KEY_ID, ASC_ISSUER_ID und ASC_KEY_P8 (Inhalt der
 # .p8-Datei, wie die GitHub-Secrets) oder ASC_KEY_PATH (Pfad zur .p8-Datei, lokal).
-# Die Release Notes (release_notes.txt) erzeugt vorher scripts/store-metadata.ts aus src/releases.ts.
+# Die Release Notes (release_notes.txt) erzeugt und alle Dateien prüft vorher scripts/store-metadata.ts.
 
 require 'fileutils'
 require 'json'
@@ -41,6 +48,16 @@ def screenshots_dir
   File.join(fastlane_dir, 'screenshots')
 end
 
+# Antworten auf Apples Fragebogen zur Altersfreigabe, Schlüssel wie in der App Store Connect API
+def age_rating_path
+  File.join(fastlane_dir, 'age_rating.json')
+end
+
+# Angaben beim Einreichen (deliver submission_information): Exportkonformität, Rechte an Inhalten
+def submission_path
+  File.join(fastlane_dir, 'submission.json')
+end
+
 def package_version
   JSON.parse(File.read(File.join(fastlane_dir, '..', 'package.json'))).fetch('version')
 end
@@ -49,16 +66,50 @@ end
 # scheitert schon das Anlegen, bevor deliver den eigenen Namen hochladen kann (2.5.0: 'Mental Math' in en-CA). Deshalb
 # vor deliver die Namen aus fastlane/metadata/<Sprache>/name.txt setzen und fehlende Sprachen gleich mit Namen anlegen.
 # Keine typografischen Anführungszeichen in dieser Datei: fastlane ersetzt sie vor dem Einlesen durch gerade.
-def ensure_app_names
+
+# Namen je Sprache aus fastlane/metadata/<Sprache>/name.txt (leere Dateien zählen nicht)
+def app_names
+  Dir.glob(File.join(metadata_dir, '*', 'name.txt')).sort.each_with_object({}) do |path, names|
+    name = File.read(path).strip
+    names[File.basename(File.dirname(path))] = name unless name.empty?
+  end
+end
+
+# Bearbeitbare App-Information (Name, Untertitel je Sprache). Die gibt es nur, solange eine Version in Vorbereitung
+# ist. Ist die letzte Version schon im Store, legt ensure_version! die neue an, wie deliver es auch tut (2.6.0: ohne
+# das brach die Einreichung hier ab). App Store Connect braucht danach einen Moment, wie bei deliver also mit Wartezeit.
+def edit_app_info(app, version)
+  info = app.fetch_edit_app_info
+  return info if info
+
+  ios = Spaceship::ConnectAPI::Platform::IOS
+  UI.message("Version #{version} in App Store Connect anlegen") if app.ensure_version!(version, platform: ios)
+  [5, 10, 20, 40].each do |wait|
+    info = app.fetch_edit_app_info
+    return info if info
+
+    UI.message("Bearbeitbare App-Information noch nicht da, nächster Versuch in #{wait} s")
+    sleep(wait)
+  end
+  app.fetch_edit_app_info
+end
+
+def ensure_app_names(version)
   app = Spaceship::ConnectAPI::App.find(APP_ID)
   UI.user_error!("App #{APP_ID} nicht in App Store Connect gefunden") unless app
-  info = app.fetch_edit_app_info
-  UI.user_error!('Keine bearbeitbare App-Information – gibt es eine Version im Status Bereit zur Einreichung?') unless info
+  info = edit_app_info(app, version)
+  wanted = app_names
+  unless info
+    # Keine Version in Vorbereitung: Dann gibt es auch nichts anzulegen, solange jede Sprache schon ihren Namen hat
+    live = app.fetch_live_app_info
+    names = live ? live.get_app_info_localizations.to_h { |l| [l.locale, l.name] } : {}
+    missing = wanted.reject { |locale, name| names[locale] == name }.keys
+    UI.user_error!("Keine bearbeitbare App-Information für #{version}, Namen fehlen oder weichen ab: #{missing.join(', ')}") unless missing.empty?
+    UI.message('App-Namen stehen schon in allen Sprachen (ohne bearbeitbare App-Information)')
+    return
+  end
   existing = info.get_app_info_localizations.to_h { |l| [l.locale, l] }
-  Dir.glob(File.join(metadata_dir, '*', 'name.txt')).sort.each do |path|
-    locale = File.basename(File.dirname(path))
-    name = File.read(path).strip
-    next if name.empty?
+  wanted.each do |locale, name|
     if (loc = existing[locale])
       next if loc.name == name
       UI.message("App-Name #{locale}: '#{loc.name}' -> '#{name}'")
@@ -83,6 +134,25 @@ def asc_key
   { key_id: key_id, issuer_id: issuer_id, key: pem, in_house: false }
 end
 
+def asc_login
+  key = asc_key
+  app_store_connect_api_key(key_id: key[:key_id], issuer_id: key[:issuer_id], key_content: key[:key], in_house: false)
+end
+
+def read_json(path)
+  JSON.parse(File.read(path))
+rescue JSON::ParserError => e
+  UI.user_error!("#{File.basename(path)} ist kein gültiges JSON: #{e.message}")
+end
+
+# Werbetexte je Sprache aus fastlane/metadata/<Sprache>/promotional_text.txt (leere Dateien zählen nicht)
+def promo_texts
+  Dir.glob(File.join(metadata_dir, '*', 'promotional_text.txt')).sort.each_with_object({}) do |file, texts|
+    text = File.read(file).strip
+    texts[File.basename(File.dirname(file))] = text unless text.empty?
+  end
+end
+
 platform :ios do
   desc 'Store-Texte hochladen, TestFlight-Build zuordnen und zur Prüfung einreichen'
   lane :release do |options|
@@ -91,14 +161,20 @@ platform :ios do
     submit = options[:submit].to_s != 'false'
     version = (options[:version] || package_version).to_s
     shots = options[:screenshots].to_s == 'true'
+    # auto_release:false (CI, app-store.yml): Nach Apples Freigabe wartet die Version; scripts/app-review.ts mergt dann den
+    # Release-PR und gibt sie zusammen mit Website und Live-Update frei. Ohne Angabe (lokal) wie bisher sofort live.
+    auto_release = options[:auto_release].to_s != 'false'
     if shots && Dir.glob(File.join(screenshots_dir, '*', '*.jpg')).empty?
       UI.user_error!('fastlane/screenshots ist leer: zuerst npm run store:screenshots (README → App-Store-Einreichung)')
     end
-    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, Screenshots ersetzen: #{shots}")
+    # Prüfungsfragen aus dem Repo – fehlt eine Datei, bleibt die Angabe in App Store Connect, wie sie ist
+    rating = File.exist?(age_rating_path) ? age_rating_path : nil
+    submission = File.exist?(submission_path) ? read_json(submission_path) : nil
+    UI.message("App Store: Version #{version}, Build #{build}, zur Prüfung einreichen: #{submit}, nach der Freigabe sofort live: #{auto_release}, Screenshots ersetzen: #{shots}")
+    UI.message("Altersfreigabe: #{rating ? 'fastlane/age_rating.json' : 'unverändert'}, Angaben beim Einreichen: #{submission ? submission.keys.join(', ') : 'keine'}")
 
-    key = asc_key
-    app_store_connect_api_key(key_id: key[:key_id], issuer_id: key[:issuer_id], key_content: key[:key], in_house: false)
-    ensure_app_names
+    asc_login
+    ensure_app_names(version)
 
     deliver(
       app_identifier: APP_ID,
@@ -111,9 +187,11 @@ platform :ios do
       skip_screenshots: !shots,
       overwrite_screenshots: shots,
       screenshots_path: screenshots_dir,
+      app_rating_config_path: rating,
+      submission_information: submission,
       submit_for_review: submit,
-      # Nach Apples Freigabe sofort live, wie die Website nach dem Release
-      automatic_release: true,
+      # CI: false – nach der Freigabe gibt scripts/app-review.ts die Version frei, sobald der Release-PR gemergt ist
+      automatic_release: auto_release,
       phased_release: false,
       # Wartet noch eine ältere Version auf die Prüfung (mehrere Releases am Tag), ersetzt diese sie
       reject_if_possible: true,
@@ -126,8 +204,47 @@ platform :ios do
     )
   end
 
-  desc 'Store-Texte aus App Store Connect nach fastlane/metadata holen (live:true = die Version im Store)'
+  # Direkt über die App Store Connect API statt deliver(edit_live: true): deliver würde mit edit_live alle
+  # live-änderbaren Felder anfassen (auch Beschreibung und URLs) und bricht in 2.242 ohnehin vorher ab.
+  desc 'Werbetext sofort auf die Version im Store (und eine in Vorbereitung) setzen'
+  lane :promo do
+    texts = promo_texts
+    UI.user_error!('Kein promotional_text.txt in fastlane/metadata') if texts.empty?
+    texts.each do |locale, text|
+      UI.user_error!("#{locale}/promotional_text.txt hat #{text.each_char.count} Zeichen, erlaubt sind 170") if text.each_char.count > 170
+    end
+
+    asc_login
+    app = Spaceship::ConnectAPI::App.find(APP_ID)
+    UI.user_error!("Keine App mit Bundle-ID #{APP_ID} in App Store Connect") unless app
+
+    ios = Spaceship::ConnectAPI::Platform::IOS
+    versions = [app.get_live_app_store_version(platform: ios), app.get_edit_app_store_version(platform: ios)].compact.uniq(&:id)
+    UI.user_error!('Keine Version in App Store Connect') if versions.empty?
+
+    changed = 0
+    versions.each do |version|
+      version.get_app_store_version_localizations.each do |loc|
+        text = texts[loc.locale]
+        next if text.nil? || loc.promotional_text.to_s.strip == text
+        begin
+          loc.update(attributes: { promotionalText: text })
+          changed += 1
+          UI.message("Werbetext gesetzt: Version #{version.version_string} (#{version.app_store_state}), #{loc.locale}")
+        rescue StandardError => e
+          # Eine Version, die gerade geprüft wird, lässt sich nicht immer ändern – die im Store ist wichtiger
+          UI.important("Werbetext für #{version.version_string} #{loc.locale} nicht gesetzt: #{e.message}")
+        end
+      end
+    end
+    missing = texts.keys - versions.flat_map { |v| v.get_app_store_version_localizations.map(&:locale) }
+    UI.important("Sprachen ohne Store-Eintrag (erst mit dem nächsten Release): #{missing.join(', ')}") unless missing.empty?
+    UI.success(changed.zero? ? 'Werbetext war schon aktuell' : "Werbetext in #{changed} Sprachversion(en) aktualisiert")
+  end
+
+  desc 'Store-Texte, Altersfreigabe und Rechte an Inhalten aus App Store Connect holen (live:true = die Version im Store)'
   lane :download_metadata do |options|
+    live = options[:live].to_s == 'true'
     Dir.mktmpdir do |dir|
       key_file = File.join(dir, 'asc-key.json')
       File.write(key_file, JSON.generate(asc_key))
@@ -136,10 +253,34 @@ platform :ios do
       ENV['DELIVER_FORCE_OVERWRITE'] = '1'
       args = ['fastlane', 'deliver', 'download_metadata', '--api_key_path', key_file,
               '--app_identifier', APP_ID, '--metadata_path', metadata_dir]
-      args += ['--use_live_version', 'true'] if options[:live].to_s == 'true'
+      args += ['--use_live_version', 'true'] if live
       sh(*args)
     end
     PRIVATE_METADATA.each { |name| FileUtils.rm_rf(File.join(metadata_dir, name)) }
-    UI.success('Store-Texte liegen in fastlane/metadata. Prüfen und committen (Kontaktdaten für die Prüfung bleiben nur in App Store Connect).')
+
+    asc_login
+    app = Spaceship::ConnectAPI::App.find(APP_ID)
+    UI.user_error!("Keine App mit Bundle-ID #{APP_ID} in App Store Connect") unless app
+    info = (live ? nil : app.fetch_edit_app_info) || app.fetch_live_app_info
+    declaration = info&.fetch_age_rating_declaration
+    if declaration
+      # Alle Fragen des Fragebogens in API-Schreibweise; gamblingAndContests nimmt die API nicht mehr an
+      rating = Spaceship::ConnectAPI::AgeRatingDeclaration.reverse_attr_map.each_with_object({}) do |(attr, api), out|
+        next if api == 'gamblingAndContests'
+        value = declaration.send(attr)
+        out[api] = value unless value.nil?
+      end
+      File.write(age_rating_path, "#{JSON.pretty_generate(rating.sort.to_h)}\n")
+    else
+      UI.important('Altersfreigabe nicht gefunden, fastlane/age_rating.json bleibt, wie sie ist')
+    end
+
+    rights = app.content_rights_declaration
+    unless rights.to_s.empty?
+      submission = File.exist?(submission_path) ? read_json(submission_path) : {}
+      submission['content_rights_contains_third_party_content'] = rights == 'USES_THIRD_PARTY_CONTENT'
+      File.write(submission_path, "#{JSON.pretty_generate(submission)}\n")
+    end
+    UI.success('Store-Texte, Altersfreigabe und Rechte an Inhalten liegen in fastlane/. Prüfen (npm run store:metadata) und committen (Kontaktdaten für die Prüfung bleiben nur in App Store Connect).')
   end
 end

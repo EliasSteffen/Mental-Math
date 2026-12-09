@@ -50,7 +50,7 @@ export function readAuthConfig(env: AuthEnv): ServerConfig | null {
   if (!origins || first === undefined) return null;
   return {
     rpId: clean(env.AUTH_RP_ID),
-    rpName: clean(env.AUTH_RP_NAME) || 'Mental Math',
+    rpName: clean(env.AUTH_RP_NAME) || 'Calchead',
     origins,
     jwt: { key: clean(env.AUTH_JWT_KEY), issuer: `${first}/api/auth` },
     refresh: { secure: first.startsWith('https://') },

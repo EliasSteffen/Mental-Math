@@ -2,6 +2,7 @@
 export const common = {
   again: 'Nochmal',
   start: 'Start',
+  customize: 'Anpassen',
   letsGo: 'Los geht\'s',
   check: 'Prüfen',
   dontKnow: 'Weiß nicht',
@@ -30,11 +31,16 @@ export const common = {
   // Shell (Ruhiger Fokus)
   mainNav: 'Hauptnavigation',
   tabToday: 'Heute',
+  tabGames: 'Spiele', // v16
   tabLearn: 'Lernen',
+  tabProfile: 'Profil', // v16
   tabCompete: 'Wettkampf',
-  tabAchievements: 'Erfolge',
+  tabProgress: 'Fortschritt', // v14: dritter Tab (Statistik, darunter Erfolge)
   profileButton: 'Profil und Einstellungen',
   profileEntry: 'Profil',
+  // v14: Punkt für ungelesene Neuigkeiten (ui/news-dot.ts)
+  newsUnread: 'Neuigkeiten ungelesen',
+  newsLabel: '{label} – Neuigkeiten ungelesen',
   profileClose: 'Schließen',
   navHintText: 'Neu sortiert: Profil und Einstellungen findest du jetzt hinter deinem Liga-Emblem oben rechts. Fortschritt heißt jetzt Erfolge.',
   navHintTextSide: 'Neu sortiert: Profil und Einstellungen findest du jetzt hier unten in der Seitenleiste. Fortschritt heißt jetzt Erfolge.',
@@ -82,7 +88,7 @@ export const common = {
   storeUpdate: 'Update verfügbar',
   storeUpdateAction: 'Aktualisieren',
   // Website auf iPhone und iPad: Hinweis auf die iOS-App (features/app-offer.ts)
-  appOfferTitle: 'Mental Math gibt’s als App',
+  appOfferTitle: 'Calchead gibt’s als App',
   appOfferLead: 'Im App Store für iPhone und iPad – alles, was du hier hast, und dazu:',
   appOfferReminders: 'Erinnerungen als Mitteilung, damit deine Serie hält',
   appOfferFeel: 'Spürbares Feedback (Haptik) bei jeder Eingabe',

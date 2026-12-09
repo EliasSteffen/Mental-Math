@@ -1,8 +1,8 @@
-// Paralleles Kettenrechnen (Fokus-Modus): Einstellungen → Stream → Eingabe → Ergebnis.
+// Paralleles Kettenrechnen (Fokus-Modus): Spielstart (ein Tipp) → Stream → Eingabe → Ergebnis.
 // Jede Phase liefert ihre Aufräum-Funktion; sie läuft beim Phasenwechsel und beim Verlassen der Route.
 import type { ParallelConfig, ParallelState } from '../../types.ts';
 import { DEFAULT_PARALLEL_CONFIG } from '../../core/parallel.ts';
-import { getParallelStats } from '../../data/storage.ts';
+import { getParallelStats, getSettings } from '../../data/storage.ts';
 import { setCleanup } from '../../router.ts';
 import { renderSetup } from './setup.ts';
 import { renderStream } from './stream.ts';
@@ -12,7 +12,8 @@ import type { ParallelSession } from './result.ts';
 
 export function renderParallel(): void {
   const session: ParallelSession = { streak: 0 };
-  let config: ParallelConfig = { ...DEFAULT_PARALLEL_CONFIG, startChains: getParallelStats().nextStart };
+  // Gemerkte Wahl (Level, Tempo, Dauer); die Start-Ketten schlägt die App je nach Können vor
+  let config: ParallelConfig = { ...DEFAULT_PARALLEL_CONFIG, ...getSettings().playSetup.parallel, startChains: getParallelStats().nextStart };
   let dispose: (() => void) | null = null;
 
   const clear = (): void => {

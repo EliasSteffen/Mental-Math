@@ -9,21 +9,19 @@ export const onboarding = {
   createAccount: 'Konto anlegen',
   openAccount: 'Konto öffnen',
   replay: 'Einführung ansehen',
-  welcomeTitle: 'Willkommen bei Mental Math',
-  welcomeText: 'Trainiere Kopfrechnen in kurzen Runden – ein paar Minuten am Tag genügen. Alles funktioniert offline und ganz ohne Konto.',
+  welcomeTitle: 'Willkommen bei Calchead',
+  welcomeText: 'Trainiere dein Gehirn in kurzen Runden: Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion – ein paar Minuten am Tag genügen. Alles funktioniert offline und ganz ohne Konto.',
   todayTitle: 'Heute',
-  todayText: 'Hier startest du die tägliche Challenge und dein Training. Nach den ersten Runden richtet sich die Empfehlung nach dir.',
+  todayText: 'Dein Workout des Tages: drei kurze Spiele, ca. 5 Minuten, mit einem Tipp gestartet. Es richtet sich nach deinem Profil.',
+  gamesTitle: 'Spiele', // v16
+  gamesText: 'Alle Spiele nach Bereich, das Training fürs Case Interview und Duell oder Rennen mit Freunden.', // v16
   learnTitle: 'Lernen',
   learnText: 'Methoden und Rechentricks zum Nachschlagen – mit Vorgehen und typischen Fehlern.',
-  achievementsTitle: 'Erfolge',
-  achievementsText: 'Quests, Liga, Orden, Trick-Karten und der Shop – dazu deine Statistik mit Schwächen und fälligen Wiederholungen.',
-  competeTitle: 'Wettkampf',
-  competeText: 'Tritt in der täglichen Challenge gegen andere an, mit Ranglisten und Gruppen.',
   profileTitle: 'Profil',
-  profileText: 'Tippe oben rechts auf dein Liga-Emblem (am iPad: „Profil“ unten in der Seitenleiste): Erinnerungen, Darstellung und – wenn du willst – ein Konto mit Passkey zum Synchronisieren.',
+  profileText: 'Dein Gehirnprofil, deine Serie und alle Statistiken – dazu Erinnerungen, Darstellung und, wenn du willst, ein Konto mit Passkey zum Synchronisieren.',
   // Einstufungstest als letzter Schritt
   placementTitle: 'Wo stehst du?',
-  placementText: 'Ein kurzer Einstufungstest – bis zu 10 Aufgaben, ca. 2 Minuten – stellt die Schwierigkeit für dich ein. Du kannst ihn auch später unter Profil (Emblem oben rechts) → Training machen.',
+  placementText: 'Ein kurzer Einstufungstest – bis zu 10 Aufgaben, ca. 2 Minuten – stellt die Schwierigkeit für dich ein. Du kannst ihn auch später unter Spiele → Rechnen machen.',
   placementStart: 'Test starten',
   later: 'Später',
 } as const;

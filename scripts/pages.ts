@@ -10,7 +10,7 @@ import { CONTACT, contactDisplay } from '../src/core/contact.ts';
 const DIST: string = fileURLToPath(new URL('../dist/', import.meta.url));
 
 /** Stand der Datenschutzerklärung – bei inhaltlichen Änderungen anpassen */
-export const PRIVACY_DATE = { de: '4. Dezember 2026', en: 'December 4, 2026' };
+export const PRIVACY_DATE = { de: '6. Dezember 2026', en: 'December 6, 2026' };
 
 /** Datenbank des selbst betriebenen Umami (Datenschutz §7) – bei einem Umzug hier anpassen. */
 export const UMAMI_DB_HOSTING = { de: 'Neon (Neon, Inc., USA) auf Servern in der EU', en: 'Neon (Neon, Inc., USA) on servers in the EU' };
@@ -36,7 +36,7 @@ export function layout(p: Page): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(p.title)} – Mental Math</title>
+<title>${esc(p.title)} – Calchead</title>
 <meta name="description" content="${esc(p.description)}">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -44,7 +44,7 @@ export function layout(p: Page): string {
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="36" height="36">Mental Math</a>
+  <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="36" height="36">Calchead</a>
   <nav aria-label="Seiten">${nav}</nav>
 </header>
 <main class="doc">
@@ -83,12 +83,12 @@ export function releasesPage(releases: readonly Release[] = RELEASES): string {
   return layout({
     slug: 'neuigkeiten',
     title: 'Neuigkeiten',
-    description: 'Was ist neu in Mental Math? Alle Versionen mit ihren Neuerungen.',
+    description: 'Was ist neu in Calchead? Alle Versionen mit ihren Neuerungen.',
     de: `<h1>Neuigkeiten</h1>
-      <p class="lead">Was sich in Mental Math geändert hat – die neueste Version zuerst. In der App unter Profil → Neuigkeiten.</p>
+      <p class="lead">Was sich in Calchead geändert hat – die neueste Version zuerst. In der App unter Profil → Neuigkeiten.</p>
       ${releaseList(releases, 'de')}`,
     en: `<h1>What’s new</h1>
-      <p class="lead">What has changed in Mental Math – newest version first. In the app under Profile → What’s new.</p>
+      <p class="lead">What has changed in Calchead – newest version first. In the app under Profile → What’s new.</p>
       ${releaseList(releases, 'en')}`,
   });
 }
@@ -99,9 +99,9 @@ export function helpPage(): string {
   return layout({
     slug: 'hilfe',
     title: 'Hilfe & Kontakt',
-    description: 'Hilfe zu Mental Math: Konto, Passkeys, Erinnerungen, Daten übertragen und löschen – und wie du mich erreichst.',
+    description: 'Hilfe zu Calchead: Konto, Passkeys, Erinnerungen, Daten übertragen und löschen – und wie du mich erreichst.',
     de: `<h1>Hilfe &amp; Kontakt</h1>
-      <p class="lead">Mental Math trainiert Kopfrechnen für Case Interviews. Fragen, Fehler oder Ideen? Schreib mir.</p>
+      <p class="lead">Calchead (früher Mental Math) ist tägliches Kopfrechentraining, auch fürs Case Interview. Fragen, Fehler oder Ideen? Schreib mir.</p>
       <div class="contact"><strong>Kontakt</strong><span>${esc(CONTACT.name)}</span><span>E-Mail: ${esc(contactDisplay())}</span></div>
       <h2>Häufige Fragen</h2>
       <h3>Brauche ich ein Konto?</h3>
@@ -117,7 +117,7 @@ export function helpPage(): string {
       <h3>Wie übertrage ich meine Daten auf ein neues Gerät?</h3>
       <p>Mit Konto: auf dem neuen Gerät anmelden, die Daten werden synchronisiert. Ohne Konto: Profil → Exportieren und auf dem neuen Gerät Profil → Importieren.</p>
       <h3>Die Erinnerungen kommen nicht an.</h3>
-      <p>iPhone-App: Einstellungen → Mental Math → Mitteilungen erlauben. Website: Benachrichtigungen für die Seite im Browser erlauben; auf dem iPhone geht das nur, wenn die Website über Teilen → „Zum Home-Bildschirm“ installiert ist. Danach unter Profil → Erinnerungen einschalten und „Test-Benachrichtigung senden“ antippen.</p>
+      <p>iPhone-App: Einstellungen → Calchead (in älteren Versionen „Mental Math“) → Mitteilungen erlauben. Website: Benachrichtigungen für die Seite im Browser erlauben; auf dem iPhone geht das nur, wenn die Website über Teilen → „Zum Home-Bildschirm“ installiert ist. Danach unter Profil → Erinnerungen einschalten und „Test-Benachrichtigung senden“ antippen.</p>
       <h3>Wie lösche ich meine Daten?</h3>
       <p>Profil → Alle Daten löschen entfernt alles auf dem Gerät. Mit Konto löscht Profil → Konto löschen außerdem Konto, Passkeys und synchronisierte Daten auf dem Server.</p>
       <h3>Was passiert bei „KI-Erklärung“?</h3>
@@ -125,7 +125,7 @@ export function helpPage(): string {
       <h2>Mehr</h2>
       <p><a href="/neuigkeiten">Neuigkeiten</a> · <a href="/datenschutz">Datenschutz</a> · <a href="${SOURCE_URL}">Quellcode auf GitHub</a></p>`,
     en: `<h1>Help &amp; contact</h1>
-      <p class="lead">Mental Math trains mental arithmetic for case interviews. Questions, bugs or ideas? Write to me.</p>
+      <p class="lead">Calchead (formerly Mental Math) is daily mental arithmetic training, for case interviews too. Questions, bugs or ideas? Write to me.</p>
       <div class="contact"><strong>Contact</strong><span>${esc(CONTACT.name)}</span><span>Email: ${esc(contactDisplay())}</span></div>
       <h2>FAQ</h2>
       <h3>Do I need an account?</h3>
@@ -141,7 +141,7 @@ export function helpPage(): string {
       <h3>How do I move my data to a new device?</h3>
       <p>With an account: sign in on the new device and your data syncs. Without an account: Profile → Export, then Profile → Import on the new device.</p>
       <h3>Reminders don’t arrive.</h3>
-      <p>iPhone app: Settings → Mental Math → allow notifications. Website: allow notifications for the site in your browser; on iPhone this only works once the website is installed via Share → “Add to Home Screen”. Then turn them on under Profile → Reminders and tap “Send test notification”.</p>
+      <p>iPhone app: Settings → Calchead (“Mental Math” in older versions) → allow notifications. Website: allow notifications for the site in your browser; on iPhone this only works once the website is installed via Share → “Add to Home Screen”. Then turn them on under Profile → Reminders and tap “Send test notification”.</p>
       <h3>How do I delete my data?</h3>
       <p>Profile → Delete all data removes everything on the device. With an account, Profile → Delete account also deletes your account, passkeys and synced data on the server.</p>
       <h3>What happens with “AI explanation”?</h3>
@@ -157,9 +157,9 @@ export function privacyPage(): string {
   return layout({
     slug: 'datenschutz',
     title: 'Datenschutz',
-    description: 'Datenschutzerklärung von Mental Math (Website und iOS-App): welche Daten wann verarbeitet werden und wie du sie löschst.',
+    description: 'Datenschutzerklärung von Calchead, früher Mental Math (Website und iOS-App): welche Daten wann verarbeitet werden und wie du sie löschst.',
     de: `<h1>Datenschutzerklärung</h1>
-      <p class="lead">Für die Website mental-math.elias-steffen.de und die iOS-App „Mental Math“. Kurz gesagt: Ohne Konto bleiben deine Trainingsdaten auf deinem Gerät. Es gibt kein Tracking und keine Werbung; wir zählen nur anonym, welche Bildschirme genutzt werden (abschaltbar, siehe Abschnitt 7).</p>
+      <p class="lead">Für die Website mental-math.elias-steffen.de und die iOS-App Calchead (im App Store „Calchead: Mental Math“, früher „Mental Math“). Kurz gesagt: Ohne Konto bleiben deine Trainingsdaten auf deinem Gerät. Es gibt kein Tracking und keine Werbung; wir zählen nur anonym, welche Bildschirme genutzt werden (abschaltbar, siehe Abschnitt 7).</p>
       <p class="date">Stand: ${PRIVACY_DATE.de}</p>
 
       <h2>1. Verantwortlicher</h2>
@@ -203,7 +203,7 @@ export function privacyPage(): string {
       <h2>8. Deine Rechte</h2>
       <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit (z. B. über Profil → Exportieren) und Widerspruch sowie das Recht, eine Einwilligung jederzeit zu widerrufen. Schreib dazu an die oben genannte E-Mail-Adresse. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, etwa der deines Wohnorts.</p>`,
     en: `<h1>Privacy policy</h1>
-      <p class="lead">For the website mental-math.elias-steffen.de and the iOS app “Mental Math”. In short: without an account, your training data stays on your device. There is no tracking and no advertising; we only count anonymously which screens are used (can be switched off, see section 7).</p>
+      <p class="lead">For the website mental-math.elias-steffen.de and the iOS app Calchead (“Calchead: Mental Math” in the App Store, formerly “Mental Math”). In short: without an account, your training data stays on your device. There is no tracking and no advertising; we only count anonymously which screens are used (can be switched off, see section 7).</p>
       <p class="date">Last updated: ${PRIVACY_DATE.en}</p>
 
       <h2>1. Controller</h2>

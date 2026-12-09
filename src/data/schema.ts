@@ -1,6 +1,6 @@
 // Defaults und Normalisierung der Anwendungsdaten (State v2-Sicht). Keine Abhängigkeit zu Adaptern/Repository.
 import type {
-  Activity, Attempt, DailyResult, Level, ParallelStats, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
+  Activity, Attempt, ChimpStats, DailyResult, FocusProgressMap, GameProgressMap, Level, ParallelStats, PlaySetup, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
 } from '../types.ts';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -23,6 +23,10 @@ export const DEFAULT_SETTINGS: Settings = {
   // v10
   xp: { earned: 0, seen: 0, bonus: 0, spent: 0 }, purchases: {}, frame: '', freezesBought: [], streakRepairs: [], comebackDays: [],
   questLog: {}, chests: {}, lpSeen: -1,
+  focusLevels: {}, // Fokus-Spiele
+  focusChimp: { best: 0, rounds: 0 },
+  playSetup: { chain: { level: 1, stepMs: 1200 }, parallel: { level: 1, intervalMs: 4000, durationMs: 45000 } },
+  gameLevels: {}, caseGoal: false, // v16
 };
 
 export const DEFAULT_PARALLEL_STATS: ParallelStats = { nextStart: 2, bestChains: 0, bestCorrectStreak: 0, rounds: 0 };
@@ -152,13 +156,77 @@ export function normalizeChests(v: unknown): Settings['chests'] {
   return out;
 }
 
+const FOCUS_GAME_KEYS = ['grid', 'rings', 'fly', 'vanish'] as const;
+const okCount = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
+
+const MATH_GAME_KEYS = [
+  'sprint', 'sequence', 'balance', 'anagram', 'opposite', 'flanker', 'gonogo',
+  'digits', 'lights', 'pattern', 'seen', 'chain', 'estimate', 'verify', 'compare', 'target', // v17
+] as const;
+
+/** v16: Spiele mit Leiter wie die Fokus-Spiele (Sprint, Denkspiele): nur bekannte Spiele, Level 1–20; Kaputtes fällt weg. */
+export function normalizeGameLevels(raw: unknown): GameProgressMap {
+  if (!isObj(raw)) return {};
+  const out: GameProgressMap = {};
+  for (const key of MATH_GAME_KEYS) {
+    const p = raw[key];
+    if (isObj(p) && okCount(p.level, 1, 20) && okCount(p.top, 0, 20) && okCount(p.rounds, 0, 1_000_000)) {
+      // v17: Rekord-Länge der Spannen-Spiele (1–99), sonst weglassen
+      out[key] = okCount(p.best, 1, 99)
+        ? { level: p.level, top: p.top, rounds: p.rounds, best: p.best }
+        : { level: p.level, top: p.top, rounds: p.rounds };
+    }
+  }
+  return out;
+}
+
+/** Fokus-Spiele: nur bekannte Spielarten, ganze Zahlen in sinnvollen Grenzen (Level 1–20); Kaputtes fällt weg. */
+export function normalizeFocusLevels(raw: unknown): FocusProgressMap {
+  if (!isObj(raw)) return {};
+  const out: FocusProgressMap = {};
+  for (const key of FOCUS_GAME_KEYS) {
+    const p = raw[key];
+    if (isObj(p) && okCount(p.level, 1, 20) && okCount(p.top, 0, 20) && okCount(p.rounds, 0, 1_000_000)) {
+      out[key] = { level: p.level, top: p.top, rounds: p.rounds };
+    }
+  }
+  return out;
+}
+
 /**
  * Beliebige gespeicherte/importierte/synchronisierte Einstellungen → gültige Settings.
  * Fehlende Felder kommen aus den Defaults; Theme wird migriert; fehlende `timerDisplay` folgt dem alten
  * `timer` (false → 'off', sonst 'calm', E3); `breathe`/`confetti` nur als Boolean.
  */
+const pick = <T extends number>(v: unknown, allowed: readonly T[], fallback: T): T =>
+  (allowed as readonly unknown[]).includes(v) ? (v as T) : fallback;
+const LEVELS: readonly Level[] = [1, 2, 3];
+
+/** Gemerkte Einstellungen der Spielmodi: nur bekannte Werte, sonst der Standard (je Feld). */
+export function normalizePlaySetup(raw: unknown): PlaySetup {
+  const d = DEFAULT_SETTINGS.playSetup;
+  const r = isObj(raw) ? raw : {};
+  const c = isObj(r.chain) ? r.chain : {};
+  const p = isObj(r.parallel) ? r.parallel : {};
+  return {
+    chain: { level: pick(c.level, LEVELS, d.chain.level), stepMs: pick(c.stepMs, [800, 1200, 1800] as const, d.chain.stepMs) },
+    parallel: {
+      level: pick(p.level, LEVELS, d.parallel.level),
+      intervalMs: pick(p.intervalMs, [3000, 4000, 5000] as const, d.parallel.intervalMs),
+      durationMs: pick(p.durationMs, [45000, 60000, 90000] as const, d.parallel.durationMs),
+    },
+  };
+}
+
+/** Schimpansen-Test: Rekord 0–25 Zahlen, Serien; Kaputtes → Neustart. */
+export function normalizeFocusChimp(raw: unknown): ChimpStats {
+  if (isObj(raw) && okCount(raw.best, 0, 25) && okCount(raw.rounds, 0, 1_000_000)) return { best: raw.best, rounds: raw.rounds };
+  return { best: 0, rounds: 0 };
+}
+
 export function normalizeSettings(raw: unknown): Settings {
-  const s: Record<string, unknown> = isObj(raw) ? raw : {};
+  // `focusBest`: Bestwerte der ersten Fokus-Fassung (nur kurz auf develop), seit den Leveln ersetzt durch `focusLevels`
+  const { focusBest: _legacyFocus, ...s }: Record<string, unknown> = isObj(raw) ? raw : {};
   const td = TIMER_DISPLAYS.find((x) => x === s.timerDisplay);
   return {
     ...DEFAULT_SETTINGS,
@@ -184,6 +252,11 @@ export function normalizeSettings(raw: unknown): Settings {
     freezesBought: normalizeStamps(s.freezesBought), streakRepairs: normalizeDays(s.streakRepairs),
     comebackDays: normalizeDays(s.comebackDays), questLog: normalizeQuestLog(s.questLog), chests: normalizeChests(s.chests),
     lpSeen: isInt(s.lpSeen, -1, 1000) ? s.lpSeen : -1,
+    focusLevels: normalizeFocusLevels(s.focusLevels), // Fokus-Spiele
+    playSetup: normalizePlaySetup(s.playSetup),
+    focusChimp: normalizeFocusChimp(s.focusChimp),
+    gameLevels: normalizeGameLevels(s.gameLevels), // v16
+    caseGoal: s.caseGoal === true, // v16
   };
 }
 

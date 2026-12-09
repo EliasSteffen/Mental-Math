@@ -1,7 +1,8 @@
 // Lernen-Tab: Methodenliste mit Suche (#/lernen), Detailseite je Aufgabentyp (#/lernen/:id) und geführter
-// Lernmodus „Schritt für Schritt“ (#/lernen/:id/schritte, views/lernen-guide.ts).
+// Lernmodus „Schritt für Schritt“ (#/lernen/:id/schritte, views/lernen-guide.ts). v16: darunter die Spiele der übrigen
+// Bereiche erklärt (#/lernen/spiel/:spiel) und der Artikel „Was Gehirntraining kann“ (views/lernen-games.ts).
 // Die Suche filtert lokal (ohne rerender); die Scroll-Position von Liste und Detail merkt sich der Router.
-import type { Level, Subtype, Task } from '../types.ts';
+import type { CategoryId, Level, Subtype, Task } from '../types.ts';
 import { fmt, fmtSeconds } from '../core/numbers.ts';
 import { CATEGORIES, LEVEL_NAMES, SUBTYPES, activeCategories } from '../core/catalog.ts';
 import { generate, noRepeat } from '../core/generators/index.ts';
@@ -13,9 +14,13 @@ import { aiControl } from '../features/ai-view.ts';
 import { getAttempts, getSettings } from '../data/storage.ts';
 import { app, appendChildren, h, type Child } from '../ui/dom.ts';
 import {
-  backLink, button, card, fold, group, insight, largeTitle, list, masteryMark, masteryOf, row, searchField, type Mastery,
+  backLink, button, card, fold, group, icon, insight, largeTitle, list, masteryMark, masteryOf, row, searchField, type Mastery,
 } from '../ui/kit.ts';
 import { masteryCounts, type MasteryCounts } from '../core/mastery.ts';
+import { SECTIONS, masteryMap, sectionOf, weakestSection, type SectionId } from '../core/mastery-map.ts'; // v14
+import { recommendation } from '../core/progress.ts'; // v14: dieselbe Empfehlung wie auf Heute
+import { getReviews } from '../data/storage.ts';
+import { sectionName } from '../ui/mastery-chart.ts'; // v14
 import { setPrimaryAction } from '../ui/shell.ts';
 import { isWide } from '../ui/viewport.ts';
 import { t } from '../i18n/index.ts';
@@ -25,6 +30,7 @@ import { hasGuided } from '../core/solutions/guided.ts';
 import { CARD_IDS, CARD_UNLOCK_SCORE, cardRarity } from '../core/cards.ts'; // v9 J
 import { cardMini, openCardSheet, rarityLabel } from '../ui/collectibles.ts'; // v9 J
 import { PRACTICE_N, guideHref, practiceHref, renderGuide, resetGuide } from './lernen-guide.ts';
+import { brainParts, parsePick, pickAction, pickKey, pickNodes, type LearnPick } from './lernen-games.ts'; // v16
 
 const MASTERY_RANK: Readonly<Record<Mastery, number>> = { empty: 0, half: 1, full: 2 };
 
@@ -46,20 +52,10 @@ function stackBar(c: MasteryCounts, cls: string, label?: string): HTMLElement {
   return h('span', { class: `learn-stack ${cls}`, ...a11y }, seg('full', c.full), seg('half', c.half), seg('empty', c.empty));
 }
 
-/** Lernkarte oben in der Liste: Meisterung gesamt und Balken (Weiterlernen steht schon als Primärbutton); ohne Aufgabentypen keine Karte. */
-function summaryCard(c: MasteryCounts): HTMLElement | null {
-  if (!c.total) return null;
-  const counts = { full: c.full, half: c.half, empty: c.empty, total: c.total };
-  return card([
-    h('p', { class: 'learn-card-count' }, t('lernen.cardCount', counts)),
-    stackBar(c, 'learn-card-bar', t('lernen.cardBarAria', counts)),
-  ], { title: t('lernen.cardTitle'), class: 'learn-summary' });
-}
-
 /* ---------- Liste ---------- */
 
 interface Entry { el: HTMLElement; hay: string }
-interface Section { el: HTMLElement; entries: Entry[] }
+interface Section { el: HTMLElement; entries: Entry[]; category: CategoryId }
 interface ListParts {
   nodes: Child[];
   /** Zeilen je Aufgabentyp (Master-Detail markiert die geöffnete) */
@@ -108,21 +104,66 @@ function listParts(): ListParts {
         stackBar(catCounts, 'learn-cat-bar'),
         h('p', { class: 'learn-cat-count' }, t('lernen.categorySolid', { full: catCounts.full, total: catCounts.total }))),
       list(entries.map((e) => e.el)));
-    sections.push({ el, entries });
+    sections.push({ el, entries, category: c.id });
   }
 
   // Weiterlernen: erster Subtyp mit der niedrigsten Meisterung (Kategorienreihenfolge; ohne Daten der erste)
   const next = pickNext(order, (o) => MASTERY_RANK[o.mastery])?.sub ?? null;
-  const summary = summaryCard(counts.overall);
+
+  // v14: Empfehlung wie auf Heute (sonst der nächste offene Typ) als Karte mit Idee, Rechenbeispiel und „Methode ansehen“
+  const settings = getSettings();
+  const recSub = recommendation(attempts, getReviews(), Date.now(), { enabledCategories: settings.enabledCategories }).subtype;
+  const recommended = (recSub && Object.hasOwn(SUBTYPES, recSub) ? SUBTYPES[recSub] : undefined) ?? next;
+  const recCard = recommended ? recommendedCard(recommended) : null;
+
+  // v14: Kategorien nach den vier Abschnitten; jeder Abschnitt ist eine Zeile mit Balken und klappt seine Kategorien auf
+  const map = masteryMap({ attempts, enabled: settings.enabledCategories });
+  const weakest = weakestSection(map)?.id ?? null;
+  const parts = map.sections.map((sec) => {
+    const own = sections.filter((x) => (SECTIONS.find((d) => d.id === sec.id)?.categories ?? []).includes(x.category));
+    const body = h('div', { class: 'learn-sec-body', id: `learn-sec-${sec.id}` }, own.map((x) => x.el));
+    const count = h('span', { class: `learn-sec-count num${sec.id === weakest ? ' is-weak' : ''}` }, t('fokus.sectionSolid', { solid: sec.solid, total: sec.total }));
+    const bar = h('span', { class: 'learn-sec-bar', 'aria-hidden': 'true' }, h('span', { class: 'learn-sec-fill' }));
+    bar.style.setProperty('--w', String(Math.round((sec.solid / Math.max(1, sec.total)) * 1000) / 10));
+    const head = h('button', {
+      type: 'button', class: 'row learn-sec-row press', 'aria-controls': body.id, 'aria-expanded': 'false',
+      onclick: () => { toggleSection(sec.id); sync(); },
+    },
+    h('span', { class: 'row-text' },
+      h('span', { class: 'learn-sec-top' }, h('span', { class: 'row-label' }, sectionName(sec.id)), count),
+      bar),
+    h('span', { class: 'row-chevron learn-sec-chev' }, icon('chevron-down', 18)));
+    return { id: sec.id, head, body, own };
+  });
+  const secList = list(parts.flatMap((p) => [p.head, p.body]));
+  secList.classList.add('is-plain', 'learn-sections');
+  const secTitle = h('p', { class: 'fk-sec learn-sec-title' },
+    h('span', null, t('fokus.bySection')), h('span', { class: 'num' }, `${map.solid}/${map.total}`));
+
+  // v16: Spiele der übrigen Bereiche (Gedächtnis, Fokus …) und „Hintergrund“ unter den Rechen-Methoden
+  const brain = brainParts();
+  for (const [k, el] of brain.rows) rowsById.set(k, el);
 
   // Ruhiger Leer-Hinweis; role=status liest ihn vor, sobald er erscheint
   const empty = h('p', { class: 'learn-empty', role: 'status' });
+  let searching = false;
+
+  /** Auf- und zugeklappte Abschnitte; bei einer Suche sind alle Treffer offen und die Abschnittsköpfe weg. */
+  function sync(): void {
+    for (const p of parts) {
+      const open = searching || openSections.has(p.id);
+      p.head.hidden = searching;
+      p.head.setAttribute('aria-expanded', String(open));
+      p.body.hidden = !open || (searching && p.own.every((x) => x.el.hidden));
+    }
+    if (recCard) recCard.hidden = searching;
+    secTitle.hidden = searching;
+  }
 
   function apply(query: string): void {
     lastQuery = query;
     const q = normalizeSearch(query);
-    // Die Lernkarte gilt dem Gesamtbild und verschwindet bei einer Suche
-    if (summary) summary.hidden = q !== '';
+    searching = q !== '';
     let shown = 0;
     for (const s of sections) {
       let any = false;
@@ -133,33 +174,65 @@ function listParts(): ListParts {
       }
       s.el.hidden = !any;
     }
-    empty.textContent = shown ? '' : t('lernen.noResults', { q: query.trim() });
+    for (const b of brain.sections) {
+      let any = false;
+      for (const e of b.entries) {
+        const ok = matchesSearch(e.hay, q);
+        e.el.hidden = !ok;
+        if (ok) { any = true; shown++; }
+      }
+      b.el.hidden = !any;
+    }
+    sync();
+    empty.textContent = shown ? '' : t('wissen.noResults', { q: query.trim() });
   }
 
-  const search = searchField({ label: t('lernen.search'), placeholder: t('lernen.search'), onInput: apply });
+  const search = searchField({ label: t('wissen.searchPlaceholder'), placeholder: t('wissen.searchPlaceholder'), onInput: apply });
+  search.classList.add('learn-search');
   const input = search.querySelector('input');
-  if (input && lastQuery) {
-    input.value = lastQuery;
-    apply(lastQuery);
-  }
+  if (input && lastQuery) input.value = lastQuery;
+  apply(lastQuery);
 
   return {
     nodes: [
-      largeTitle(t('lernen.title'), t('lernen.subtitle')),
-      summary,
+      largeTitle(t('lernen.title'), t('wissen.learnSub', { n: map.total })),
       search,
-      h('div', { class: 'learn-groups' }, sections.map((s) => s.el)),
+      recCard,
+      secTitle,
+      secList,
+      ...brain.sections.map((b) => b.el),
       empty,
     ],
     rows: rowsById,
-    next,
+    next: recommended,
   };
 }
 
+/** v14: aufgeklappte Abschnitte der Liste (bleiben beim Wechsel Liste ↔ Detail erhalten). */
+const openSections = new Set<SectionId>();
+function toggleSection(id: SectionId): void {
+  if (openSections.has(id)) openSections.delete(id);
+  else openSections.add(id);
+}
+
+/** v14: Karte „Empfohlen für dich“: Idee der Methode, das Rechenbeispiel und „Methode ansehen“. */
+function recommendedCard(sub: Subtype): HTMLElement {
+  const m = getMethod(sub.id);
+  const cat = CATEGORIES.find((c) => c.id === sub.category);
+  // Nur das erste Beispiel („17 % von 2.400 = … = 408.“); Punkte in Zahlen wie 3.600 trennen keinen Satz
+  const example = (m?.trick || sub.tip || '').split(/(?<=\.)\s/)[0] ?? '';
+  return card([
+    h('p', { class: 'fk-eyebrow is-accent' }, cat ? t('fokus.recommended', { cat: cat.name }) : t('lernen.continue')),
+    h('h2', { class: 'fk-title learn-rec-title' }, sub.name),
+    m?.idea ? h('p', { class: 'fk-body learn-rec-idea' }, m.idea) : null,
+    example ? h('p', { class: 'learn-rec-example num' }, example) : null,
+    button({ label: t('fokus.openMethod'), href: `#/lernen/${sub.id}`, kind: 'primary', full: true, class: 'fk-go' }),
+  ], { label: t('fokus.recommended', { cat: cat?.name ?? '' }), class: 'fk-card learn-rec' });
+}
+
 function renderList(): void {
-  const { nodes, next } = listParts();
-  appendChildren(app, nodes);
-  if (next) setPrimaryAction({ label: t('lernen.continue'), meta: next.name, href: `#/lernen/${next.id}` });
+  // v14: Der eine Primärknopf steht in der Karte „Empfohlen für dich“, keine schwebende CTA
+  appendChildren(app, listParts().nodes);
 }
 
 /* ---------- Detail ---------- */
@@ -272,27 +345,36 @@ function renderDetail(sub: Subtype): void {
 /** Wo die Liste im Master-Detail stand: Jeder Tipp auf eine Zeile zeichnet die Seite neu. */
 let masterScrollTop = 0;
 
-/** Ab 1024 px: Liste links, Detail rechts. Ohne Auswahl steht dort der Aufgabentyp, mit dem es weitergeht. */
-function renderSplit(selected: Subtype | undefined): void {
+/**
+ * Ab 1024 px: Liste links, Detail rechts. Ohne Auswahl steht dort der Aufgabentyp, mit dem es weitergeht;
+ * v16: rechts kann auch ein Spiel oder der Artikel stehen (`pick`).
+ */
+function renderSplit(selected: Subtype | undefined, pick: LearnPick | null = null): void {
+  // v14: Der Abschnitt des geöffneten Typs ist aufgeklappt, damit seine Zeile in der Liste sichtbar ist
+  const sec = selected ? sectionOf(selected.category) : null;
+  if (sec) openSections.add(sec);
   const { nodes, rows, next } = listParts();
-  const shown = selected ?? next;
-  if (shown) rows.get(shown.id)?.setAttribute('aria-current', 'true');
+  const shown = pick ? undefined : selected ?? next;
+  const key = pick ? pickKey(pick) : shown?.id;
+  if (key) rows.get(key)?.setAttribute('aria-current', 'true');
   const master = h('div', { class: 'split-master learn-master' }, ...nodes);
   master.addEventListener('scroll', () => { masterScrollTop = master.scrollTop; }, { passive: true });
-  appendChildren(app, [
-    h('div', { class: 'split' }, master, h('div', { class: 'split-detail' }, ...(shown ? detailNodes(shown, false) : []))),
-  ]);
+  const detail = pick ? pickNodes(pick, false) : shown ? detailNodes(shown, false) : [];
+  appendChildren(app, [h('div', { class: 'split' }, master, h('div', { class: 'split-detail' }, ...detail))]);
   master.scrollTop = masterScrollTop;
-  if (shown) practiceAction(shown);
+  if (pick) pickAction(pick);
+  else if (shown) practiceAction(shown);
 }
 
 /* ---------- Einstieg ---------- */
 
 /** Liste, Detailseite oder – mit `guide` und für Typen mit strukturierten Schritten – der geführte Lernmodus. */
 export function renderLernen(openId: string | null, guide = false): void {
+  const pick = parsePick(openId); // v16: Spiel oder Artikel („spiel/grid“, „wissen/training“)
   const sub = openId && Object.hasOwn(SUBTYPES, openId) ? SUBTYPES[openId] : undefined;
   if (sub && guide && hasGuided(sub.id) && renderGuide(sub)) return;
-  if (isWide()) renderSplit(sub);
+  if (isWide()) renderSplit(sub, pick);
+  else if (pick) { appendChildren(app, pickNodes(pick, true)); pickAction(pick); }
   else if (sub) renderDetail(sub);
   else renderList();
 }

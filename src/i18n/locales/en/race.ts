@@ -158,7 +158,7 @@ export const race: Record<keyof typeof De, string> = {
   liveWaitHost: '{name} will start the race.',
   liveWaiting: 'Waiting for the start …',
   liveShare: 'Share link',
-  liveShareText: 'Join the live race on Mental Math: {url}',
+  liveShareText: 'Join the live race on Calchead: {url}',
   liveLost: 'Connection lost – reconnecting …',
   livePeerLost: '{name}: connection lost',
   liveMissed: 'The race is already running. You can watch the other rockets and see the result at the end.',

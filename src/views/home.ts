@@ -1,263 +1,127 @@
-// Tab „Heute“: passt ohne Scrollen auf einen Bildschirm. Kopf (Begrüßung, Datum, Status), die Empfehlung als
-// antippbare Karte mit „Jetzt üben“ (neue Nutzer: Einstufungstest), darunter sechs Kacheln (Daily, Quests, Mini-Case,
-// Gemischt, Kategorien, Weitere Modi). Auf dem Telefon liegen Kategorien und weitere Modi in Sheets, ab 720 px direkt auf der Seite.
-// Daten synchron (E22), Logik in home-data.ts.
-import { CATEGORIES, SUBTYPES, activeCategories } from '../core/catalog.ts';
-import { categoryStats } from '../core/scoring.ts';
-import { dueReviews } from '../core/review.ts';
-import { dayKey, recommendation } from '../core/progress.ts';
+// Tab „Heute“ (v16 Gehirn-Workout, docs/PLAN-v16-gehirn-workout.md §1/§3): Kopf (Begrüßung, Datum, Runden heute ·
+// Serie · Profilwert), die Karte „Dein Workout heute“ mit den Runden des Tages (Bereich, Spiel, Level, Dauer), dem einen
+// Knopf „Workout starten“ und „Lieber selbst wählen“ (→ Spiele). Darunter Case Interview als ruhige Zeile.
+// v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md §3.4): Ist das Workout geschafft, steht groß „Weiter mischen“ (startet
+// direkt die nächste Extra-Runde); die Rundenleiste bleibt bei den geplanten Runden, Extra-Runden zählt „+N“.
+// Der Plan kommt aus core/workout.ts (nach Profil gemischt), der Lauf aus features/workout.ts.
 import { currentHabit } from '../features/habit.ts'; // v9 B, v10
-import { fmtSeconds } from '../core/numbers.ts';
-import { getActivity, getAttempts, getDailyResults, getReviews, getSessions, getSettings } from '../data/storage.ts';
+import { currentProfile, mixNext, todayRun } from '../features/workout.ts';
+import { canMix, extraRounds, playedRounds, workoutDone, type WorkoutRun } from '../core/workout.ts';
+import { getSettings } from '../data/storage.ts';
 import { app, appendChildren, h } from '../ui/dom.ts';
-import { icon, largeTitle, list, masteryMark, masteryOf, row, statusLine, type IconName } from '../ui/kit.ts';
-import { openSheet, type SheetHandle } from '../ui/sheet.ts';
-import { addCleanup, rerender } from '../router.ts';
-import { challengeDay, dailyId } from '../core/challenge.ts';
-import { accountEnabled, onAccountChange } from '../features/account.ts';
-import { cachedResult, pendingAttempt, rankedAvailable } from '../features/challenge.ts';
+import { button, card, icon, largeTitle, list, row } from '../ui/kit.ts';
+import { domainMark } from '../ui/domain.ts';
+import { addCleanup, go } from '../router.ts';
 import { locale, t } from '../i18n/index.ts';
-import type { Recommendation } from '../types.ts';
-import {
-  dateLine, daypart, goalDots, heroExample, heroKind, heroPlan, modeRows, PHONE_TILES, showsPlacementRow, timeGap,
-  type HeroExample, type HeroPlan, type ModeRow, type PhoneTile, type TimeGap,
-} from './home-data.ts';
-import { levelFor } from '../core/scoring.ts'; // v9 H
-import { currentGoals } from '../features/goals.ts'; // v10 F
-import { nextGoalLine } from '../ui/goals.ts'; // v10 F
-import { questsView } from '../features/quests.ts'; // v10 Q
+import { dateLine, daypart, goalDots } from './home-data.ts';
 import { comebackCard } from './comeback-card.ts'; // v10 C
+import { domainName, ladderOf, roundMinutes, roundTitle } from './game-info.ts';
 
 const GREETING = { morning: 'home.greetMorning', day: 'home.greetDay', evening: 'home.greetEvening' } as const;
 
-/** Geschütztes Leerzeichen vor „·“: Bricht der Titel um, bleibt der Punkt am Ende der Zeile. */
-const NBSP = String.fromCharCode(0xa0);
-
-/** „Ziel {n}“ → Text mit hervorgehobener Zahl (wie die Status Line). */
-function labelled(template: string, value: string): HTMLSpanElement {
+/** Text mit hervorgehobenem Wert an der Stelle {n}. */
+function withStrong(template: string, value: string): HTMLSpanElement {
   const [before = '', after = ''] = template.split('{n}');
-  return h('span', null, before, h('span', { class: 'num today-strong' }, value), after);
+  return h('span', null, before, h('strong', null, value), after);
 }
 
-/** Balken Ziel vs. Dein Schnitt: ganze Breite = dein Median, Füllung und Marke = Zielzeit (E9). */
-function timeBar(gap: TimeGap): HTMLElement {
-  const bar = h('span', { class: 'today-bar', 'aria-hidden': 'true' },
-    h('span', { class: 'today-bar-lost' }),
-    h('span', { class: 'today-bar-fill' }),
-    h('span', { class: 'today-bar-mark' }));
-  bar.style.setProperty('--w', String(Math.round((gap.targetMs / gap.medianMs) * 1000) / 10));
-  return h('span', { class: 'today-insight' },
-    h('span', { class: 'today-insight-text' }, t('home.slowest')),
-    bar,
-    h('span', { class: 'today-legend' },
-      labelled(t('home.timeTarget'), fmtSeconds(gap.targetMs)),
-      labelled(t('home.timeYours'), fmtSeconds(gap.medianMs))));
+/** Status unter dem Titel: Runden-Segmente „1 von 3 Runden“ · Flamme „12 Tage“ · „Profil 68“. */
+function todayStatus(o: { todayRounds: number; goalRounds: number; streak: number; profile: number | null; extra: number }): HTMLElement {
+  const dots = goalDots(o.todayRounds, o.goalRounds);
+  const segs = h('span', { class: `fk-segs${dots.total > 4 ? ' is-many' : ''}`, 'aria-hidden': 'true' },
+    ...Array.from({ length: dots.total }, (_, i) => h('span', { class: `fk-seg${i < dots.filled ? ' is-on' : ''}` })));
+  const rounds = withStrong(t(o.goalRounds === 1 ? 'fokus.roundsTodayOne' : 'fokus.roundsToday'),
+    t('fokus.roundsValue', { done: o.todayRounds, goal: o.goalRounds }));
+  const chip = o.extra > 0
+    ? h('span', { class: 'wo-chip num', role: 'img', 'aria-label': t(o.extra === 1 ? 'brain.extraChipAriaOne' : 'brain.extraChipAria', { n: o.extra }) },
+      t('brain.extraChip', { n: o.extra }))
+    : null;
+  const parts: HTMLElement[] = [h('span', { class: 'fk-status-part' }, segs, chip, rounds)];
+  if (o.streak > 0) {
+    parts.push(h('span', { class: 'fk-status-part' },
+      h('span', { class: 'fk-flame' }, icon('flame', 16)),
+      withStrong(t(o.streak === 1 ? 'fokus.streakDay' : 'fokus.streakDays'), String(o.streak))));
+  }
+  if (o.profile !== null) {
+    parts.push(h('a', { class: 'fk-status-part today-profile', href: '#/profil' },
+      withStrong(t('brain.profileChip', { n: '{n}' }), String(o.profile))));
+  }
+  const out = h('p', { class: 'fk-status' });
+  parts.forEach((p, i) => {
+    if (i > 0) out.append(h('span', { class: 'fk-dot', 'aria-hidden': 'true' }, '·'));
+    out.append(p);
+  });
+  return out;
 }
 
-/** v9 H: Beispielaufgabe in großen Zahlen oder Typnamen der Runde; füllt die Leerfläche der Karte. */
-function exampleBlock(ex: HeroExample | null): HTMLElement | null {
-  if (!ex) return null;
-  return h('span', { class: 'today-example' },
-    h('span', { class: 'today-example-label' }, ex.kind === 'task' ? t('home.exampleLabel') : t('home.exampleNames')),
-    ex.kind === 'task'
-      // --chars: Ab 720 px passt die Schrift die Aufgabe in eine Zeile ein (public/css/views/today.css)
-      ? h('span', { class: 'today-example-task num', style: `--chars:${[...ex.prompt].length}` }, ex.prompt)
-      : h('span', { class: 'today-example-names' }, ...ex.names.map((n) => h('span', { class: 'today-example-name' }, n))));
+/** Warum das Workout so aussieht: mehr vom schwächsten Bereich, ausgewogen oder Kennenlernen. */
+function reason(run: WorkoutRun, hasProfile: boolean): string {
+  if (run.plan.extra) return t('brain.workoutReasonExtra', { domain: domainName(run.plan.extra) });
+  return hasProfile ? t('brain.workoutReasonBalanced') : t('brain.workoutReasonNew');
 }
 
-/** v9 H: Tagesziel als Punkte (●●○), Beschriftung für Screenreader. */
-function goalDotsEl(dots: { filled: number; total: number }, done: number, goal: number): HTMLElement {
-  return h('span', {
-    class: 'today-goal', role: 'img', 'aria-label': t(goal === 1 ? 'home.goalDotsAriaOne' : 'home.goalDotsAria', { done, goal }),
-  }, ...Array.from({ length: dots.total }, (_, i) => h('span', { class: `today-goal-dot${i < dots.filled ? ' is-on' : ''}`, 'aria-hidden': 'true' })));
+/** Kopfzeile bei geschafftem Workout: „Workout geschafft · 2 Extra-Runden“. */
+function doneHeader(run: WorkoutRun, extra: number): string {
+  if (playedRounds(run) === 0) return t('brain.workoutEnded');
+  if (extra === 0) return t('brain.workoutDone');
+  return t(extra === 1 ? 'brain.workoutDoneExtraOne' : 'brain.workoutDoneExtra', { n: extra });
 }
 
-/**
- * Empfehlung als eine große, antippbare Karte (Link auf den Plan): Titel („Kategorie · Subtyp“), Ablauf, darunter der
- * Zeit-Balken (E9) oder der Grund, unten „Jetzt üben · ca. N min“. Beim Erststart begrüßt sie statt „Noch nie geübt“.
- * Nur <span> im Link (keine verschachtelten Bedienelemente).
- */
-function hero(rec: Recommendation, plan: HeroPlan, gap: TimeGap | null, fresh: boolean, example: HTMLElement | null, goal: HTMLElement): HTMLAnchorElement {
-  const sub = rec.subtype ? SUBTYPES[rec.subtype] : undefined;
-  const catName = sub ? CATEGORIES.find((c) => c.id === sub.category)?.name : undefined;
-  // Geschützte Bindestriche: „2-stellig × 1-stellig“ bricht nicht mitten im Wort um
-  const title = (sub && catName ? `${catName}${NBSP}· ${rec.title}` : rec.title).replace(/(\d)-/g, '$1\u2011');
-  const planText = plan.kind === 'method' ? t('home.planMethod')
-    : plan.kind === 'review' ? t('home.planReview')
-    : t('home.planRound', { n: plan.tasks });
-  const reason = fresh && rec.kind === 'new' ? t('home.firstReason') : rec.reason;
-  return h('a', { class: 'card hero today-hero press', href: plan.href, 'data-n': 'home.hero' },
-    h('span', { class: 'today-hero-head' },
-      h('span', { class: 'today-hero-top' }, h('span', { class: 'today-hero-label' }, t('home.recLabel')), goal), // v9 H
-      h('span', { class: 'today-hero-title' }, title),
-      h('span', { class: 'today-hero-sub' }, planText)),
-    example, // v9 H
-    gap ? timeBar(gap) : h('span', { class: 'today-insight' }, h('span', { class: 'today-insight-text is-quiet' }, reason)),
-    h('span', { class: 'btn primary cta is-full today-hero-go' },
-      icon('play', 20),
-      h('span', { class: 'btn-label' }, t('home.ctaPractice')),
-      h('span', { class: 'btn-meta' }, `· ${t('home.ctaMinutes', { n: plan.minutes })}`)));
-}
-
-/**
- * Hero für neue Nutzer (H): der Einstufungstest statt einer Trainingsempfehlung. Kein Zeit-Balken, keine Beispielaufgabe;
- * der Grund steht unter dem Titel, der Knopf führt zum Test.
- */
-function placementHero(): HTMLAnchorElement {
-  return h('a', { class: 'card hero today-hero press', href: '#/einstufung', 'data-n': 'home.placement' },
-    h('span', { class: 'today-hero-head' },
-      h('span', { class: 'today-hero-top' }, h('span', { class: 'today-hero-label' }, t('home.recLabel'))),
-      h('span', { class: 'today-hero-title' }, t('home.placementTitle'))),
-    h('span', { class: 'today-insight' }, h('span', { class: 'today-insight-text is-quiet' }, t('home.placementReason'))),
-    h('span', { class: 'btn primary cta is-full today-hero-go' },
-      icon('play', 20),
-      h('span', { class: 'btn-label' }, t('home.placementCta')),
-      h('span', { class: 'btn-meta' }, `· ${t('home.placementValue')}`)));
-}
-
-interface TileOptions {
-  icon?: IconName;
-  /** Statt des Icons, z. B. der Meisterungs-Punkt einer Kategorie */
-  mark?: HTMLElement;
-  label: string;
-  sub?: string;
-  /** Zusatz rechts oben (Zustand, z. B. „offen“, „Platz 3/40“) */
-  value?: string;
-  accent?: boolean;
-  href?: string;
-  onClick?: () => void;
-  /** Öffnet ein Sheet, dessen Inhalt ab 720 px ohnehin auf der Seite steht */
-  phoneOnly?: boolean;
-  /** Kennung für die Nutzungsstatistik (`data-n`, Katalog in core/nutzung.ts) */
-  n?: string;
-}
-
-/** Kachel im Raster: Link oder Button mit Icon, Titel und kurzer Unterzeile. */
-function tile(o: TileOptions): HTMLElement {
-  const kids = [
-    h('span', { class: 'tile-top' },
-      h('span', { class: 'tile-icon' }, o.mark ?? (o.icon ? icon(o.icon, 22) : null)),
-      o.value ? h('span', { class: `tile-value${o.accent ? ' is-accent' : ''}` }, o.value) : null),
-    h('span', { class: 'tile-label' }, o.label),
-    o.sub ? h('span', { class: 'tile-sub' }, o.sub) : null,
-  ];
-  const cls = `tile press${o.phoneOnly ? ' is-phone-only' : ''}`;
-  if (o.href) return h('a', { class: cls, href: o.href, onclick: o.onClick ?? null, 'data-n': o.n }, ...kids);
-  return h('button', { type: 'button', class: cls, 'aria-haspopup': 'dialog', onclick: () => o.onClick?.(), 'data-n': o.n }, ...kids);
-}
-
-/** Abschnitt der Startseite ab 720 px: Überschrift und Kachel-Raster. */
-function tileSection(title: string, tiles: HTMLElement[]): HTMLElement {
-  return h('section', { class: 'today-section' }, h('h2', { class: 'group-title' }, title), h('div', { class: 'today-grid' }, ...tiles));
+/** Karte „Dein Workout heute“: Runden mit Zeichen, Bereich und Level; gespielte mit Haken. */
+function workoutCard(run: WorkoutRun, hasProfile: boolean): HTMLElement {
+  const s = getSettings();
+  const done = workoutDone(run);
+  const extra = extraRounds(run);
+  const base = run.plan.base;
+  const at = run.results.length;
+  const planned = run.plan.rounds.slice(0, base);
+  const minutes = planned.reduce((sum, r) => sum + roundMinutes(r, s), 0);
+  const rounds = planned.map((r, i) => {
+    const result = run.results[i];
+    const level = ladderOf(r.game, s)?.level ?? 1;
+    const playedMark = result && !result.skipped
+      ? h('span', { class: 'wo-row-done' }, icon('check', 18), h('span', { class: 'sr-only' }, t('brain.roundPlayed')))
+      : undefined;
+    return row({
+      leading: domainMark(r.domain, { size: 36 }), label: roundTitle(r),
+      sub: t('brain.roundSub', { domain: domainName(r.domain), n: result ? result.to : level }),
+      value: result ? undefined : t('brain.roundMin', { n: roundMinutes(r, s) }),
+      trailing: playedMark,
+      class: `wo-row${result ? ' is-played' : ''}${i === at ? ' is-next' : ''}`,
+    });
+  });
+  const mix = done && canMix(run);
+  const cta = mix
+    ? button({ label: t('brain.mixMore'), kind: 'primary', full: true, class: 'fk-go', icon: 'play', n: 'today.more', onClick: () => { mixNext(run); go('#/workout'); } })
+    : done
+    ? button({ label: t('brain.doneMore'), href: '#/spiele', full: true, class: 'fk-go', icon: 'grid' })
+    : at > 0
+      ? button({ label: t('brain.workoutResume'), meta: t('brain.workoutResumeMeta', { n: at + 1, total: base }), href: '#/workout', kind: 'primary', full: true, icon: 'play', n: 'today.workout', class: 'fk-go' })
+      : button({ label: t('brain.workoutStart'), href: '#/workout', kind: 'primary', full: true, icon: 'play', n: 'today.workout', class: 'fk-go' });
+  return card([
+    h('p', { class: `fk-eyebrow ${done ? 'is-good' : 'is-accent'}` }, done ? doneHeader(run, extra) : t('brain.workoutMeta', { min: minutes, n: base })),
+    h('div', { class: 'fk-heading' }, h('h2', { class: 'fk-title' }, t('brain.workoutCard'))),
+    h('p', { class: 'fk-body today-reason' }, done && playedRounds(run) > 0 ? t('brain.workoutDoneText') : reason(run, hasProfile)),
+    list(rounds),
+    cta,
+    done && !mix ? null : h('a', { class: 'wo-pick press', href: '#/spiele', 'data-n': 'today.pick' }, t('brain.pickYourself')),
+  ], { label: t('brain.workoutCard'), class: 'fk-card today-card wo-card' });
 }
 
 export function renderHome(): void {
   const now = Date.now();
-  const attempts = getAttempts();
-  const reviews = getReviews();
-  const settings = getSettings();
   const habit = currentHabit(now); // v9 B, v10: mit gekauften Freezes und Reparaturen
-  const rec = recommendation(attempts, reviews, now, { enabledCategories: settings.enabledCategories });
-  const plan = heroPlan(rec, {
-    sessionLength: settings.sessionLength || 10,
-    reviewSubtypes: dueReviews(reviews, now).map((r) => r.subtype),
-    enabledCategories: settings.enabledCategories,
-  });
-  const fresh = attempts.length === 0;
-  // v9 H: tagesstabiles Beispiel und Tagesziel-Punkte
-  const example = exampleBlock(
-    heroExample(rec, {
-      dayKey: dayKey(now), level: rec.subtype ? levelFor(rec.subtype, attempts, settings.difficulty) : 2,
-      reviewSubtypes: dueReviews(reviews, now).map((r) => r.subtype), enabledCategories: settings.enabledCategories,
-    }));
-  const goal = goalDotsEl(goalDots(habit.todayRounds, habit.goalRounds), habit.todayRounds, habit.goalRounds);
-  const gap = timeGap(attempts, rec.subtype);
-  const nextGoal = currentGoals(1, now)[0] ?? null; // v10 F
-  const stats = categoryStats(attempts);
-  const daily = getDailyResults()[dayKey(now)];
+  const profile = currentProfile();
+  const run = todayRun(now);
 
-  // Mit Konto ist die Daily gewertet (ein Versuch, Rangliste); ohne bleibt sie lokal und ungewertet
-  const ranked = rankedAvailable();
-  const rankedId = dailyId(challengeDay(now));
-  const rankedRes = ranked ? cachedResult(rankedId) : null;
-  const dailyTile = ranked
-    ? tile({
-      icon: 'calendar', label: t('home.dailyChallenge'), sub: t('home.dailyRankedShort'), href: `#/challenge/${rankedId}`, n: 'home.daily',
-      value: rankedRes
-        ? (rankedRes.rank !== null ? t('compete.rankShort', { rank: rankedRes.rank, total: rankedRes.total }) : `${rankedRes.correct}/${rankedRes.n}`)
-        : pendingAttempt()?.id === rankedId ? t('compete.stateRunning') : t('home.dailyOpen'),
-      accent: !rankedRes,
-    })
-    : tile({
-      icon: 'calendar', label: t('home.dailyChallenge'), sub: t('home.dailySub'), href: '#/train/daily', n: 'home.daily',
-      value: daily ? `${daily.correct}/${daily.n}` : t('home.dailyOpen'), accent: !daily,
-    });
-  // v10 Q: Quests des Tages (3) und Wochenstand
-  const qv = questsView(now);
-  const questTile = tile({
-    icon: 'star', label: t('quests.tileLabel'), href: '#/quests', n: 'home.quests',
-    sub: qv.doneToday >= 3 ? t('quests.tileSubDone') : t('quests.tileSub', { n: qv.stars }),
-    value: qv.ready ? t('quests.chestReady') : t('quests.tileValue', { done: qv.doneToday }),
-    accent: qv.ready > 0 || qv.doneToday < 3,
-  });
-  // Anmeldung kommt beim Start oft erst nach dem ersten Bild: dann die Daily-Kachel umstellen
-  if (accountEnabled()) addCleanup(onAccountChange(() => rerender({ keepScroll: true })));
+  const rows = list([
+    row({ icon: 'case', label: t('brain.caseTitle'), sub: t('brain.caseRowSub'), href: '#/case', attrs: { 'data-n': 'today.case' } }),
+  ]);
+  rows.classList.add('is-plain', 'today-rows');
 
-  // Sheets: Weitere Modi (E7) und Kategorien; Tippen auf eine Zeile schließt das Sheet, der Link navigiert danach
-  let sheet: SheetHandle | null = null;
-  const close = (): void => sheet?.close();
-  const open = (title: string, rows: HTMLElement[]): void => {
-    if (sheet) return;
-    sheet = openSheet({ title, children: [list(rows)], onClose: () => { sheet = null; } });
-  };
-  addCleanup(close);
-  const modeRow = (id: string, label: string, sub: string, href: string): HTMLElement => row({ label, sub, href, onClick: close, attrs: { 'data-n': `sheet.${id}` } });
-  const modeEntries: Record<ModeRow, () => HTMLElement> = {
-    placement: () => modeRow('placement', t('home.placementTitle'), t('home.placementSub'), '#/einstufung'),
-    chain: () => modeRow('chain', t('home.chainTitle'), t('home.chainSub'), '#/chain'),
-    parallel: () => modeRow('parallel', t('home.parallelTitle'), t('home.parallelSub'), '#/parallel'),
-    estimate: () => modeRow('estimate', t('home.estimateTitle'), t('home.estimateSub'), '#/train/all?est=1'),
-    custom: () => modeRow('custom', t('home.customTitle'), t('home.customSub'), '#/custom'),
-    race: () => modeRow('race', t('race.title'), t('race.homeSub'), '#/rennen'), // v12 R1
-  };
-  const openModes = (): void => open(t('home.moreModes'), modeRows({ placementRow }).map((id) => modeEntries[id]()));
-  const openCategories = (): void => open(t('home.categories'), activeCategories(settings.enabledCategories).map((c) => row({
-    leading: masteryMark(masteryOf(stats[c.id]?.score)), label: c.name, href: `#/train/${c.id}`, onClick: close, attrs: { 'data-n': 'sheet.category' },
-  })));
-
-  // v11 H: Einstufungstest – neue Nutzer als Hero, sonst als Zeile oben im Sheet „Weitere Modi“ (solange kein Test)
-  const placementState = { placement: !!settings.placement, difficulty: settings.difficulty, attempts: attempts.length };
-  const placementHeroShown = heroKind(placementState) === 'placement';
-  const placementRow = showsPlacementRow(placementState);
-  const phoneTiles: Record<PhoneTile, HTMLElement> = {
-    daily: dailyTile,
-    quests: questTile, // v10 Q
-    case: tile({ icon: 'target', label: t('home.caseTitle'), sub: t('home.caseSub'), href: '#/case', n: 'home.case' }), // v11 H
-    mixed: tile({ icon: 'grid', label: t('home.mixedShort'), sub: t('home.mixedSub'), href: '#/train/all', n: 'home.mixed' }),
-    categories: tile({ icon: 'plus-minus', label: t('home.categories'), sub: t('home.categoriesSub'), onClick: openCategories, phoneOnly: true, n: 'home.categories' }),
-    modes: tile({ icon: 'link', label: t('home.moreModes'), sub: t('home.moreModesShort'), onClick: openModes, phoneOnly: true, n: 'home.modes' }),
-  };
-  const tiles: HTMLElement[] = PHONE_TILES.map((id) => phoneTiles[id]);
-
-  // Ab 720 px stehen Kategorien und Modi direkt auf der Seite; auf dem Telefon blendet CSS den Block aus
-  const more = h('div', { class: 'today-more' },
-    tileSection(t('home.categories'), activeCategories(settings.enabledCategories).map((c) => tile({
-      mark: masteryMark(masteryOf(stats[c.id]?.score)), label: c.name,
-      sub: t('lernen.skill', { n: stats[c.id]?.score ?? '–' }), href: `#/train/${c.id}`, n: 'home.category',
-    }))),
-    tileSection(t('home.moreModes'), [
-      tile({ icon: 'link', label: t('home.chainTitle'), sub: t('home.chainSub'), href: '#/chain', n: 'home.chain' }),
-      tile({ icon: 'bars', label: t('home.parallelTitle'), sub: t('home.parallelSub'), href: '#/parallel', n: 'home.parallel' }),
-      tile({ icon: 'target', label: t('home.estimateTitle'), sub: t('home.estimateSub'), href: '#/train/all?est=1', n: 'home.estimate' }),
-      tile({ icon: 'gear', label: t('home.customTitle'), sub: t('home.customSub'), href: '#/custom', n: 'home.custom' }),
-      tile({ icon: 'rocket', label: t('race.title'), sub: t('race.homeSub'), href: '#/rennen', n: 'home.race' }), // v12 R1
-    ]));
-
-  // Seite passt auf einen Bildschirm (CSS: .screen.is-today, ohne Scrollen auf dem Telefon)
   app.classList.add('is-today');
   document.body.classList.add('is-today');
-  // v10 C: Comeback-/Reparatur-Karte über der Empfehlung; mit Karte darf Heute scrollen
-  const comeback = comebackCard(now, plan.href, habit.todayRounds);
+  const comeback = comebackCard(now, '#/workout', habit.todayRounds);
   if (comeback) { app.classList.add('has-comeback'); document.body.classList.add('has-comeback'); }
   addCleanup(() => {
     app.classList.remove('is-today', 'has-comeback'); document.body.classList.remove('is-today', 'has-comeback');
@@ -266,14 +130,9 @@ export function renderHome(): void {
   appendChildren(app, [
     h('div', { class: 'today-head' },
       largeTitle(t(GREETING[daypart(new Date(now).getHours())]), dateLine(now, locale())),
-      // v10 F: Status und „Nächstes Ziel“ in einem Block (am breiten Layout nebeneinander)
-      h('div', { class: 'today-head-meta' },
-        statusLine({ todayRounds: habit.todayRounds, goalRounds: habit.goalRounds, streak: habit.streak, freezes: habit.freezes, startHint: true }),
-        nextGoal ? nextGoalLine(nextGoal) : null)),
-    h('div', { class: 'today-main' },
-      comeback,
-      placementHeroShown ? placementHero() : hero(rec, plan, gap, fresh, example, goal),
-      h('nav', { class: `today-tiles${tiles.length % 2 ? ' is-odd' : ''}`, 'aria-label': t('home.otherTitle') }, ...tiles)),
-    more,
+      todayStatus({ todayRounds: habit.todayRounds, goalRounds: habit.goalRounds, streak: habit.streak, profile: profile.overall, extra: extraRounds(run) })),
+    comeback,
+    workoutCard(run, profile.overall !== null),
+    rows,
   ]);
 }

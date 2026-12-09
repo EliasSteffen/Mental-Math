@@ -3,8 +3,11 @@
 # (gleiche Schriften wie beim Erzeugen der Referenzbilder: `npm run test:visual:update`, nur lokal per Docker).
 #   Pull Request nach develop → Standard-Matrix (Bildvergleich, axe, Konsole, Überlauf)
 #   wöchentlich (Montag)       → zusätzlich alle 8 Themes auf dem Telefon (Prüfungen; Bilder als Artefakt, kein Vergleich)
+#   von Hand mit „update“      → Referenzbilder neu erzeugen statt vergleichen (docs/PLAN-v14-abschluss.md §6)
 # Bei Abweichungen liegen Soll, Ist und Diff als Artefakt „visual-report“ bei (playwright-report/, test-results/).
-# Neue Referenzbilder nach einer gewollten Änderung: `npm run test:visual:update` und die Bilder mitcommitten.
+# Neue Referenzbilder nach einer gewollten Änderung: `npm run test:visual:update` (lokal per Docker) oder hier mit „update“
+# auf dem Branch: Nur Bilder über der Toleranz werden neu geschrieben, axe/Konsole/Überlauf prüfen weiter. Die Bilder kommen
+# als Artefakt „visual-references“; der Workflow schreibt nicht ins Repo – ansehen und mitcommitten (README „Screenshot-Tests“).
 name: Visual
 
 on:
@@ -13,6 +16,11 @@ on:
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
+    inputs:
+      update:
+        description: 'Referenzbilder neu erzeugen (Artefakt visual-references) statt vergleichen'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,11 +47,44 @@ jobs:
           test "$want" = "mcr.microsoft.com/playwright:v1.65.2-noble" || { echo "Image-Tag in visual.yml und Version in package.json passen nicht zusammen: $want"; exit 1; }
       - run: npm run build:visual
       - name: Bildvergleich
+        if: ${{ !inputs.update }}
         run: npm run test:visual:ci
         env:
           CI: '1'
+      # update: nur Bilder über der Toleranz neu schreiben (die übrigen bleiben Byte für Byte gleich)
+      - name: Referenzbilder neu erzeugen
+        if: ${{ inputs.update }}
+        run: |
+          cp -r tests/visual/__screenshots__ "$RUNNER_TEMP/before"
+          npx playwright test --update-snapshots=changed
+        env:
+          CI: '1'
+      # Ohne git im Image: Vergleich mit der Kopie von vorher (cmp)
+      - name: Geänderte Referenzbilder
+        if: ${{ inputs.update && !cancelled() }}
+        run: |
+          cd tests/visual/__screenshots__
+          changed=$(find . -name '*.png' | sort | while read -r f; do cmp -s "$f" "$RUNNER_TEMP/before/$f" || echo "${f#./}"; done)
+          {
+            echo '### Referenzbilder'
+            echo
+            if [ -n "$changed" ]; then
+              echo "$(printf '%s\n' "$changed" | wc -l) geändert oder neu. Artefakt **visual-references** laden, nach \`tests/visual/__screenshots__/\` entpacken, ansehen und committen:"
+              echo
+              printf '%s\n' "$changed" | sed 's/^/- /'
+            else
+              echo 'Keine Bilder geändert.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Referenzbilder hochladen
+        if: ${{ inputs.update && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-references
+          path: tests/visual/__screenshots__/
+          retention-days: 7
       - name: Alle Themes (wöchentlich)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.update)
         run: npm run test:visual:ci:themes
         env:
           CI: '1'

@@ -128,7 +128,9 @@
   /* ---------- Atmosphäre (neutral) und abgeleitete Farben ----------
      Gleiche Spezifität wie :root, aber niedriger als :root[data-theme="…"] → Aurora/Neon überschreiben. */
   :root {
-    --bg-fill:var(--bg); --cta-bg:var(--accent); --cta-shadow:var(--shadow-2); --cta-gloss:none; --cta-sheen:none;
+    /* v16: Hauptknöpfe in Papier schwarz, in Nacht/OLED hell (--primary unten); andere Themes behalten die Akzentfarbe */
+    --primary:var(--accent); --on-primary:var(--on-accent);
+    --bg-fill:var(--bg); --cta-bg:var(--primary); --cta-shadow:var(--shadow-2); --cta-gloss:none; --cta-sheen:none;
     --hero-bg:var(--surface); --hero-shadow:var(--shadow-1); --glow-good:none; --glow-icon:none; --text-glow:none; --pill-glow:none;
     --accent-soft:color-mix(in srgb,var(--accent) 14%,transparent);
     --good-soft:color-mix(in srgb,var(--good) 14%,transparent);
@@ -169,8 +171,8 @@
 
     /* Shell-Maße */
     --gutter:16px;
-    --tabbar-h:64px;
-    --tabbar-bottom:max(16px, env(safe-area-inset-bottom, 0px));
+    --tabbar-h:60px; /* v14: Leiste über die ganze Breite; darunter nur der Abstand zur Home-Leiste */
+    --tabbar-bottom:max(6px, env(safe-area-inset-bottom, 0px));
     --sidebar-w:calc(84px * var(--type-scale-cap, 1)); /* „Fortschritt“ passt ungekürzt (12 px, auch halbfett) */
     --content-max:640px;
     --focus-max:480px;
@@ -197,4 +199,42 @@
   :root {
     --rarity-common:var(--muted); --rarity-rare:var(--league-diamond); --rarity-epic:var(--league-master);
   }
+}
+
+@layer tokens {
+  /* ---------- v16 Gehirn-Workout: Hauptknopf und Farben der Bereiche (docs/PLAN-v16-gehirn-workout.md §2) ----------
+     Farbe zeigt nur, wohin etwas gehört (Symbol-Fläche, Balken, Level-Linie); Text bleibt in Textfarbe.
+     Reihenfolge Rechnen, Gedächtnis, Fokus, Logik, Sprache, Reaktion – geprüft auf Farbenblindheit (hell und dunkel).
+     --d-x: Marke · --d-x-fill: Fläche hinter weißem Symbol · --d-x-tint: heller Grund */
+  :root:not([data-theme]), :root[data-theme="paper"], [data-preview="paper"] { --primary:#1E2227; --on-primary:#FFFFFF; }
+  :root {
+    --d-rechnen:#7B3FD0; --d-gedaechtnis:#2A8540; --d-fokus:#1C80C9; --d-logik:#C77A00; --d-sprache:#C93D73; --d-reaktion:#009CB5;
+    --d-rechnen-fill:#7B3FD0; --d-gedaechtnis-fill:#2A8540; --d-fokus-fill:#1C80C9; --d-logik-fill:#A86600; --d-sprache-fill:#C93D73; --d-reaktion-fill:#00869C;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --primary:#E9E7E2; --on-primary:#141619;
+      --d-rechnen:#A57BEB; --d-gedaechtnis:#5BB06C; --d-fokus:#4FA3E3; --d-logik:#C4862A; --d-sprache:#E8689A; --d-reaktion:#16A7B8;
+    }
+  }
+  :root[data-theme="night"], :root[data-theme="oled"], [data-preview="night"] { --primary:#E9E7E2; --on-primary:#141619; }
+  :root[data-theme="night"], :root[data-theme="oled"], :root[data-theme="aurora"], :root[data-theme="neon"],
+  :root[data-theme="sunset"], :root[data-theme="ocean"] {
+    --d-rechnen:#A57BEB; --d-gedaechtnis:#5BB06C; --d-fokus:#4FA3E3; --d-logik:#C4862A; --d-sprache:#E8689A; --d-reaktion:#16A7B8;
+  }
+  :root {
+    --d-rechnen-tint:color-mix(in srgb,var(--d-rechnen) 12%,transparent);
+    --d-gedaechtnis-tint:color-mix(in srgb,var(--d-gedaechtnis) 12%,transparent);
+    --d-fokus-tint:color-mix(in srgb,var(--d-fokus) 12%,transparent);
+    --d-logik-tint:color-mix(in srgb,var(--d-logik) 12%,transparent);
+    --d-sprache-tint:color-mix(in srgb,var(--d-sprache) 12%,transparent);
+    --d-reaktion-tint:color-mix(in srgb,var(--d-reaktion) 12%,transparent);
+  }
+  /* Bereich eines Elements: setzt --dom, --dom-fill, --dom-tint für Symbol, Balken, Leiste */
+  .dom-rechnen { --dom:var(--d-rechnen); --dom-fill:var(--d-rechnen-fill); --dom-tint:var(--d-rechnen-tint); }
+  .dom-gedaechtnis { --dom:var(--d-gedaechtnis); --dom-fill:var(--d-gedaechtnis-fill); --dom-tint:var(--d-gedaechtnis-tint); }
+  .dom-fokus { --dom:var(--d-fokus); --dom-fill:var(--d-fokus-fill); --dom-tint:var(--d-fokus-tint); }
+  .dom-logik { --dom:var(--d-logik); --dom-fill:var(--d-logik-fill); --dom-tint:var(--d-logik-tint); }
+  .dom-sprache { --dom:var(--d-sprache); --dom-fill:var(--d-sprache-fill); --dom-tint:var(--d-sprache-tint); }
+  .dom-reaktion { --dom:var(--d-reaktion); --dom-fill:var(--d-reaktion-fill); --dom-tint:var(--d-reaktion-tint); }
 }

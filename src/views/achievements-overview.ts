@@ -1,4 +1,4 @@
-// Erfolge-Übersicht (v11 E, #/erfolge): Spielerkarte · Quests heute · Liga · Orden · Trick-Karten · Shop · Statistik.
+// Erfolge-Übersicht (v11 E, #/erfolge; v14 Unterseite von Fortschritt): Spielerkarte · Quests heute · Liga · Orden · Trick-Karten · Shop.
 // Jeder Abschnitt ist antippbar und führt zur Unterseite; alles aus vorhandenen Daten, nichts neu berechnet.
 import type { ChampionInfo } from '../core/league.ts';
 import { BADGES, badgeMaxTier } from '../core/badges.ts';
@@ -13,11 +13,12 @@ import { rewardView } from '../features/rewards.ts';
 import { questsView, type QuestItem } from '../features/quests.ts';
 import { activeFrame, shopState } from '../features/shop.ts';
 import { xpView } from '../features/xp.ts';
+import { on } from '../core/features.ts'; // v16
 import { t } from '../i18n/index.ts';
 import { progressBar } from '../ui/charts.ts';
 import { badgeMedal, cardMini } from '../ui/collectibles.ts';
 import { h, type Child } from '../ui/dom.ts';
-import { columns, group, icon, list, row } from '../ui/kit.ts';
+import { columns, group, icon } from '../ui/kit.ts';
 import { leagueEmblem, tierName } from '../ui/league-badge.ts';
 import type { SubtypeId } from '../types.ts';
 import { SUBTYPES } from '../core/catalog.ts';
@@ -122,19 +123,12 @@ function shopSection(): HTMLElement {
   ]);
 }
 
-/* ---------- Statistik ---------- */
-
-function statsSection(): HTMLElement {
-  return group(null, list([row({
-    icon: 'bars', label: t('rewards.secStats'), sub: t('rewards.statsRowSub'), href: '#/fortschritt', class: 'ach-stats-row', attrs: { 'data-n': 'ach.stats' },
-  })]));
-}
-
 /** Übersicht; `champion` kommt von der Seite (Paket K), damit hier kein Kreisimport entsteht. */
 export function overviewView(champion: ChampionInfo | null): HTMLElement {
   const v = rewardView();
-  const left = [playerCard({ href: '#/erfolge/liga' }), questsSection()];
-  const right = [leagueSection(v, champion), badgesSection(v), cardsSection(v), shopSection(), statsSection()];
+  // v16: Spielerkarte (Liga, XP), Liga und Shop nur mit ihren Schaltern (core/features.ts)
+  const left = [on('league') || on('xp') ? playerCard({ href: '#/erfolge/liga' }) : null, questsSection()];
+  const right = [on('league') ? leagueSection(v, champion) : null, badgesSection(v), cardsSection(v), on('shop') ? shopSection() : null]; // v14: Statistik ist jetzt der Tab darüber
   // Unter 1024 px steht alles in DOM-Reihenfolge untereinander (columns() = display:contents)
   return h('div', { class: 'ach-view ach-overview' }, columns(left, right, { wideOnly: true }));
 }

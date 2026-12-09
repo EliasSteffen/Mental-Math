@@ -2,6 +2,7 @@ import { common } from './common.ts';
 import { home } from './home.ts';
 import { train } from './train.ts';
 import { parallel } from './parallel.ts';
+import { focus } from './focus.ts'; // Fokus-Spiele
 import { chain } from './chain.ts';
 import { custom } from './custom.ts';
 import { analyse } from './progress.ts'; // Datei nicht „analyse.ts“: /analyse.js steht in EasyPrivacy
@@ -26,5 +27,9 @@ import { quests } from './quests.ts'; // v10 Q
 import { comeback } from './comeback.ts'; // v10 C
 import { race } from './race.ts'; // v12 R1
 import { nudge } from './nudge.ts'; // v13
+import { fokus } from './fokus.ts'; // v14 Papier
+import { brain } from './brain.ts'; // v16 Gehirn-Workout
+import { wissen } from './wissen.ts'; // v16 Lernen: Spiele erklärt
+import { drill } from './drill.ts'; // v16 B2 Denkspiele
 
-export const dict = { tour, common, home, train, parallel, chain, custom, analyse, lernen, settings, release, core, account, sol, onboarding, guide, compete, placement, recap, cases, duel, rewards, goals, shop, quests, comeback, race, nudge } as const;
+export const dict = { tour, common, home, train, parallel, focus, chain, custom, analyse, lernen, settings, release, core, account, sol, onboarding, guide, compete, placement, recap, cases, duel, rewards, goals, shop, quests, comeback, race, nudge, fokus, brain, wissen, drill } as const;

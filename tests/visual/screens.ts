@@ -44,7 +44,14 @@ export const SCREENS: readonly Screen[] = [
   { id: 'wettkampf-abgemeldet', hash: '#/wettbewerbe', fixture: 'aktiv out' },
   { id: 'wettkampf-angemeldet', hash: '#/wettbewerbe', fixture: 'aktiv' },
   { id: 'profil', hash: '#/profil', fixture: 'voll' },
-  { id: 'shop', hash: '#/erfolge/shop', fixture: 'aktiv' },
+  // v16: Spiele nach Bereichen, Bereichsseite und Übergang im Workout (der Shop ist aus, core/features.ts)
+  { id: 'spiele', hash: '#/spiele', fixture: 'aktiv' },
+  { id: 'bereich', hash: '#/spiele/fokus', fixture: 'aktiv' },
+  // v17: Gedächtnis und Rechnen mit den neuen Spielen, Einführung eines Rechenspiels mit Leiter
+  { id: 'bereich-gedaechtnis', hash: '#/spiele/gedaechtnis', fixture: 'aktiv' },
+  { id: 'bereich-rechnen', hash: '#/spiele/rechnen', fixture: 'aktiv' },
+  { id: 'spiel-zahlenziel', hash: '#/spiel/target', fixture: 'aktiv' },
+  { id: 'workout', hash: '#/workout', fixture: 'aktiv', drive: async (p) => { await p.waitForSelector('.wo-next'); } },
   {
     // Zeit angehalten und gezielt vorgespult: Der Rennstand ist in jedem Lauf derselbe
     id: 'rennen', hash: '#/rennen/reihum', fixture: 'aktiv', frozen: true,

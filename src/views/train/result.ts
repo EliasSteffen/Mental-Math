@@ -1,5 +1,7 @@
-// Rundenergebnis (Artboard „Ergebnis“): Kopf, Ergebnis-Segmente, Erkenntnis (E20), Status Line,
-// Aufgabenliste (falsche zuerst, richtige aufklappbar) und Dock mit „Fehler üben“ / „Fertig“ / „Ergebnis teilen“ / „Nochmal“.
+// Rundenergebnis (v14 Papier, höchstens sechs Blöcke): Kopf (Modus, „8 von 10 richtig“, Ø-Zeit), Duell oder Hinweis, eine
+// Karte „Neu sicher“ bzw. „Dein Stand“ mit den Säulen, die Zahlenleiste (Tagesziel, XP, Skill), Belohnungen und die Fehler
+// (Erkenntnis E20; die Aufgaben, falsche zuerst, im Sheet hinter „Aufgaben ansehen“).
+// Dock: Nochmal · Fertig · „…“ (Fehler üben, Bild teilen, Herausfordern).
 import type { Task } from '../../types.ts';
 import { fmt, fmtSeconds } from '../../core/numbers.ts';
 import { SUBTYPES } from '../../core/catalog.ts';
@@ -17,8 +19,7 @@ import { toast } from '../../ui/toast.ts';
 import { h } from '../../ui/dom.ts';
 import { setTitle } from '../../ui/title.ts';
 import { isModalOpen } from '../../ui/modal.ts';
-import { button, group, icon, insight, list, resultRow, resultSegments, statusLine, steps } from '../../ui/kit.ts';
-import { progressBar } from '../../ui/charts.ts';
+import { button, card, group, icon, insight, list, resultRow, resultSegments, row, steps } from '../../ui/kit.ts';
 import { dock } from '../../ui/dock.ts';
 import { isSheetOpen, openSheet } from '../../ui/sheet.ts';
 import { safeSteps } from '../../ui/widgets.ts';
@@ -36,12 +37,10 @@ import { getAccountState } from '../../features/account.ts'; // v13 F4
 import { openDuelShare } from '../../features/duel.ts'; // v9 I
 import { startNewDuel } from '../duel.ts'; // v9 I
 import { xpView } from '../../features/xp.ts'; // v10 F
-import { currentGoals } from '../../features/goals.ts'; // v10 F
-import { nextGoalLine } from '../../ui/goals.ts'; // v10 F
-import { leagueEmblem, tierName } from '../../ui/league-badge.ts'; // v9 J, v10 F
+import { on } from '../../core/features.ts'; // v16
 import { resultNudge } from '../../features/nudge.ts'; // v13
-import { tierInfo, tierProgress } from '../../core/league.ts'; // v10 F
-import type { NextGoal } from '../../core/next-goal.ts'; // v10 F
+import { freshCells, masteryMap, type MasteryMap } from '../../core/mastery-map.ts'; // v14
+import { masteryColumns, masteryLegend } from '../../ui/mastery-chart.ts'; // v14
 
 /** Gegebene Antwort als Text (Auswahl-Option oder Zahl mit Einheit, wie evaluate() sie gewertet hat). */
 function givenText(r: TrainResult): string {
@@ -65,66 +64,57 @@ function insightCard(ins: RoundInsight): HTMLElement {
   return insight({ icon: 'bulb', tone: 'warn', title, text: t('train.insightTip', { tip }) });
 }
 
-/** Vergleichszeile unter dem Durchschnitt: nur ab 0,1 s Unterschied (v9 A). */
-function vsLastLine(r: RoundRecap): HTMLElement | null {
+/** „Ø 4,2 s pro Aufgabe · 1,1 s schneller als zuletzt“ – der Vergleich nur ab 0,1 s Unterschied (v9 A). */
+function avgLine(avg: number, r: RoundRecap): string {
+  const parts = [t('train.avgPerTask', { time: fmtSeconds(avg) })];
   const d = r.vsLast?.deltaAvgMs ?? 0;
-  if (Math.abs(d) < 100) return null;
-  return h('p', { class: `train-result-vs num${d < 0 ? ' is-good' : ''}` },
-    t(d < 0 ? 'recap.faster' : 'recap.slower', { time: fmtSeconds(Math.abs(d)) }));
+  if (Math.abs(d) >= 100) parts.push(t(d < 0 ? 'recap.faster' : 'recap.slower', { time: fmtSeconds(Math.abs(d)) }));
+  return parts.join(' · ');
 }
 
-/** Neue Bestzeit (v9 A). */
-function newBestCard(nb: NonNullable<RoundRecap['newBest']>): HTMLElement {
-  return insight({
-    icon: 'trophy', tone: 'good', title: t(nb.prevAvgMs === null ? 'recap.firstBest' : 'recap.newBest'),
-    text: nb.prevAvgMs === null
-      ? t('recap.newBestFirst', { time: fmtSeconds(nb.avgMs) })
-      : t('recap.newBestPrev', { time: fmtSeconds(nb.avgMs), prev: fmtSeconds(nb.prevAvgMs) }),
-  });
+/** Neue Bestzeit (v9 A) als eine Zeile unter dem Kopf. */
+function newBestText(nb: NonNullable<RoundRecap['newBest']>): string {
+  return nb.prevAvgMs === null
+    ? `${t('recap.firstBest')}: ${t('recap.newBestFirst', { time: fmtSeconds(nb.avgMs) })}`
+    : `${t('recap.newBest')}: ${t('recap.newBestPrev', { time: fmtSeconds(nb.avgMs), prev: fmtSeconds(nb.prevAvgMs) })}`;
 }
 
-/** Liga-Zeile (v10 F): Emblem und Stufe, LP-Änderung, darunter „412 / 450 LP bis Gold III“ und der Balken. */
-function leagueRow(lp: RoundRecap['lp']): HTMLElement {
-  const { tier, after, delta } = lp;
-  const info = tierInfo(tier);
-  const emblem = leagueEmblem({ tier, size: 26, labelled: false });
-  if (info.next === null) {
-    // Meister: kein nächster Schritt, nur der Stand
-    return h('div', { class: 'recap-row recap-league' },
-      h('p', { class: 'recap-line' }, h('span', { class: 'recap-label recap-league-name' }, emblem, t('goals.masterLine', { name: tierName(tier), rating: after }))),
-      progressBar(100, { decorative: true }));
+/**
+ * v14: die eine Fortschrittszeile als Karte. Neu sichere Typen → „Neu sicher“ mit Halo in den Säulen; sonst „Dein Stand“
+ * mit dem Skill-Zuwachs der Runde. Darunter „40 von 49 Aufgabentypen sicher“.
+ */
+function masteryCard(map: MasteryMap, r: RoundRecap): HTMLElement {
+  const fresh = freshCells(map);
+  const first = fresh[0];
+  const skillName = r.skill ? SUBTYPES[r.skill.subtype]?.name ?? r.skill.subtype : null;
+  const lead = first
+    ? fresh.length === 1 ? t('fokus.freshOne', { name: SUBTYPES[first.subtype]?.name ?? first.subtype }) : t('fokus.freshMany', { n: fresh.length })
+    : r.skill && skillName
+      ? r.skill.before === null ? t('fokus.skillNow', { name: skillName, after: r.skill.after }) : t('fokus.skillUp', { name: skillName, before: r.skill.before, after: r.skill.after })
+      : null;
+  return card([
+    h('p', { class: `fk-eyebrow ${first ? 'is-good' : 'is-accent'}` }, first ? t('fokus.fresh') : t('fokus.standing')),
+    lead ? h('p', { class: 'fk-lead result-lead' }, lead) : null,
+    h('div', { class: 'fk-chart' }, masteryColumns(map, { showFresh: true }), masteryLegend(first ? 'fresh' : 'none')),
+    h('p', { class: 'fk-body result-total' }, t('fokus.total', { solid: map.solid, total: map.total })),
+  ], { label: first ? t('fokus.fresh') : t('fokus.standing'), class: 'fk-card result-card' });
+}
+
+/** v14: Zahlenleiste: Tagesziel, XP dieser Runde und Skill-Zuwachs (ohne Skill: Serie). */
+function resultStrip(habit: { todayRounds: number; goalRounds: number; streak: number }, r: RoundRecap): HTMLElement {
+  const items: Array<[string, string, boolean]> = [
+    [`${habit.todayRounds}/${habit.goalRounds}`, t('fokus.goal'), habit.todayRounds >= habit.goalRounds],
+  ];
+  if (on('xp')) items.push([`+${fmt(r.level.gained, 0)}`, t('fokus.xp'), false]); // v16: XP nur mit Schalter
+  if (r.skill && r.skill.before !== null && r.skill.after > r.skill.before) {
+    items.push([`+${r.skill.after - r.skill.before}`, t('fokus.skill', { name: SUBTYPES[r.skill.subtype]?.name ?? '' }), false]);
+  } else if (r.level.levelUp && on('xp')) {
+    items.push([String(r.level.level), t('common.level'), false]);
+  } else {
+    items.push([String(habit.streak), t('fokus.streakLabel'), false]);
   }
-  const change = delta > 0 ? t('goals.lpGain', { n: delta }) : delta < 0 ? t('goals.lpLoss', { n: -delta }) : null;
-  return h('div', { class: 'recap-row recap-league' },
-    h('p', { class: 'recap-line' },
-      h('span', { class: 'recap-label recap-league-name' }, emblem, tierName(tier)),
-      change ? h('span', { class: `recap-value num${delta > 0 ? ' is-good' : ' is-quiet'}` }, change) : null),
-    h('p', { class: 'recap-sub num' }, t('rewards.toNext', { rating: after, next: info.next, name: tierName(tier + 1) })),
-    progressBar(tierProgress(tier, after).fraction * 100, { decorative: true }));
-}
-
-/** Skill-Zeile, Level-Karte (v9 A, Level aus dem XP-Konto), Liga-Zeile (v10 F) und zuletzt das nächste Ziel (v10 F). */
-function recapBlock(r: RoundRecap, goal: NextGoal | null): HTMLElement {
-  const lv = r.level;
-  const rows: Array<HTMLElement | null> = [];
-  if (r.skill) {
-    const name = SUBTYPES[r.skill.subtype]?.name ?? r.skill.subtype;
-    const values = r.skill.before === null
-      ? t('recap.skillAfter', { after: r.skill.after })
-      : t('recap.skillChange', { before: r.skill.before, after: r.skill.after });
-    rows.push(h('div', { class: 'recap-row' },
-      h('p', { class: 'recap-line' }, h('span', { class: 'recap-label' }, t('recap.skill', { sub: name })), h('span', { class: 'recap-value num' }, values)),
-      progressBar(r.skill.after, { decorative: true })));
-  }
-  rows.push(h('div', { class: 'recap-row' },
-    h('p', { class: 'recap-line' },
-      h('span', { class: 'recap-label' }, t('recap.level', { level: lv.level })),
-      h('span', { class: 'recap-value num' }, t('recap.xpGained', { n: lv.gained }))),
-    progressBar((lv.into / lv.needed) * 100, { label: t('recap.levelProgress', { into: lv.into, needed: lv.needed }) }),
-    lv.levelUp ? h('p', { class: 'recap-up' }, t('recap.levelUp', { level: lv.level })) : null));
-  rows.push(leagueRow(r.lp));
-  if (goal) rows.push(nextGoalLine(goal));
-  return h('section', { class: 'recap' }, ...rows);
+  return h('dl', { class: 'fk-kpis is-small result-strip' },
+    ...items.map(([value, label, good]) => h('div', null, h('dt', null, label), h('dd', { class: good ? 'is-good' : null }, value))));
 }
 
 /** Lösungsweg einer Aufgabe im modalen Sheet (auch vom Raketen-Rennen genutzt). */
@@ -142,6 +132,16 @@ export function openSolutionSheet(task: Task): void {
 }
 
 const openTaskSheet = (r: TrainResult): void => openSolutionSheet(r.task);
+
+/** v14: eine ruhige Zeile „Aufgaben ansehen · 2 falsch · 8 richtig“; öffnet die Liste im Sheet. */
+function reviewList(right: number, wrong: number, onClick: () => void): HTMLElement {
+  const el = list([row({
+    label: t('fokus.reviewTasks'), sub: t('fokus.reviewSub', { wrong, right }), onClick, chevron: true,
+    attrs: { 'aria-haspopup': 'dialog', 'data-n': 'result.tasks' },
+  })]);
+  el.classList.add('is-plain', 'result-review');
+  return el;
+}
 
 /** Zeile einer Aufgabe: Punkt (richtig/falsch), Aufgabe, darunter deine/richtige Antwort bzw. Zeit. */
 function taskRow(r: TrainResult): HTMLElement {
@@ -275,70 +275,64 @@ export function showResult(ctx: TrainCtx): void {
   const endedAt = Date.now();
   if (ctx.dailyKey) setDailyResult(ctx.dailyKey, { n, correct, points: ctx.points, timeMs: totalMs, ts: endedAt });
 
-  // Ergebniskarte als Bild teilen; beim Daily begleitet dailyShareText das Bild (ersetzt das reine Text-Teilen)
-  const shareBtn = n
-    ? shareCardButton(buildShareCard({
-      kind: 'train', mode, n, correct, points: ctx.points, totalMs, ts: endedAt, dailyKey: ctx.dailyKey,
-      marks: results.map((r) => r.ev.correct),
-    }, publicUrl()))
-    : null;
-  shareBtn?.setAttribute('data-n', 'result.share'); // v13 M
-
   // v9 I: Ergebnis dieser Runde für Herausforderungen (Vergleich, Revanche, Daily-Link)
   const mine: DuelStats = { c: correct, p: ctx.points, t: totalMs };
   const duelBox = duelCard(ctx, mine);
-  const duelBtns: HTMLElement[] = [];
-  const wide = (b: HTMLElement): HTMLElement => { b.classList.add('duel-wide'); return b; };
-  if (ctx.duel && n) {
-    const base = ctx.duel.base;
-    duelBtns.push(wide(button({
-      label: t('duel.newChallenge'), kind: 'soft', icon: 'play', onClick: () => startNewDuel(base.kind === 'set' ? base.cat : 'all'),
-    })));
-  } else if (ctx.dailyKey && n) {
-    const day = ctx.dailyKey;
-    duelBtns.push(wide(button({
-      label: t('duel.challengeFriend'), kind: 'soft', icon: 'link',
-      onClick: () => openDuelShare({ kind: 'daily', day, cat: 'all', n: 15, lvl: 2 }, mine),
-    })));
-  }
 
   // Smart Retry: falsch, übersprungen oder deutlich zu langsam – angeboten wird es nur bei Fehlern
   const weak = results.filter((r) => !r.ev.correct || r.given === null || r.timeMs > 1.5 * r.task.targetMs).map((r) => r.task);
-  const retryBtn = correct < n && weak.length > 0
-    ? button({
-      label: t('train.practiceMistakes'), kind: 'soft', icon: 'refresh', n: 'result.retry',
-      onClick: () => {
-        try { sessionStorage.setItem('mm.retry', JSON.stringify(weak)); } catch { toast(t('train.notPossible')); return; }
-        go('#/train/retry');
-      },
-    })
-    : null;
 
-  // Aufgaben: falsche zuerst; richtige hinter „N richtige anzeigen“
-  const wrongRows = results.filter((r) => !r.ev.correct).map(taskRow);
-  const rightRows = results.filter((r) => r.ev.correct).map((r) => {
-    const el = taskRow(r);
-    el.hidden = true;
-    return el;
-  });
-  let toggle: HTMLButtonElement | null = null;
-  if (rightRows.length) {
-    let open = false;
-    const label = h('span', null, t('train.showCorrect', { n: rightRows.length }));
-    toggle = h('button', {
-      type: 'button', class: 'train-more press', 'aria-expanded': 'false',
-      onclick: () => {
-        open = !open;
-        toggle?.setAttribute('aria-expanded', String(open));
-        label.textContent = open ? t('train.hideCorrect') : t('train.showCorrect', { n: rightRows.length });
-        for (const el of rightRows) el.hidden = !open;
-      },
-    }, label, h('span', { class: 'train-more-chevron' }, icon('chevron-down', 18)));
-  }
+  /**
+   * v14: Weitere Aktionen im Sheet hinter „…“ (Fehler üben, Bild teilen, Freund herausfordern). Die Knöpfe entstehen bei
+   * jedem Öffnen neu, weil das Sheet beim Schließen samt Inhalt verschwindet.
+   */
+  const moreActions = (): HTMLElement[] => {
+    const out: HTMLElement[] = [];
+    if (correct < n && weak.length > 0) {
+      out.push(button({
+        label: t('train.practiceMistakes'), kind: 'soft', icon: 'refresh', full: true, n: 'result.retry',
+        onClick: () => {
+          try { sessionStorage.setItem('mm.retry', JSON.stringify(weak)); } catch { toast(t('train.notPossible')); return; }
+          go('#/train/retry');
+        },
+      }));
+    }
+    if (n) {
+      // Ergebniskarte als Bild teilen; beim Daily begleitet dailyShareText das Bild (ersetzt das reine Text-Teilen)
+      const share = shareCardButton(buildShareCard({
+        kind: 'train', mode, n, correct, points: ctx.points, totalMs, ts: endedAt, dailyKey: ctx.dailyKey,
+        marks: results.map((r) => r.ev.correct),
+      }, publicUrl()));
+      share.setAttribute('data-n', 'result.share'); // v13 M
+      share.classList.add('is-full');
+      out.push(share);
+    }
+    if (ctx.duel && n) {
+      const base = ctx.duel.base;
+      out.push(button({
+        label: t('duel.newChallenge'), kind: 'soft', icon: 'play', full: true, onClick: () => startNewDuel(base.kind === 'set' ? base.cat : 'all'),
+      }));
+    } else if (ctx.dailyKey && n) {
+      const day = ctx.dailyKey;
+      out.push(button({
+        label: t('duel.challengeFriend'), kind: 'soft', icon: 'link', full: true,
+        onClick: () => openDuelShare({ kind: 'daily', day, cat: 'all', n: 15, lvl: 2 }, mine),
+      }));
+    }
+    return out;
+  };
+
+  // v14: Die Aufgaben stehen im Sheet hinter „Aufgaben ansehen“ (falsche zuerst), damit das Ergebnis auf einen Bildschirm
+  // passt; die Erkenntnis bleibt auf der Seite. Die Zeilen entstehen bei jedem Öffnen neu (das Sheet räumt sie ab).
+  const openTasks = (): void => {
+    const rows = [...results.filter((r) => !r.ev.correct), ...results.filter((r) => r.ev.correct)].map(taskRow);
+    openSheet({ title: t('train.tasks'), children: [list(rows)] });
+  };
 
   const attemptsAfter = getAttempts();
+  const attemptsBefore = attemptsAfter.filter((a) => a.sessionId !== ctx.sessionId);
   const settings = getSettings();
-  // v9 B: Runden heute (die eben gespeicherte Runde zählt mit); erreicht genau diese Runde das Ziel → Zeile, ggf. Konfetti
+  // v9 B: Runden heute (die eben gespeicherte Runde zählt mit); erreicht genau diese Runde das Ziel → ggf. Konfetti
   const habit = currentHabit(); // v10: mit gekauften Freezes und Reparaturen
   const goalHit = habit.todayRounds === habit.goalRounds && dayKey(ctx.startedAt) === dayKey(Date.now());
   if (goalHit && settings.celebrated !== dayKey(Date.now())) {
@@ -353,51 +347,59 @@ export function showResult(ctx: TrainCtx): void {
     mode, n, correct, avgMs: avg,
     assistedAny: attemptsAfter.some((a) => a.sessionId === ctx.sessionId && a.assisted === true),
     sessionsBefore,
-    attemptsBefore: attemptsAfter.filter((a) => a.sessionId !== ctx.sessionId),
+    attemptsBefore,
     attemptsAfter,
     xp: { before: xpRound - ctx.points, after: xpView().lifetime },
     leagueTier,
   });
-  const goal = currentGoals(1)[0] ?? null; // v10 F: Zeile am Ende der Bilanz
   const habitNow = currentHabit(); // v10 C: nach den Belohnungen (eine Reparatur durch Runden verlängert die Serie)
   const ins = roundInsight(results);
   const tasksText = n === 1 ? t('train.tasksOne') : t('train.tasksMany', { n });
-  // v13: höchstens ein Hinweis (Erinnerung, Konto, Herausfordern) – direkt unter Segmenten bzw. Duell-Karte
-  const nudge = resultNudge({ mode: ctx.duel ? 'duel' : mode, n, correct, startedAt: ctx.startedAt, newBest: Boolean(recap.newBest), ranked: false });
+  // v13: höchstens ein Hinweis (Erinnerung, Konto, Herausfordern) – nur ohne Duell-Karte (v14: höchstens sechs Blöcke)
+  const nudge = duelBox ? null : resultNudge({ mode: ctx.duel ? 'duel' : mode, n, correct, startedAt: ctx.startedAt, newBest: Boolean(recap.newBest), ranked: false });
+  // v14: Meisterung vor und nach der Runde – „Neu sicher“ und die Säulen
+  const map = masteryMap({ attempts: attemptsAfter, before: attemptsBefore, enabled: settings.enabledCategories });
 
   // Überschrift bekommt den Fokus: Screenreader lesen „8 von 10 richtig“, Enter = Nochmal, Esc = Übersicht
   const title = h('h1', { class: 'train-result-title num', tabindex: '-1' }, recap.perfect ? t('recap.perfect', { n }) : t('train.resultScore', { good: correct, n }));
   const again = ctx.duel && n
     ? button({
-      label: t(ctx.duel.them ? 'duel.rematch' : 'duel.send'), kind: 'primary', full: true, icon: 'link',
+      label: t(ctx.duel.them ? 'duel.rematch' : 'duel.send'), kind: 'primary', icon: 'link', class: 'result-again',
       onClick: () => ctx.duel && openDuelShare(ctx.duel.base, mine),
     })
-    : button({ label: t('common.again'), kind: 'primary', full: true, n: 'result.again', onClick: () => go(ctx.restart) });
+    : button({ label: t('common.again'), kind: 'primary', n: 'result.again', class: 'result-again', onClick: () => go(ctx.restart) });
+  const more = n
+    ? button({
+      label: '…', kind: 'outline', class: 'result-more',
+      onClick: () => openSheet({ title: t('fokus.more'), children: [h('div', { class: 'result-more-actions' }, ...moreActions())] }),
+    })
+    : null;
+  if (more) {
+    more.replaceChildren(icon('more', 22));
+    more.setAttribute('aria-label', t('fokus.moreActions'));
+    more.setAttribute('aria-haspopup', 'dialog');
+  }
+  const round = dayKey(ctx.startedAt) === dayKey(Date.now()) && habitNow.todayRounds <= habitNow.goalRounds
+    ? t('fokus.roundOf', { n: habitNow.todayRounds, goal: habitNow.goalRounds }) : null;
+  const errors = n - correct;
   root.replaceChildren(
     h('div', { class: 'stage is-start train-result' },
       h('header', { class: 'train-result-head' },
-        h('p', { class: 'train-result-sub' }, `${modeName(mode)} · ${tasksText}`),
+        h('p', { class: 'train-result-sub' }, [modeName(mode), tasksText, round].filter(Boolean).join(' · ')),
         title,
-        h('p', { class: 'train-result-avg num' }, t('train.avgPerTask', { time: fmtSeconds(avg) })),
-        vsLastLine(recap)),
-      n ? resultSegments(results.map((r) => r.ev.correct)) : null,
-      duelBox, // v9 I
-      nudge, // v13
-      recap.newBest ? newBestCard(recap.newBest) : null,
-      ins ? insightCard(ins) : null,
-      statusLine({ todayRounds: habitNow.todayRounds, goalRounds: habitNow.goalRounds, streak: habitNow.streak, freezes: habitNow.freezes }),
-      goalHit ? h('p', { class: 'goal-reached rise' }, icon('check', 16), t('common.goalReached')) : null,
-      n ? recapBlock(recap, goal) : null,
+        h('p', { class: 'train-result-avg num' }, avgLine(avg, recap)),
+        recap.newBest ? h('p', { class: 'train-result-best' }, icon('trophy', 16), newBestText(recap.newBest)) : null),
+      duelBox ?? nudge, // v9 I, v13
+      n ? masteryCard(map, recap) : null, // v14
+      n ? resultStrip(habitNow, recap) : null, // v14
       rewards,
-      n ? group({ title: t('train.tasks'), meta: wrongRows.length ? t('train.wrongFirst') : undefined },
-        list([...wrongRows, toggle, ...rightRows])) : null),
-    dock(
-      h('div', { class: 'train-result-actions' },
-        retryBtn,
-        button({ label: t('train.done'), href: '#/', n: 'result.done' }),
-        ...duelBtns, // v9 I
-        shareBtn),
-      again));
+      n ? group(errors === 0 ? t('fokus.allRight') : errors === 1 ? t('fokus.errorsOne') : t('fokus.errors', { n: errors }),
+        ins ? insightCard(ins) : null,
+        reviewList(n - errors, errors, openTasks)) : null),
+    dock(h('div', { class: 'result-actions' },
+      again,
+      button({ label: t('train.done'), href: '#/', n: 'result.done', class: 'result-done' }),
+      more)));
 
   // Enter = Nochmal, Esc = Übersicht (nicht bei offenem Sheet/Modal oder in Buttons/Links)
   const onKey = (e: KeyboardEvent): void => {

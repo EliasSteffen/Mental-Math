@@ -124,7 +124,7 @@ function safePath(v: unknown): string {
 }
 
 function parsePush(data: PushMessageData | null): PushPayload {
-  const fallback: PushPayload = { title: 'Mental Math', body: '', url: '/', tag: 'mm-reminder' };
+  const fallback: PushPayload = { title: 'Calchead', body: '', url: '/', tag: 'mm-reminder' };
   if (!data) return fallback;
   try {
     const p = data.json() as Record<string, unknown>;

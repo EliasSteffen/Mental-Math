@@ -1,6 +1,6 @@
 {
   "name": "mental-math",
-  "version": "2.5.3",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -33,7 +33,10 @@
     "local:production": "node scripts/local-release.ts production",
     "store:metadata": "node scripts/store-metadata.ts",
     "store:screenshots": "node scripts/store-screenshots.ts",
-    "version:bump": "node scripts/version-bump.ts"
+    "version:bump": "node scripts/version-bump.ts",
+    "arch": "npx -y likec4@1.61.1 start docs/architecture",
+    "arch:check": "npx -y likec4@1.61.1 validate docs/architecture && npx -y likec4@1.61.1 format --check docs/architecture",
+    "arch:build": "npx -y likec4@1.61.1 build docs/architecture --output-single-file --use-hash-history --base ./ -t \"Calchead – Architektur\" -o dist-architektur"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

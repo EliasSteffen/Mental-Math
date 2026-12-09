@@ -1,0 +1,69 @@
+# App Store: Werbetext sofort live. Apple erlaubt, den Werbetext (promotional_text) jederzeit zu ändern – ohne neue
+# Version und ohne Prüfung. Sobald sich ein fastlane/metadata/<Sprache>/promotional_text.txt auf develop oder release
+# ändert, setzt `fastlane promo` (fastlane/Fastfile) ihn auf die Version im Store und auf eine Version in Vorbereitung.
+# Alle anderen Store-Texte gehen weiter erst mit dem Release hoch (app-store.yml).
+# Per Hand: Actions → App Store Werbetext → Run workflow.
+# Einrichtung: README.md → iOS-App → App-Store-Einreichung (dieselben Secrets wie app-store.yml).
+name: App Store Werbetext
+
+on:
+  push:
+    branches: [develop, release]
+    paths:
+      - 'fastlane/metadata/*/promotional_text.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nie gleichzeitig mit einer Einreichung (gleiche Gruppe wie app-store.yml) und nie mittendrin abbrechen
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+jobs:
+  promo:
+    name: Werbetext
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Schlüssel vorhanden?
+        id: key
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+        run: |
+          if [ "$HAS_KEY" != true ]; then
+            echo "::warning::Werbetext übersprungen: Secrets für App Store Connect fehlen (README → iOS-App)"
+          fi
+          echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
+
+      - name: Werbetexte prüfen
+        run: node scripts/store-metadata.ts --promo
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.key.outputs.ok == 'true'
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      - name: Werbetext setzen (fastlane promo)
+        if: steps.key.outputs.ok == 'true'
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          LC_ALL: en_US.UTF-8
+          LANG: en_US.UTF-8
+        run: |
+          bundle exec fastlane promo
+          echo "### Werbetext aktualisiert" >> "$GITHUB_STEP_SUMMARY"
+          for f in fastlane/metadata/*/promotional_text.txt; do
+            echo "- $(basename "$(dirname "$f")"): $(tr "\n" " " < "$f")" >> "$GITHUB_STEP_SUMMARY"
+          done

@@ -63,6 +63,7 @@ test('normalizeDisplayName: 3â€“20 Zeichen, Buchstaben/Ziffern/._-, gesperrte WÃ
   assert.equal(normalizeDisplayName('-anna'), null);
   assert.equal(normalizeDisplayName('Admin'), null);
   assert.equal(normalizeDisplayName('Mental Math'), null);
+  assert.equal(normalizeDisplayName('Calchead'), null);
   assert.equal(normalizeDisplayName(null), null);
   assert.equal(normalizeGroupName('Team Strategy & Ops'), 'Team Strategy & Ops');
   assert.equal(normalizeGroupName('a'), null);

@@ -31,10 +31,10 @@ test('Training (de): Titel, Kennzahlen mit deutscher Formatierung, Datum, Fußze
     { label: 'Punkte', value: '1.240' },
   ]);
   assert.equal(c.date, '1. November 2026');
-  assert.deepEqual(c.footer, { app: 'Mental Math', host: 'mentalmath.example' });
+  assert.deepEqual(c.footer, { app: 'Calchead', host: 'mentalmath.example' });
   assert.equal(c.marks.length, 10);
-  assert.equal(c.text, `Mein Ergebnis bei Mental Math (Alle Kategorien): 8/10 richtig\n${URL_}`);
-  assert.equal(c.fileName, 'mental-math-2026-11-01.png');
+  assert.equal(c.text, `Mein Ergebnis bei Calchead (Alle Kategorien): 8/10 richtig\n${URL_}`);
+  assert.equal(c.fileName, 'calchead-2026-11-01.png');
 });
 
 test('Training (en): englische Zahlen, Prozent und Datum', () => {
@@ -48,7 +48,7 @@ test('Training (en): englische Zahlen, Prozent und Datum', () => {
     { label: 'Points', value: '12,345' },
   ]);
   assert.equal(c.date, 'November 1, 2026');
-  assert.equal(c.text, `My Mental Math result (All categories): 8/10 correct\n${URL_}`);
+  assert.equal(c.text, `My Calchead result (All categories): 8/10 correct\n${URL_}`);
 });
 
 test('Training: Subtyp-Modus nutzt modeName, leere Runde ohne Division durch 0', () => {
@@ -63,12 +63,12 @@ test('Daily: Label „Daily Challenge“, Datum aus dem Daily-Tag, Begleittext =
   const c = buildShareCard(train({ dailyKey: '2026-10-31', mode: 'daily', n: 15, correct: 13, points: 1240, totalMs: 151000 }), URL_);
   assert.equal(c.title, 'Daily Challenge');
   assert.equal(c.date, '31. Oktober 2026');
-  assert.equal(c.text, `Mental Math Daily 31.10.2026: 13/15 · 1.240 Pkt · 2:31 min\n${URL_}`);
-  assert.equal(c.fileName, 'mental-math-daily-2026-10-31.png');
+  assert.equal(c.text, `Calchead Daily 31.10.2026: 13/15 · 1.240 Pkt · 2:31 min\n${URL_}`);
+  assert.equal(c.fileName, 'calchead-daily-2026-10-31.png');
   setLang('en');
   const e = buildShareCard(train({ dailyKey: '2026-10-31', mode: 'daily', n: 15, correct: 13, points: 1240, totalMs: 151000 }), URL_);
   assert.equal(e.date, 'October 31, 2026');
-  assert.equal(e.text, `Mental Math Daily 10/31/2026: 13/15 · 1,240 pts · 2:31 min\n${URL_}`);
+  assert.equal(e.text, `Calchead Daily 10/31/2026: 13/15 · 1,240 pts · 2:31 min\n${URL_}`);
 });
 
 test('Parallel (de/en): Ketten richtig, Punkte, Bestwert, beste Serie', () => {
@@ -80,8 +80,8 @@ test('Parallel (de/en): Ketten richtig, Punkte, Bestwert, beste Serie', () => {
     { label: 'Bestwert', value: '4 Ketten' },
     { label: 'Beste Serie', value: '2 Runden' },
   ]);
-  assert.equal(c.text, `Mein Ergebnis bei Mental Math (Paralleles Kettenrechnen · Level 2): 3/4 Ketten richtig\n${URL_}`);
-  assert.equal(c.fileName, 'mental-math-parallel-2026-11-01.png');
+  assert.equal(c.text, `Mein Ergebnis bei Calchead (Paralleles Kettenrechnen · Level 2): 3/4 Ketten richtig\n${URL_}`);
+  assert.equal(c.fileName, 'calchead-parallel-2026-11-01.png');
   assert.equal(buildShareCard(parallel({ bestStreak: 1 }), URL_).stats[3]?.value, '1 Runde');
   // noch kein Bestwert / keine Serie → Strich statt „0 Ketten“
   const none = buildShareCard(parallel({ bestChains: 0, bestStreak: 0 }), URL_);

@@ -3,7 +3,7 @@
 // sich lokal und speichern sofort: kein Toast (E21), kein rerender() (Fix A11). Konto-Verwaltung und Kategorien liegen in modalen Sheets.
 import { setUsageConsent } from '../ui/usage-consent.ts'; // v13 M
 import { usageAllowed } from '../core/nutzung.ts'; // v13 M
-import { playerCard } from './profile-card.ts'; // v9 H
+import { brainCard, streakCard } from './brain-card.ts'; // v16
 import type { CategoryId, Level, Settings, ThemeSetting, TimerDisplay } from '../types.ts';
 import { getSettings, setSettings, resetAll, exportJSON, getAttempts, getSessions, getProfile, onChange } from '../data/storage.ts';
 import { importJSON } from '../data/transfer.ts';
@@ -11,13 +11,15 @@ import { applyTheme, THEMES, themeLabel } from '../ui/theme.ts';
 import { toast } from '../ui/toast.ts';
 import { confirmDialog } from '../ui/modal.ts';
 import { openChangelog, fmtIsoDate } from '../features/whats-new.ts';
+import { newsPending } from '../features/news.ts'; // v14 Abschluss P2
+import { newsDot } from '../ui/news-dot.ts';
 import { BUILD_INFO } from '../generated/build-info.ts';
 import { detectLang, getLang, setLang, t, locale } from '../i18n/index.ts';
 import { CATEGORIES } from '../core/catalog.ts';
 import { fmt } from '../core/numbers.ts';
 import { deviceKind, feedbackMailto, type FeedbackKind } from '../core/feedback.ts';
 import { app, h, appendChildren, type Child } from '../ui/dom.ts';
-import { rerender, addCleanup, go, lastTabTarget } from '../router.ts';
+import { rerender, addCleanup, go } from '../router.ts';
 import { backLink, button, group, icon, largeTitle, list, row, segmented, stepper, switchRow, type IconName, type SwitchControl } from '../ui/kit.ts';
 import { openSheet } from '../ui/sheet.ts';
 import * as acct from '../features/account.ts';
@@ -30,6 +32,7 @@ import { isPushEnabled, pushConfig } from '../platform/reminders.ts';
 import { APP_STORE_URL, isNative, liveUpdateBeta, openMailto, openStorePage, publicUrl, saveFile, setLiveUpdateBeta, unlockBetaUpdates } from '../platform/index.ts';
 import { REPLAY_CHAPTERS } from '../features/tour-scripts.ts';
 import { isTablet, isWide } from '../ui/viewport.ts';
+import { PROFILE_GROUPS, PROFILE_SECTIONS, type ProfileSectionId } from '../core/profile-sections.ts'; // v14 Abschluss P1, v16 Gruppen
 
 /** Wartezeit nach dem Routenwechsel zum Profil, bis das Konto-Sheet aufgeht (Tab-Überblendung 200 ms). */
 const ROUTE_SETTLE_MS = 240;
@@ -137,7 +140,7 @@ function categoriesRow(s: Settings): HTMLElement {
   return cats;
 }
 
-/** Training: Schwierigkeit (mit Einstufungstest), Tagesziel, Rundenlänge, Kategorien. */
+/** Training: Schwierigkeit, Tagesziel, Rundenlänge, Kategorien (v14: der Einstufungstest steht unter „Erweitert“). */
 function trainingGroup(s: Settings): HTMLElement {
   const diff = segmented<DiffValue>({
     label: t('settings.difficulty'),
@@ -145,15 +148,6 @@ function trainingGroup(s: Settings): HTMLElement {
     value: s.difficulty === 'auto' ? 'auto' : (String(s.difficulty) as DiffValue),
     help: t('settings.diffHelp'),
     onChange: (v) => save({ difficulty: v === 'auto' ? 'auto' : (Number(v) as Level) }),
-  });
-
-  // Einstufungstest: Startstufe neu bestimmen (stellt die Schwierigkeit auf „Auto“)
-  const placed = s.placement;
-  const placement = row({
-    icon: 'target', label: t('settings.placement'), href: '#/einstufung',
-    sub: placed
-      ? t('settings.placementDone', { name: t(`placement.theta${placed.theta}`), date: new Date(placed.ts).toLocaleDateString(locale()) })
-      : t('settings.placementNone'),
   });
 
   const goal = stepper({
@@ -173,10 +167,13 @@ function trainingGroup(s: Settings): HTMLElement {
     onChange: (v) => save({ sessionLength: Number(v) }),
   });
 
-  return profGroup(list([diff.el, placement, goal, len.el, categoriesRow(s)]));
+  return profGroup(list([diff.el, goal, len.el, categoriesRow(s)]));
 }
 
-/* ---------- Während der Runde: Zeit, Abgabe, Hilfen ---------- */
+/* ---------- Erweitert (v14): Während der Runde · Eingabe · Darstellung · Einstufung ---------- */
+// Seltener Gebrauchtes, als Gruppen mit Überschrift auf einer Seite. Keine Option entfällt (docs/PLAN-v14-abschluss.md §4 P1).
+
+/* Während der Runde: Zeit, Abgabe, Hilfen */
 
 function roundGroup(s: Settings): HTMLElement {
   const timer = segmented<TimerDisplay>({
@@ -203,7 +200,7 @@ function roundGroup(s: Settings): HTMLElement {
     autoFail.setHelp(autoFailHelp(v));
   };
 
-  return profGroup(list([
+  return group(t('settings.inRound'), list([
     timer.el,
     switchRow({ label: t('settings.timer'), help: t('settings.timerHint'), checked: s.timer, onChange: onTimer }).el,
     autoFail.el,
@@ -215,7 +212,7 @@ function roundGroup(s: Settings): HTMLElement {
   ]));
 }
 
-/* ---------- Eingabe: Tastenfeld ---------- */
+/* Eingabe: Tastenfeld */
 
 function inputGroup(s: Settings): HTMLElement {
   const keypad = segmented<Settings['keypad']>({
@@ -240,7 +237,35 @@ function inputGroup(s: Settings): HTMLElement {
     }).el
     : null;
   side?.setAttribute('data-prof', 'keypad-side');
-  return profGroup(list([keypad.el, pad.el, side]));
+  return group(t('settings.input'), list([keypad.el, pad.el, side]));
+}
+
+/* Darstellung: Reines Schwarz und Konfetti */
+
+/** Reines Schwarz nur bei Nacht/System bzw. solange OLED aktiv ist (wie früher neben dem Theme): an → 'oled', aus → 'night'. */
+function lookGroup(s: Settings): HTMLElement {
+  const theme = effectiveTheme(s.theme, s.purchases); // v10 P: nicht gekauftes Theme → System
+  const oled = switchRow({
+    label: t('settings.oled'), help: t('settings.oledHelp'), checked: theme === 'oled',
+    onChange: (on) => { const v: ThemeSetting = on ? 'oled' : 'night'; save({ theme: v }); applyTheme(v); },
+  });
+  oled.el.hidden = !(theme === 'night' || theme === 'system' || theme === 'oled');
+  return group(t('settings.groupLook'), list([
+    oled.el,
+    switchRow({ label: t('settings.confetti'), help: t('settings.confettiHelp'), checked: s.confetti, onChange: (v) => save({ confetti: v }) }).el,
+  ]));
+}
+
+/* Einstufung: Startstufe neu bestimmen (stellt die Schwierigkeit auf „Auto“) */
+
+function placementGroup(s: Settings): HTMLElement {
+  const placed = s.placement;
+  return group(t('settings.groupPlacement'), list([row({
+    icon: 'target', label: t('settings.placement'), href: '#/einstufung',
+    sub: placed
+      ? t('settings.placementDone', { name: t(`placement.theta${placed.theta}`), date: new Date(placed.ts).toLocaleDateString(locale()) })
+      : t('settings.placementNone'),
+  })]));
 }
 
 /* ---------- Darstellung & Feedback ---------- */
@@ -248,30 +273,17 @@ function inputGroup(s: Settings): HTMLElement {
 /** Segment ohne OLED (E2): OLED ist der Switch „Reines Schwarz“ unter dem Segment. */
 const THEME_PICKS: readonly ThemePick[] = THEMES.map((x) => x.value).filter((v): v is ThemePick => v !== 'oled');
 
+/** Theme, Sprache, Haptik, Ton (v14: Reines Schwarz und Konfetti stehen unter „Erweitert“). */
 function appearanceGroup(s: Settings): HTMLElement {
-  let theme: ThemeSetting = effectiveTheme(s.theme, s.purchases); // v10 P: nicht gekauftes Theme → System
-  const pick = (v: ThemeSetting): ThemePick => (v === 'oled' ? 'night' : v);
+  const theme: ThemeSetting = effectiveTheme(s.theme, s.purchases); // v10 P: nicht gekauftes Theme → System
   // Sofort anwenden, nicht neu zeichnen
-  const setTheme = (v: ThemeSetting): void => { theme = v; save({ theme: v }); applyTheme(v); };
+  const setTheme = (v: ThemeSetting): void => { save({ theme: v }); applyTheme(v); };
 
   const themeSeg = themePicker({ // v10 P: Kacheln mit Schloss und Preis statt Segment
     label: t('settings.theme'), help: t('settings.themeHelp'),
-    options: THEME_PICKS, value: pick(theme),
-    onChange: (v) => { setTheme(v); paintOled(); },
+    options: THEME_PICKS, value: theme === 'oled' ? 'night' : theme, // OLED zeigt sich als Nacht
+    onChange: setTheme,
   });
-  /** Nur bei Nacht/System sichtbar bzw. solange OLED aktiv ist; an → 'oled', aus → 'night'. */
-  const oled = switchRow({
-    label: t('settings.oled'), help: t('settings.oledHelp'), checked: theme === 'oled',
-    onChange: (on) => {
-      setTheme(on ? 'oled' : 'night');
-      themeSeg.set(pick(theme)); // System + OLED → Segment zeigt Nacht
-    },
-  });
-  const paintOled = (): void => {
-    oled.set(theme === 'oled');
-    oled.el.hidden = !(theme === 'night' || theme === 'system' || theme === 'oled');
-  };
-  paintOled();
 
   const lang = segmented<Settings['lang']>({
     label: t('settings.language'), help: t('settings.languageHelp'),
@@ -288,10 +300,9 @@ function appearanceGroup(s: Settings): HTMLElement {
   themeSeg.el.setAttribute('data-prof', 'theme');
 
   return profGroup(list([
-    themeSeg.el, oled.el, lang.el,
+    themeSeg.el, lang.el,
     switchRow({ label: t('settings.haptics'), help: t(isNative() ? 'settings.hapticsHelpApp' : 'settings.hapticsHelp'), checked: s.haptics, onChange: (v) => save({ haptics: v }) }).el,
     switchRow({ label: t('settings.sound'), help: t('settings.soundHelp'), checked: s.sound, onChange: (v) => save({ sound: v }) }).el,
-    switchRow({ label: t('settings.confetti'), help: t('settings.confettiHelp'), checked: s.confetti, onChange: (v) => save({ confetti: v }) }).el,
   ]));
 }
 
@@ -307,7 +318,7 @@ function dataGroup(live: HTMLElement): HTMLElement {
       let text: string;
       try { text = exportJSON(); } catch { failed(); return; }
       // Browser: Download; iOS-App: Teilen-Menü (abgebrochen → kein Haken)
-      void saveFile('mental-math-export.json', 'application/json', text).then((ok) => {
+      void saveFile('calchead-export.json', 'application/json', text).then((ok) => {
         if (!ok) return;
         done.replaceChildren(h('span', { class: 'draw' }, icon('check', 20))); // neues Element → Haken zeichnet sich erneut
         live.textContent = '';
@@ -400,6 +411,7 @@ function aboutGroup(): HTMLElement {
   const profile = getProfile();
   const news = row({
     icon: 'info', label: t('settings.news'), value: BUILD_INFO.version, chevron: true, onClick: () => openChangelog(),
+    trailing: newsPending() ? newsDot() : undefined, // v14: ungelesene Neuigkeiten
   });
   const intro = row({
     icon: 'bulb', label: t('tour.replay'), sub: t('tour.replaySub'), chevron: true, onClick: openTourList,
@@ -537,19 +549,16 @@ function accountCard(): HTMLElement {
   draw();
   addCleanup(acct.onAccountChange(draw));
   addCleanup(onSyncStatus(() => { if (sync) sync = swap(sync, syncRow()); }));
-  return h('section', { 'aria-label': t('account.title') }, box);
+  return group(t('account.title'), box); // v16: mit Überschrift, wie die Gruppen darunter
 }
 
 /* ---------- Bereiche und Seite ---------- */
 
 const DIFF_LABEL = { auto: 'settings.diffAuto', 1: 'settings.diffEasy', 2: 'settings.diffMedium', 3: 'settings.diffHard' } as const;
-const TIMER_LABEL = { calm: 'settings.timerCalm', precise: 'settings.timerPrecise', off: 'settings.timerOff' } as const;
-const KEYPAD_LABEL = { auto: 'settings.keypadAuto', on: 'settings.keypadOn', off: 'settings.keypadOff' } as const;
-const LAYOUT_LABEL = { calculator: 'settings.numpadCalculator', phone: 'settings.numpadPhone' } as const;
 const LANG_LABEL = { auto: 'settings.langAuto', de: 'settings.langDe', en: 'settings.langEn' } as const;
 
 interface Section {
-  id: string;
+  id: ProfileSectionId;
   icon: IconName;
   title: `settings.${string}`;
   intro: `settings.${string}`;
@@ -559,44 +568,43 @@ interface Section {
   body(s: Settings, live: HTMLElement): Child[];
 }
 
-/** Reihenfolge nach Häufigkeit; die Adressen `#/profil/:id` nutzen auch die alten `?tab=`-Links (router.ts). */
-const SECTIONS: readonly Section[] = [
-  {
-    id: 'training', icon: 'target', title: 'settings.training', intro: 'settings.introTraining',
+/** Inhalt je Bereich; Reihenfolge und alte Adressen (`runde`, `eingabe` → `erweitert`) in core/profile-sections.ts. */
+const SECTION_DEFS: { readonly [K in ProfileSectionId]: Omit<Section, 'id'> } = {
+  training: {
+    icon: 'target', title: 'settings.training', intro: 'settings.introTraining',
     summary: (s) => [t(DIFF_LABEL[s.difficulty]), t(s.dailyGoalRounds === 1 ? 'settings.roundsNOne' : 'settings.roundsN', { n: s.dailyGoalRounds }), t('settings.summaryTasks', { n: s.sessionLength })].join(' · '),
     body: (s) => [trainingGroup(s)],
   },
-  {
-    id: 'runde', icon: 'play', title: 'settings.inRound', intro: 'settings.introRound',
-    summary: (s) => [t('settings.timerDisplay'), t(TIMER_LABEL[s.timerDisplay])].join(': '),
-    body: (s) => [roundGroup(s)],
-  },
-  {
-    id: 'eingabe', icon: 'grid', title: 'settings.input', intro: 'settings.introInput',
-    summary: (s) => [t(KEYPAD_LABEL[s.keypad]), t(LAYOUT_LABEL[s.numpadLayout])].join(' · '),
-    body: (s) => [inputGroup(s)],
-  },
-  {
-    id: 'erinnerungen', icon: 'bell', title: 'settings.reminders', intro: 'settings.introReminders',
+  erinnerungen: {
+    icon: 'bell', title: 'settings.reminders', intro: 'settings.introReminders',
     summary: () => t(isPushEnabled() ? 'settings.summaryOn' : 'settings.summaryOff'),
     body: () => [remindersGroup()],
   },
-  {
-    id: 'darstellung', icon: 'sun', title: 'settings.appearanceFeedback', intro: 'settings.introAppearance',
+  darstellung: {
+    icon: 'sun', title: 'settings.appearanceFeedback', intro: 'settings.introAppearance',
     summary: (s) => [themeLabel(effectiveTheme(s.theme, s.purchases)), t(LANG_LABEL[s.lang])].join(' · '),
     body: (s) => [appearanceGroup(s)],
   },
-  {
-    id: 'daten', icon: 'download', title: 'settings.data', intro: 'settings.introData',
+  // v14: Während der Runde, Eingabe, Reines Schwarz, Konfetti und Einstufungstest (docs/PLAN-v14-abschluss.md §4 P1)
+  erweitert: {
+    icon: 'gear', title: 'settings.advanced', intro: 'settings.introAdvanced',
+    summary: () => t('settings.summaryAdvanced'),
+    body: (s) => [roundGroup(s), inputGroup(s), lookGroup(s), placementGroup(s)],
+  },
+  daten: {
+    icon: 'download', title: 'settings.data', intro: 'settings.introData',
     summary: storedSummary,
     body: (_s, live) => [dataGroup(live)],
   },
-  {
-    id: 'hilfe', icon: 'info', title: 'settings.aboutHelp', intro: 'settings.introHelp',
+  hilfe: {
+    icon: 'info', title: 'settings.aboutHelp', intro: 'settings.introHelp',
     summary: () => `${t('settings.version')} ${BUILD_INFO.version}`,
     body: () => [aboutGroup()],
   },
-];
+};
+
+/** Reihenfolge nach Häufigkeit; die Adressen `#/profil/:id` nutzen auch die alten `?tab=`-Links (router.ts). */
+const SECTIONS: readonly Section[] = PROFILE_SECTIONS.map((id) => ({ id, ...SECTION_DEFS[id] }));
 
 /** Menü der Bereiche; `paint` zieht den Stand nach, wenn nebeneinander im Bereich etwas geändert wird. */
 function sectionMenu(s: Settings, active: Section | null): { el: HTMLElement; paint(): void } {
@@ -605,6 +613,7 @@ function sectionMenu(s: Settings, active: Section | null): { el: HTMLElement; pa
     el: row({
       icon: sec.icon, label: t(sec.title), sub: sec.summary(s), href: `#/profil/${sec.id}`,
       attrs: sec === active ? { 'aria-current': 'true' } : undefined,
+      trailing: sec.id === 'hilfe' && newsPending() ? newsDot() : undefined, // v14: dort steht „Was ist neu?“
     }),
   }));
   // Erinnerungen gibt es nur, wenn das Gerät bzw. der Server sie anbietet (Website ohne Push: keine Zeile)
@@ -613,8 +622,11 @@ function sectionMenu(s: Settings, active: Section | null): { el: HTMLElement; pa
     reminders.hidden = true;
     void pushConfig().then((cfg) => { reminders.hidden = !cfg.enabled; });
   }
+  // v16: zwei Gruppen mit Überschrift statt einer langen Liste (core/profile-sections.ts PROFILE_GROUPS)
+  const groups = PROFILE_GROUPS.map((g) => group(t(g.id === 'hilfe' ? 'brain.groupHelp' : 'brain.groupSettings'),
+    list(rows.filter((r) => g.sections.includes(r.sec.id)).map((r) => r.el))));
   return {
-    el: h('nav', { 'aria-label': t('settings.title') }, list(rows.map((r) => r.el))),
+    el: h('nav', { class: 'prof-menu', 'aria-label': t('settings.title') }, ...groups),
     paint: () => {
       const now = getSettings();
       for (const { sec, el } of rows) {
@@ -634,24 +646,17 @@ function sectionNodes(sec: Section, s: Settings, live: HTMLElement, back: boolea
   ];
 }
 
-/** Hauptseite, Bereich oder ab 1024 px beides nebeneinander. Kein Floating CTA (der Router setzt setPrimaryAction(null)). */
-/** v11 N: Kopf der Profil-Startseite mit „Schließen“ (✕) oben rechts; führt zum zuletzt gezeigten Tab. Esc schließt ebenso. */
+/** Kopf der Profil-Startseite (v16: Profil ist ein Tab, kein „Schließen“ mehr). */
 function profileHead(): HTMLElement {
-  const close = (): void => go(lastTabTarget());
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
-    const el = document.activeElement;
-    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return;
-    close();
-  };
-  document.addEventListener('keydown', onKey);
-  addCleanup(() => document.removeEventListener('keydown', onKey));
-  const head = largeTitle(t('settings.title'));
-  head.classList.add('has-action');
-  head.append(h('button', { type: 'button', class: 'modal-close press', 'aria-label': t('common.profileClose'), onclick: close }, icon('close', 20)));
-  return head;
+  return largeTitle(t('settings.title'));
 }
 
+/** v16: Gehirnprofil, Serie, Fortschritt und Erfolge über Konto und Einstellungen (statt der Spielerkarte mit Liga und XP). */
+function profileTop(): HTMLElement[] {
+  return [brainCard(), streakCard()];
+}
+
+/** Hauptseite, Bereich oder ab 1024 px beides nebeneinander. Kein Floating CTA (der Router setzt setPrimaryAction(null)). */
 export function renderSettings(sectionId: string | null): void {
   const s = getSettings();
   const live = h('p', { class: 'sr-only', role: 'status' });
@@ -664,7 +669,7 @@ export function renderSettings(sectionId: string | null): void {
     addCleanup(onChange(() => menu.paint()));
     appendChildren(app, [
       h('div', { class: 'split' },
-        h('div', { class: 'split-master' }, profileHead(), playerCard(), accountCard(), menu.el),
+        h('div', { class: 'split-master' }, profileHead(), ...profileTop(), accountCard(), menu.el),
         h('div', { class: 'split-detail' }, sectionNodes(shown, s, live, false))),
     ]);
     return;
@@ -673,5 +678,5 @@ export function renderSettings(sectionId: string | null): void {
     appendChildren(app, sectionNodes(section, s, live, true));
     return;
   }
-  appendChildren(app, [profileHead(), playerCard(), accountCard(), sectionMenu(s, null).el]);
+  appendChildren(app, [profileHead(), ...profileTop(), accountCard(), sectionMenu(s, null).el]);
 }

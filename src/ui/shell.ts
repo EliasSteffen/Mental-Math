@@ -1,4 +1,4 @@
-// App-Shell (Ruhiger Fokus): Tab-Leiste mit 4 Tabs (ab 720 px Seitenleiste), schwebender Primärbutton (CTA) und Fokus-Modus.
+// App-Shell (Ruhiger Fokus): Tab-Leiste mit 4 Tabs – Heute, Spiele, Lernen, Profil (v16) – (ab 720 px Seitenleiste), schwebender Primärbutton (CTA) und Fokus-Modus.
 // Der Router ruft vor jedem render*() setShell(...) und setPrimaryAction(null); die View setzt ihre CTA danach selbst.
 import { app } from './dom.ts';
 import { button, type IconName } from './kit.ts';
@@ -19,14 +19,17 @@ export interface PrimaryAction {
 
 /** Kanonische Adressen der Tabs (Aliase #/analyse und #/settings löst der Router auf). */
 export const TAB_HREF: Readonly<Record<TabId, string>> = {
-  today: '#/', learn: '#/lernen', achievements: '#/erfolge', compete: '#/wettbewerbe',
+  today: '#/', games: '#/spiele', learn: '#/lernen', profile: '#/profil',
 };
 
-const TAB_LABEL: Readonly<Record<TabId, 'common.tabToday' | 'common.tabLearn' | 'common.tabAchievements' | 'common.tabCompete'>> = {
-  today: 'common.tabToday', learn: 'common.tabLearn', achievements: 'common.tabAchievements', compete: 'common.tabCompete',
+const TAB_LABEL: Readonly<Record<TabId, 'common.tabToday' | 'common.tabGames' | 'common.tabLearn' | 'common.tabProfile'>> = {
+  today: 'common.tabToday', games: 'common.tabGames', learn: 'common.tabLearn', profile: 'common.tabProfile',
 };
 
 const isTabId = (x: string | undefined): x is TabId => x !== undefined && Object.hasOwn(TAB_LABEL, x);
+
+/** Beschriftung eines Tabs in der aktuellen Sprache (v16: auch für die Vorschau beim Wischen, ui/tab-peek.ts). */
+export function tabLabel(tab: TabId): string { return t(TAB_LABEL[tab]); }
 
 let ready = false;
 let currentTab: TabId | null = null;
@@ -66,11 +69,6 @@ export function setShell(tab: TabId | null, { modal = false }: { modal?: boolean
   const focus = tab === null && !modal;
   document.body.classList.toggle('is-focus', focus);
   document.body.classList.toggle('is-modal', modal);
-  const profileLink = document.querySelector<HTMLElement>('a.tabbar-profile');
-  if (profileLink) {
-    if (modal) profileLink.setAttribute('aria-current', 'page');
-    else profileLink.removeAttribute('aria-current');
-  }
   document.body.dataset['keypadSide'] = getSettings().keypadSide; // iPad quer: public/css/layout.css
   app.classList.toggle('screen', !focus);
   app.classList.toggle('focus', focus);

@@ -47,8 +47,8 @@ export function addNoIndex(headersText: string): string {
 /** Vorschau: eigener Name im Manifest, damit eine installierte Vorschau neben der echten App erkennbar ist. */
 export function previewManifest(manifestText: string): string {
   const m = JSON.parse(manifestText) as Record<string, unknown>;
-  m.name = `${String(m.name ?? 'Mental Math')} (Preview)`;
-  m.short_name = 'MM Preview';
+  m.name = `${String(m.name ?? 'Calchead')} (Preview)`;
+  m.short_name = 'CH Preview';
   return `${JSON.stringify(m, null, 2)}\n`;
 }
 

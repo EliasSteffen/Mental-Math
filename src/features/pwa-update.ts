@@ -2,13 +2,13 @@
 // erscheint, wann die Seite neu lädt. platform/web.ts verdrahtet ihn mit Registrierung, Toast und Router.
 
 /** Routen einer laufenden Runde: kein Hinweis und kein Neuladen, erst nach dem Routenwechsel. */
-export const ROUND_ROUTES: readonly string[] = ['train', 'parallel', 'chain', 'custom'];
+export const ROUND_ROUTES: readonly string[] = ['train', 'parallel', 'chain', 'custom', 'fokus'];
 /** Update-Prüfung beim Sichtbarwerden höchstens so oft (ms). */
 export const UPDATE_CHECK_INTERVAL_MS = 15 * 60_000;
 
 const ROUND_RE = new RegExp(`^#/(?:${ROUND_ROUTES.join('|')})(?:[/?]|$)`);
 
-/** Läuft gerade eine Runde (Hash #/train…, #/parallel, #/chain, #/custom)? */
+/** Läuft gerade eine Runde (Hash #/train…, #/parallel, #/chain, #/custom, #/fokus)? */
 export function isRoundRunning(hash: string): boolean {
   return ROUND_RE.test(hash);
 }

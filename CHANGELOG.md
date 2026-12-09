@@ -1,8 +1,19 @@
 # Changelog
 
-Alle nennenswerten Änderungen an Mental Math. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
+Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
+
+## [2.6.0] - 2026-12-08
+
+### Calchead wird dein tägliches Gehirn-Workout
+
+- Neu auf Heute: das Workout des Tages. Drei kurze Runden aus Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion, abgestimmt auf dein Gehirnprofil – ein Tipp startet es. Danach hängt „Weiter mischen“ so viele Runden an, wie du magst.
+- Im neuen Tab Spiele findest du 21 kurze Spiele in sechs Bereichen, fast alle mit 20 Leveln, die sich nach jeder Runde an dich anpassen. Dein Profil zeigt dein Gehirnprofil mit einem Wert von 0 bis 100 je Bereich, und unter Lernen erklärt jede Seite, was ein Spiel trainiert.
+- Rechnen: Sprint (60 Sekunden, so viele wie möglich), Kettenrechnen, Schätzen, Stimmt das?, Was ist größer? und Zahlenziel. Die Spiele starten passend zu dem, was du im freien Training schon kannst.
+- Gedächtnis und Fokus: Zahlen merken, Leuchtfolge, Muster merken, Schon gesehen?, Verschwinden und der Schimpansen-Test – dazu Tafel, Ringe und Flug, in denen du Zahlen der Reihe nach findest.
+- Logik, Sprache und Reaktion: Zahlenfolgen und Waage, Wortsalat und Gegenteil, Pfeile und Los / Stopp.
+- Die App heißt jetzt überall Calchead, auch auf dem Home-Bildschirm und in den Mitteilungs-Einstellungen, und hat ein ruhigeres Design mit vier Tabs, zwischen denen du wischen kannst. Liga, XP und Shop pausieren vorerst. Deine Daten, deine Serie, dein Konto und alles Gekaufte bleiben.
 
 ## [2.5.3] - 2026-12-05
 

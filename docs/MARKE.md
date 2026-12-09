@@ -1,6 +1,6 @@
 # Marke: Calchead
 
-Stand: 2026-12-05 (Version 2.5.2). Dieses Dokument erzählt, woher die App kommt und wofür sie steht. Name, Logo,
+Stand: 2026-12-07 (v16, Gehirn-Workout). Dieses Dokument erzählt, woher die App kommt und wofür sie steht. Name, Logo,
 Design und Store-Texte richten sich danach: Wer etwas davon ändert, prüft es zuerst gegen diese Seite.
 
 ## Die Geschichte
@@ -17,7 +17,15 @@ rechnen wollen. Das Case-Interview ist weiterhin ein guter Grund zu üben, aber 
 **Der Name folgt.** Im Store hieß die App bis 2.5.0 „Mental Math“. Der Name beschreibt nur und gehört niemandem:
 In den englischen Stores war er schon an eine andere App vergeben, deshalb lehnte App Store Connect am 2026-12-04 die
 englischen Sprachen ab. Auch „Calchead“ allein war schon vergeben (öffentlich ist keine App mit dem Namen zu finden, er
-ist also wohl nur reserviert). Seit 2.5.2 heißt sie im Store **Calchead: Mental Math**. Die Marke bleibt Calchead.
+ist also wohl nur reserviert). Seit 2.5.2 heißt sie im Store **Calchead: Mental Math**. Ab 2.6.0 heißt sie auch auf
+dem Home-Bildschirm, in der App und auf der Website **Calchead**. Die Marke bleibt Calchead.
+
+**Und jetzt Gehirn-Workout (v16).** Neben dem Rechnen gibt es Fokus- und Gedächtnis-Spiele; der Kern der App ist ein
+tägliches Workout von etwa fünf Minuten für Erwachsene, die den Kopf fit halten wollen
+([PLAN-v16-gehirn-workout.md](PLAN-v16-gehirn-workout.md)). Das Case-Interview bleibt sichtbar (eigene Karte, Case-Ziel).
+**Offen vor dem Store-Release 3.0.0:** Passt „Rechenkopf“ noch, wenn Gedächtnis, Logik und Sprache dazukommen? Der
+Untertitel „Tägliches Kopfrechentraining“ beschreibt die App nicht mehr ganz. Für Store-Texte gilt weiter: nur
+behaupten, was belegt ist – Training verbessert die geübten Aufgaben, nicht allgemein Intelligenz oder Alltag.
 
 ## Das Versprechen
 
@@ -73,13 +81,17 @@ Store-Auftritt und Marketing.
 - Zahlen statt Adjektive: „zehn Aufgaben“ statt „viele Aufgaben“.
 - Kein Hype und keine Ausrufezeichen. Fehler werden benannt, nicht bewertet.
 
-## Wo der Name steht (Stand 2.5.2)
+## Wo der Name steht (Stand 2.6.0)
 
 | Ort | Stand |
 | --- | --- |
 | App Store: Name in allen Sprachen (fastlane/metadata/*/name.txt) | Calchead: Mental Math |
 | App Store: Untertitel (subtitle.txt) | Tägliches Kopfrechentraining / Daily arithmetic training |
-| App Store: Beschreibung (description.txt) | nennt Calchead, stellt aber noch das Case-Interview in den Vordergrund; auf tägliches Training erweitern |
-| Name auf dem Home-Bildschirm (CFBundleDisplayName in ios/App/App/Info.plist, capacitor.config.json) | noch „Mental Math“, wechselt mit dem nächsten nativen Release |
-| Texte in der App (i18n, z. B. „Darf Mental Math anonym mitzählen?“), Website, Web-Manifest, Datenschutzerklärung (scripts/pages.ts) | noch „Mental Math“, insgesamt rund 50 Dateien |
-| Domain mental-math.elias-steffen.de, Bundle-ID, Paketname mental-math | bleiben; technisch, für Nutzer kaum sichtbar und teuer zu ändern |
+| App Store: Beschreibung (description.txt) | Calchead als tägliches Kopfrechentraining; das Case-Interview hat einen eigenen Abschnitt |
+| App Store: Suchbegriffe (keywords.txt) | keine Wörter aus Name und Untertitel; Deutsch mit „kopfrechnen“, „einmaleins“, „einstellungstest“ |
+| Name auf dem Home-Bildschirm (CFBundleDisplayName in ios/App/App/Info.plist, capacitor.config.json) | Calchead, ab der Store-Version 2.6.0 (native Änderung, minNative 2.6.0) |
+| Texte in der App (i18n, Dokumenttitel src/ui/title.ts, Teilen-Texte und Dateinamen calchead-*), Website, Web-Manifest, Startfehler (public/js/boot-guard.js) | Calchead |
+| Datenschutzerklärung und Hilfe (scripts/pages.ts) | Calchead; zur Eindeutigkeit mit Store-Namen und altem Namen: „Calchead (im App Store „Calchead: Mental Math“, früher „Mental Math“)“ |
+| Betreff der Feedback-Mails (src/core/feedback.ts), Passkey-Anzeigename (server/auth.ts, AUTH_RP_NAME) | Calchead Feedback / Calchead Fehler; Calchead, sofern AUTH_RP_NAME nicht gesetzt ist |
+| Historie (src/releases.ts, CHANGELOG.md, docs/PLAN-*.md) | bleibt „Mental Math“, wo es damals so hieß |
+| Domain mental-math.elias-steffen.de, Bundle-ID, Paketname mental-math, Repository | bleiben; technisch, für Nutzer kaum sichtbar und teuer zu ändern |

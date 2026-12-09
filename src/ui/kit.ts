@@ -612,6 +612,8 @@ export interface ButtonOptions {
   type?: 'button' | 'submit';
   /** Kennung für die Nutzungsstatistik (`data-n`, Katalog in core/nutzung.ts) */
   n?: string;
+  /** Zusätzliche Klassen (v14) */
+  class?: string;
 }
 
 /** Button oder Link-Button (.btn + Art). Primär: 56 px, --cta-bg, --cta-shadow. Mit href ein <a>, sonst ein <button>. */
@@ -621,7 +623,7 @@ export function button(o: ButtonOptions): HTMLAnchorElement | HTMLButtonElement;
 export function button(o: ButtonOptions): HTMLAnchorElement | HTMLButtonElement {
   const kind = o.kind ?? 'outline';
   const cta = o.cta ?? kind === 'primary';
-  const cls = cx('btn', kind, 'press', cta && 'cta', o.full && 'is-full', o.tone === 'danger' && 'danger');
+  const cls = cx('btn', kind, 'press', cta && 'cta', o.full && 'is-full', o.tone === 'danger' && 'danger', o.class);
   const kids: Child[] = [
     o.icon ? icon(o.icon, kind === 'primary' ? 20 : 18) : null,
     h('span', { class: 'btn-label' }, o.label),

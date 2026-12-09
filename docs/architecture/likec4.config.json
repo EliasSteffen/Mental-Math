@@ -1,0 +1,13 @@
+{
+  "$schema": "https://likec4.dev/schemas/config.json",
+  "name": "calchead",
+  "title": "Calchead – Architektur",
+  "contactPerson": "Elias Steffen",
+  "inferTechnologyFromIcon": false,
+  "landingPage": { "redirect": true },
+  "styles": {
+    "defaults": {
+      "relationship": { "line": "solid" }
+    }
+  }
+}

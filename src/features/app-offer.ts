@@ -1,4 +1,4 @@
-// Website auf iPhone und iPad: Dialog „Mental Math gibt’s als App“ mit dem Weg in den App Store (Regeln: core/app-offer.ts).
+// Website auf iPhone und iPad: Dialog „Calchead gibt’s als App“ mit dem Weg in den App Store (Regeln: core/app-offer.ts).
 // Der Router meldet jede gezeichnete Seite (scheduleAppOffer); kurz danach wird geprüft, höchstens einmal je Start gefragt.
 // In der iOS-App selbst und auf anderen Geräten ohne Wirkung.
 import { isAppleMobile, readAppOffer, shouldOfferApp, writeAppOffer } from '../core/app-offer.ts';

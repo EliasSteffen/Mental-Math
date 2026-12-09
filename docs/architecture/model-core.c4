@@ -1,0 +1,161 @@
+// Der geteilte Kern: src/core, src/i18n und src/types.ts. DOM-frei – derselbe Code läuft im Browser,
+// in den Pages Functions, in den Workern und in den Tests (node --test, ohne Build).
+
+model {
+  extend calchead {
+
+    core = container 'Geteilter Kern' {
+      #geteilt
+      technology 'TypeScript, DOM-frei (src/core, src/i18n, src/types.ts)'
+      summary 'Die Fachlogik: Aufgaben, Bewertung, Motivation, Wettkampf-Regeln – einmal geschrieben, überall genutzt.'
+      description '''
+        Läuft unverändert in der Web-App, in den Pages Functions ([[calchead.api]]), im Durable Object
+        [[calchead.raceRoom]] und in den Tests. Der Server erzeugt und wertet gewertete Aufgaben deshalb mit
+        genau derselben Logik wie das Gerät.
+
+        Compiler-Regeln (`erasableSyntaxOnly`, `rewriteRelativeImportExtensions`): Node führt die Quellen direkt aus.
+      '''
+      icon bootstrap:cpu
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/core 'src/core'
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/types.ts 'src/types.ts'
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/SPEC.md 'Spezifikation'
+
+      aufgaben = component 'Aufgaben & Lösungswege' {
+        technology 'catalog.ts, generators/, solutions/, methods.ts, cases/'
+        summary '13 Kategorien mit Aufgabentypen, je Typ ein Generator und ein Lösungsweg mit den Zahlen der Aufgabe.'
+        description '''
+          `catalog.ts` (Kategorien, Typen, Stufen) → `generators/` (eine Datei je Kategorie, Exhibits, Cases)
+          → `solutions/` (Lösungswege, geführte Schritte). Dazu `numbers.ts`, `units.ts` (Einheiten-Algebra)
+          und `methods.ts` (Lernbereich).
+        '''
+        icon bootstrap:calculator
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/catalog.ts 'core/catalog.ts'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/core/generators 'core/generators/'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/core/solutions 'core/solutions/'
+      }
+
+      bewertung = component 'Bewertung & Lernsteuerung' {
+        technology 'scoring.ts, adaptive.ts, placement.ts, review.ts, mastery-map.ts …'
+        summary 'Score je Aufgabe, Skill je Typ, Auto-Schwierigkeit, Einstufung, Leitner-Wiederholung.'
+        description '''
+          - `scoring.ts`: Ergebnis, Zeit im Verhältnis zur Zielzeit, Schwierigkeit → Score; Schwächen-Diagnose
+          - `adaptive.ts`: Treppe je Aufgabentyp (3 Treffer → schwerer, 2 Fehler in 4 → leichter)
+          - `placement.ts`: Einstufungstest → Startstufe
+          - `review.ts`: Leitner-Boxen 1, 2, 4, 7, 14 Tage
+          - `mastery-map.ts`: Meisterungs-Karte – Säulen im Ergebnis, Feldstreifen unter Profil → Fortschritt
+          - `daily.ts`, `chain.ts`, `parallel.ts`, `modes.ts`, `progress.ts`
+        '''
+        icon bootstrap:speedometer
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/scoring.ts 'core/scoring.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/adaptive.ts 'core/adaptive.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/review.ts 'core/review.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/mastery-map.ts 'core/mastery-map.ts'
+      }
+
+      gehirn = component 'Gehirn-Workout' {
+        technology 'domains.ts, brain-profile.ts, workout.ts, sprint.ts, drill.ts, span.ts, drill/, math/'
+        summary 'Sechs Bereiche und ihre Spiele, Gehirnprofil 0–100 je Bereich, Planung des täglichen Workouts und der Extra-Runden, Level-Leitern 1–20 für Sprint, Denk-, Gedächtnis- und Rechenspiele.'
+        description '''
+          - `domains.ts`: sechs Bereiche (Rechnen, Gedächtnis, Fokus, Logik, Sprache, Reaktion), Spiele je Bereich,
+            welche davon ins Workout dürfen, „zuletzt gespielt“
+          - `brain-profile.ts`: Wert je Bereich – Rechnen aus Kategoriewerten und den Leveln der Rechenspiele mit
+            Leiter ((2 × Kategoriewert + Leiter) / 3), Fokus aus den Leveln von Tafel, Ringen und Flug, Gedächtnis aus
+            Verschwinden, Schimpanse, Zahlen merken, Leuchtfolge, Muster merken und Schon gesehen?, Logik, Sprache und
+            Reaktion aus den Leveln ihrer Denkspiele; schwächster Bereich; Startlevel der Rechenspiele aus dem
+            Rechenwert
+          - `workout.ts`: drei Runden je Tag aus drei verschiedenen Bereichen (Seed `workout:<Tag>`): der
+            schwächste Bereich bei deutlichem Abstand, Rechnen bei Case-Ziel, sonst die am längsten nicht gespielten;
+            je Bereich das am längsten nicht gespielte Spiel; Kategorie des Sprints (ungespielte zuerst, sonst die
+            schwächste, mit Case-Ziel nur Business und Exhibits); Lauf (Ergebnisse, Startwerte) prüfen und
+            fortschreiben; v17 „Weiter mischen“: beliebig viele Extra-Runden (`nextMixRound`, Seed
+            `mix:<Tag>:<n>`, nie zweimal derselbe Bereich, jede dritte in den schwächsten)
+          - `sprint.ts`: 20 Level in drei Stufen, Ziel je Level, auf, bleiben, ab
+          - `drill.ts`: Leiter der Denkspiele (20 Level in fünf Stufen, Ziel und erlaubte Fehler je Level, auf,
+            bleiben, ab); `drill/*.ts` erzeugt die Aufgaben je Stufe – Zahlenfolgen, Waage, Wortsalat, Gegenteil
+            (Wortlisten DE/EN), Pfeile, Los/Stopp (fester Takt), v17 Zahlen merken, Leuchtfolge, Muster merken,
+            Schon gesehen? (Wortlisten DE/EN)
+          - `span.ts` (v17): Spannen-Leiter für Zahlen merken, Leuchtfolge und Muster merken (Startlänge je Level,
+            drei Fehler, Level aus der geschafften Länge, Rekord)
+          - `math/` und `chain.ts` (v17): Rechenformate mit Leiter – Kette, Schätzen, Stimmt das?, Was ist größer?,
+            Zahlenziel (mit Löser)
+        '''
+        icon bootstrap:activity
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/domains.ts 'core/domains.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/brain-profile.ts 'core/brain-profile.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/workout.ts 'core/workout.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/sprint.ts 'core/sprint.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/drill.ts 'core/drill.ts'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/core/drill 'core/drill/'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/span.ts 'core/span.ts'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/core/math 'core/math/'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v16-gehirn-workout.md 'Plan v16'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-v17-gedaechtnis-mix-rechnen.md 'Plan v17'
+      }
+
+      motivation = component 'Motivation & Fortschritt' {
+        technology 'xp.ts, league.ts, badges.ts, quests.ts, habit.ts, comeback.ts …'
+        summary 'XP, Level, Liga-Stufen, Orden, Karten, Tagesquests, Serie mit Freeze, Comeback.'
+        description '''
+          Seit v14 sind Quests und Trick-Karten per Feature-Schalter aus (`features.ts`), seit v16 auch Liga, XP und
+          Shop: ausgeblendet, Gewonnenes bleibt. Wieder einschalten = ein Wert + Live-Update.
+        '''
+        icon bootstrap:trophy
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/league.ts 'core/league.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/quests.ts 'core/quests.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/rewards.ts 'core/rewards.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/features.ts 'core/features.ts'
+      }
+
+      wettkampf = component 'Wettkampf-Regeln' {
+        technology 'challenge.ts, race.ts, race-room.ts, race-api.ts, duel-link.ts'
+        summary 'Gewertete Aufgaben erzeugen und neu werten, Rennen ranken, Zustandsautomat des Rennraums.'
+        description '''
+          `race-room.ts` ist der Automat Lobby → Countdown → Läuft → Ende samt Uhrabgleich: genutzt vom
+          Durable Object, vom Client und von den Tests. Die Zeit kommt immer als Argument.
+        '''
+        icon bootstrap:rocket-takeoff
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/challenge.ts 'core/challenge.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/race-room.ts 'core/race-room.ts'
+      }
+
+      erinnerungen = component 'Erinnerungsregeln' {
+        technology 'reminders.ts, reminder-messages.ts, reminder-plan.ts'
+        summary 'Wann erinnert wird und mit welchem Text – gleich für Web Push und lokale Benachrichtigungen.'
+        icon bootstrap:bell
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/reminders.ts 'core/reminders.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/reminder-messages.ts 'core/reminder-messages.ts'
+      }
+
+      liveupdate = component 'Live-Update-Logik' {
+        #nurApp
+        technology 'live-update.ts'
+        summary 'Manifest und Signatur prüfen, Versions- und Kompatibilitätsregeln, Start-/Bereit-Zustände.'
+        icon bootstrap:cloud-arrow-down
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/live-update.ts 'core/live-update.ts'
+      }
+
+      nutzung = component 'Nutzungs-Katalog' {
+        technology 'nutzung.ts'
+        summary 'Erlaubte Ereignisse und ihr Format – Client und Server prüfen gegen dieselbe Liste.'
+        icon bootstrap:incognito
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/nutzung.ts 'core/nutzung.ts'
+      }
+
+      i18n = component 'Übersetzungen' {
+        technology 'src/i18n (de, en)'
+        summary 'Alle Texte auf Deutsch und Englisch, auch Lösungswege und Prompts.'
+        icon bootstrap:translate
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/i18n 'src/i18n'
+      }
+    }
+  }
+
+  // Innerhalb des Kerns: die wichtigsten Abhängigkeiten
+  calchead.core.bewertung -> calchead.core.aufgaben 'Typen, Stufen, Zielzeiten'
+  calchead.core.wettkampf -> calchead.core.aufgaben 'Aufgaben aus dem Seed erzeugen'
+  calchead.core.wettkampf -> calchead.core.bewertung 'Abgabe werten (evaluate)'
+  calchead.core.motivation -> calchead.core.bewertung 'Fortschritt, Skill, Serie'
+  calchead.core.aufgaben -> calchead.core.i18n 'Texte der Aufgaben und Lösungswege'
+  calchead.core.gehirn -> calchead.core.aufgaben 'Kategorien, Aufgabenmix'
+  calchead.core.gehirn -> calchead.core.bewertung 'Kategoriewerte aus Versuchen'
+}

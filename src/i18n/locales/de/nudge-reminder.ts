@@ -9,7 +9,7 @@ export const nudgeReminder = {
   'reminder.okText': 'Ändern unter Profil → Erinnerungen.',
   'reminder.okLink': 'Zu den Erinnerungen',
   'reminder.deniedTitle': 'Mitteilungen sind aus',
-  'reminder.deniedApp': 'Du kannst sie in den iPhone-Einstellungen unter Mitteilungen → Mental Math erlauben.',
+  'reminder.deniedApp': 'Du kannst sie in den iPhone-Einstellungen unter Mitteilungen → Calchead erlauben.',
   'reminder.deniedWeb': 'Du kannst sie in den Website-Einstellungen deines Browsers erlauben.',
   'reminder.failTitle': 'Das hat nicht geklappt',
   'reminder.failText': 'Versuch es später unter Profil → Erinnerungen.',

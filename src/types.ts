@@ -139,7 +139,7 @@ export interface Attempt {
 }
 
 /** Runden außerhalb von #/train (zählen fürs Tagesziel, v9) */
-export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | `case:${string}`; // v12 R1: Raketen-Rennen
+export type ExtraSessionMode = 'chain' | 'parallel' | 'race' | 'sprint' | `case:${string}` | `focus:${FocusGame}` | `drill:${DrillGame}`; // v12 R1: Raketen-Rennen; Fokus-Spiele; v16: Sprint, Denkspiele
 
 export interface Session {
   id: string;
@@ -251,6 +251,23 @@ export interface Settings {
   chests: Record<string, number>;
   /** Liga-Wertung bei der letzten Auswertung (−1 = unbekannt) – Grundlage für „+N LP“ */
   lpSeen: number;
+  /** Fokus-Spiele: Level und Rekord je Spielart (src/core/focus.ts) */
+  focusLevels: FocusProgressMap;
+  /** Fokus · Schimpansen-Test: Rekord und Serien (src/core/focus.ts) */
+  focusChimp: ChimpStats;
+  /** Zuletzt gewählte Einstellungen von Kettenrechnen und Parallel: der Spielstart startet damit mit einem Tipp */
+  playSetup: PlaySetup;
+  // v16 Gehirn-Workout (docs/PLAN-v16-gehirn-workout.md, synchronisiert)
+  /** Level und Rekord der Rechenspiele mit Leiter (src/core/sprint.ts) */
+  gameLevels: GameProgressMap;
+  /** Ziel „Case Interview“: das Workout übt im Rechenspiel eine Case-Kategorie */
+  caseGoal: boolean;
+}
+
+/** Gemerkte Einstellungen der Spielmodi (Werte wie in den Segmenten von src/views/chain.ts und parallel/launch.ts) */
+export interface PlaySetup {
+  chain: { level: Level; stepMs: 800 | 1200 | 1800 };
+  parallel: { level: Level; intervalMs: 3000 | 4000 | 5000; durationMs: 45000 | 60000 | 90000 };
 }
 
 /** XP-Konto (v10, src/core/xp.ts) */
@@ -299,6 +316,33 @@ export interface Method { idea: string; steps: string[]; trick: string; pitfalls
 // ---------- Kettenrechnen ----------
 export type ChainOp = '+' | '−' | '×' | '÷';
 export interface ChainTask { start: number; steps: Array<{ op: ChainOp; value: number }>; result: number }
+
+// ---------- Fokus-Spiele: Zahlen in Reihenfolge finden (src/core/focus.ts) ----------
+/** 'grid' = feste Tafel (Schulte-Tabelle), 'rings' = drehende Ringe, 'fly' = frei schwebende Zahlen */
+/** Fokus-Spielarten mit Level-Leiter (je 20 Level, passt sich nach jeder Runde an) */
+export type FocusLadderGame = 'grid' | 'rings' | 'fly' | 'vanish';
+/** Alle Fokus-Spielarten; der Schimpansen-Test steigert sich innerhalb einer Serie selbst */
+export type FocusGame = FocusLadderGame | 'chimp';
+/**
+ * level = aktuelles Level (passt sich an, 1–20), top = höchstes geschafftes Level (0 = keins), rounds = Runden;
+ * best = Rekord-Länge der Spannen-Spiele (v17: Zahlen merken, Leuchtfolge, Muster merken), sonst nicht gesetzt.
+ */
+export interface FocusProgress { level: number; top: number; rounds: number; best?: number }
+export type FocusProgressMap = Partial<Record<FocusLadderGame, FocusProgress>>;
+/** v16: Rechenspiele mit Level-Leiter (Ketten, Schätzen, Parallel folgen, docs/PLAN-v16-gehirn-workout.md §6 G2) */
+export type MathLadderGame = 'sprint';
+/**
+ * v16 B2: Denkspiele der Bereiche Logik (Zahlenfolgen, Waage), Sprache (Wortsalat, Gegenteil) und Reaktion
+ * (Pfeile, Los/Stopp) – je 60 s mit Level-Leiter wie der Sprint (src/core/drill.ts).
+ */
+export type DrillGame = 'sequence' | 'balance' | 'anagram' | 'opposite' | 'flanker' | 'gonogo'
+  // v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md): Gedächtnis – Zahlen merken, Leuchtfolge, Muster merken (Spannen), Schon gesehen?
+  | 'digits' | 'lights' | 'pattern' | 'seen'
+  // v17: Rechnen – Kette und Schätzen mit Leiter, Stimmt das?, Was ist größer?, Zahlenziel
+  | 'chain' | 'estimate' | 'verify' | 'compare' | 'target';
+export type GameProgressMap = Partial<Record<MathLadderGame | DrillGame, FocusProgress>>;
+/** Schimpansen-Test: meiste Zahlen in einem geschafften Versuch, gespielte Serien */
+export interface ChimpStats { best: number; rounds: number }
 
 // ---------- Paralleles Kettenrechnen (Multi-Chain Working Memory) ----------
 export interface ParallelChain {
@@ -412,6 +456,8 @@ export interface Release {
   highlights: ReleaseNote[];
   /** Kurzer Rundgang zu den neuen Funktionen („Zeig’s mir“ im Neuigkeiten-Fenster) */
   tour?: import('./core/tour.ts').TourId;
+  /** Große Version: „Was ist neu?“ öffnet sich nach dem Update von selbst. Ohne: nur ein Punkt am Profil (v14, core/whats-new.ts) */
+  highlight?: true;
   /** Letzte Version, die im App Store erschienen ist, falls dazwischen Versionen nie dort ankamen: „Neu in dieser
    *  Version“ (scripts/store-metadata.ts) fasst dann alle Versionen danach zusammen */
   storeSince?: string;

@@ -12,7 +12,7 @@ const wait = (ms: number): TourStep => ({ kind: 'wait', ms });
 const TRAIN = '#/train/retry';
 const NEXT = '.sheet .btn.primary';
 const BACK = '.back-link';
-const sectionRow = (id: string): string => `a[href="#/profil/${id}"]`;
+const sectionRow = (id: string): string => `.prof-menu a[href="#/profil/${id}"]`; // v16: die Serien-Zeile führt auch nach Training
 const SECTION_BODY = '.prof-head + .group';
 
 const START: TourChapter = {
@@ -24,10 +24,9 @@ const TODAY: TourChapter = {
   id: 'today', title: 'tour.chToday',
   steps: [
     go('#/'),
-    say('tour.todayHero', '.today-hero', 3200),
-    say('tour.todayStatus', '.status-line', 2400),
-    say('tour.todayTiles', '.today-tiles', 2600),
-    say('tour.todayMore', '.today-more', 2800, 'tablet'),
+    say('tour.todayHero', '.wo-card', 3400), // v16: Workout des Tages
+    say('tour.todayStatus', '.fk-status', 2400),
+    say('tour.todayTiles', '.today-rows', 2800),
   ],
 };
 
@@ -60,50 +59,53 @@ const LEARN: TourChapter = {
     go('#/'), // Das Kapitel davor endet in einer Runde – dort gibt es keine Tab-Leiste zum Antippen
     tap('[data-tab="learn"]'),
     // Auf dem Telefon hat .learn-groups keine eigene Box (display: contents): dann die erste Gruppe
-    say('tour.learnList', '.learn-groups, .learn-group', 2600, 'narrow'),
+    say('tour.learnList', '.learn-sections', 2600, 'narrow'), // v14: Abschnitte
     go('#/lernen/mult.2x1'),
     say('tour.learnMethod', '.learn-head', 3000),
     say('tour.learnGuide', '.guide-entry', 3000),
   ],
 };
 
-const COMPETE: TourChapter = {
-  id: 'compete', title: 'tour.chCompete',
+/** v16: Tab Spiele – Bereiche mit ihren Spielen, darunter „Mit Freunden“ (Duell, Rennen, Wettbewerbe) */
+const GAMES: TourChapter = {
+  id: 'games', title: 'tour.chGames',
   steps: [
-    tap('[data-tab="compete"]'),
+    tap('[data-tab="games"]'),
     wait(300),
-    say('tour.competeDaily', '.compete-hero', 3200),
-    say('tour.competeBoard', '.col:first-child > .group', 2800),
-    say('tour.competeGroups', '.col:last-child > .group:nth-child(2)', 3000),
+    say('tour.gamesDomains', '.games-domain', 3200),
+    say('tour.gamesFriends', '.games-friends', 3000),
+    go('#/wettbewerbe'),
+    wait(300),
+    say('tour.competeDaily', '.compete-hero', 3000),
   ],
 };
 
-/** Profil: auf dem Telefon das Emblem oben rechts, auf dem iPad der Eintrag unten in der Seitenleiste */
-const EMBLEM = '.account-button';
-const SIDE_PROFILE = '.tabbar-profile';
+/** v16: Profil ist ein Tab (vorher Emblem oben rechts bzw. Eintrag in der Seitenleiste) */
+const PROFILE_TAB = '[data-tab="profile"]';
+
+/** v16: Gehirnprofil im Tab Profil; Fortschritt (Statistik) und Erfolge sind Unterseiten davon */
+const STATS: TourChapter = {
+  id: 'stats', title: 'tour.chProgress',
+  steps: [
+    go('#/'),
+    tap(PROFILE_TAB),
+    wait(300),
+    say('tour.profileBrain', '.bp-card', 3400),
+    go('#/fortschritt'),
+    wait(300),
+    say('tour.progressFocus', '.prog-types', 3400), // v14 Papier: Aufgabentypen als Felder
+    say('tour.progressAchievements', '.prog-rows', 2800),
+  ],
+};
 
 const ACHIEVEMENTS: TourChapter = {
   id: 'achievements', title: 'tour.chAchievements',
   steps: [
-    go('#/'),
-    tap('[data-tab="achievements"]'),
+    go('#/fortschritt'),
+    tap('.prog-rows a[href="#/erfolge"]'),
     wait(300),
-    say('tour.achOverview', '.pcard', 3000),
-    say('tour.achQuests', '.ach-quests', 3000),
-    say('tour.achShop', 'a[href="#/erfolge/shop"]', 2800),
-  ],
-};
-
-const STATS: TourChapter = {
-  id: 'stats', title: 'tour.chStats',
-  steps: [
-    go('#/erfolge'),
-    say('tour.statsRow', '.ach-stats-row', 2600),
-    tap('.ach-stats-row'),
-    wait(300),
-    say('tour.progressFocus', '.prog-focus', 3200),
-    tap('.prog-switch button:nth-child(3)', 'phone'),
-    say('tour.progressHistory', '.heatmap', 3000),
+    say('tour.achQuests', '.ach-quests', 3000), // v16: Liga, XP und Shop sind aus (core/features.ts)
+    say('tour.achBadges', 'a[href="#/erfolge/orden"]', 2800),
   ],
 };
 
@@ -111,20 +113,15 @@ const SETTINGS: TourChapter = {
   id: 'settings', title: 'tour.chSettings',
   steps: [
     go('#/'),
-    say('tour.settingsEmblem', EMBLEM, 2800, 'phone'),
-    say('tour.settingsSide', SIDE_PROFILE, 2800, 'tablet'),
-    tap(EMBLEM, 'phone'),
-    tap(SIDE_PROFILE, 'tablet'),
+    say('tour.settingsTab', PROFILE_TAB, 2800),
+    tap(PROFILE_TAB),
     wait(400),
     say('tour.settingsMenu', 'nav .list', 2800),
     tap(sectionRow('training')),
     say('tour.settingsTraining', SECTION_BODY, 2800),
     tap(BACK, 'narrow'),
-    tap(sectionRow('runde')),
-    say('tour.settingsRound', SECTION_BODY, 2800),
-    tap(BACK, 'narrow'),
-    tap(sectionRow('eingabe')),
-    say('tour.settingsInput', SECTION_BODY, 2600),
+    tap(sectionRow('erweitert')), // v14: Während der Runde und Eingabe sind Gruppen von „Erweitert“
+    say('tour.settingsAdvanced', SECTION_BODY, 3000),
     tap(BACK, 'narrow'),
     tap(sectionRow('darstellung')),
     say('tour.settingsLook', '[data-prof="theme"]', 2200),
@@ -140,11 +137,9 @@ const V2_TABS: TourChapter = {
   steps: [
     go('#/'),
     say('tour.v2Tabs', '.tabbar', 3000),
-    tap('[data-tab="achievements"]'),
+    go('#/erfolge'), // v16: Erfolge ist Unterseite von Profil
     wait(300),
-    say('tour.achOverview', '.pcard', 2800),
-    say('tour.achQuests', '.ach-quests', 2600),
-    say('tour.achShop', 'a[href="#/erfolge/shop"]', 2400),
+    say('tour.achQuests', '.ach-quests', 2800),
   ],
 };
 
@@ -152,10 +147,8 @@ const V2_SETTINGS: TourChapter = {
   id: 'v2-settings', title: 'tour.chSettings',
   steps: [
     go('#/'),
-    say('tour.settingsEmblem', EMBLEM, 2800, 'phone'),
-    say('tour.settingsSide', SIDE_PROFILE, 2800, 'tablet'),
-    tap(EMBLEM, 'phone'),
-    tap(SIDE_PROFILE, 'tablet'),
+    say('tour.settingsTab', PROFILE_TAB, 2800),
+    tap(PROFILE_TAB),
     wait(400),
     say('tour.v2Menus', 'nav .list', 3000),
   ],
@@ -165,7 +158,7 @@ const V2_IPAD: TourChapter = {
   id: 'v2-ipad', title: 'tour.chIpad',
   steps: [
     say('tour.v2Sidebar', '.tabbar', 2800, 'tablet'),
-    go('#/profil/eingabe'),
+    go('#/profil/erweitert'), // v14: Eingabe ist eine Gruppe von „Erweitert“
     say('tour.v2Keypad', '[data-prof="keypad-side"]', 3200, 'tablet'),
   ],
 };
@@ -176,7 +169,7 @@ const STORE: TourChapter = {
   id: 'store', title: 'tour.chStart', tasks: ['mult.2x1', 'mult.square'],
   steps: [
     go('#/'),
-    say('tour.store1', '.today-hero', 2800),
+    say('tour.store1', '.wo-card', 2800),
     go(TRAIN),
     say('tour.store2', '.train-q', 1800),
     answer(),
@@ -186,22 +179,22 @@ const STORE: TourChapter = {
     say('tour.store3', '.sheet', 2800),
     go('#/lernen/mult.2x1'),
     say('tour.store4', '.learn-head', 2800),
-    go('#/wettbewerbe'),
+    go('#/spiele'), // v16: Spiele nach Bereichen
     wait(500),
-    say('tour.store5', '.compete-hero', 2800),
-    go('#/erfolge'),
+    say('tour.store5', '.games-domain', 2800),
+    go('#/profil'), // v16: Gehirnprofil
     wait(300),
-    say('tour.store6', '.pcard', 2600),
+    say('tour.store6', '.bp-card', 2600),
     go('#/'),
     say('tour.store7', undefined, 2000),
   ],
 };
 
 export const TOURS: Readonly<Record<TourId, Tour>> = {
-  intro: { id: 'intro', chapters: [START, TODAY, TASK, MISTAKE, LEARN, COMPETE, ACHIEVEMENTS, STATS, SETTINGS] },
+  intro: { id: 'intro', chapters: [START, TODAY, TASK, MISTAKE, GAMES, LEARN, STATS, ACHIEVEMENTS, SETTINGS] }, // v16: Reihenfolge der Tabs
   v2: { id: 'v2', chapters: [V2_TABS, V2_SETTINGS, V2_IPAD] },
   store: { id: 'store', chapters: [STORE] },
 };
 
 /** Einzeln abspielbar (Profil → Hilfe & Info) */
-export const REPLAY_CHAPTERS: readonly TourChapter[] = [TODAY, TASK, MISTAKE, LEARN, COMPETE, ACHIEVEMENTS, STATS, SETTINGS];
+export const REPLAY_CHAPTERS: readonly TourChapter[] = [TODAY, TASK, MISTAKE, GAMES, LEARN, STATS, ACHIEVEMENTS, SETTINGS];

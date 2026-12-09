@@ -4,6 +4,7 @@ import type { common as De } from '../de/common.ts';
 export const common: Record<keyof typeof De, string> = {
   again: 'Again',
   start: 'Start',
+  customize: 'Customize',
   letsGo: 'Let\'s go',
   check: 'Check',
   dontKnow: 'Don\'t know',
@@ -32,11 +33,16 @@ export const common: Record<keyof typeof De, string> = {
   // Shell (Ruhiger Fokus)
   mainNav: 'Main navigation',
   tabToday: 'Today',
+  tabGames: 'Games', // v16
   tabLearn: 'Learn',
+  tabProfile: 'Profile', // v16
   tabCompete: 'Compete',
-  tabAchievements: 'Achievements',
+  tabProgress: 'Progress', // v14: third tab (statistics, achievements below)
   profileButton: 'Profile and settings',
   profileEntry: 'Profile',
+  // v14: dot for unread news (ui/news-dot.ts)
+  newsUnread: 'Unread news',
+  newsLabel: '{label} – unread news',
   navHintText: 'Reorganised: you now find Profile and settings behind your league emblem at the top right. Progress is now called Achievements.',
   navHintTextSide: 'Reorganised: you now find Profile and settings down here in the sidebar. Progress is now called Achievements.',
   navHintOk: 'OK',
@@ -84,7 +90,7 @@ export const common: Record<keyof typeof De, string> = {
   storeUpdate: 'Update available',
   storeUpdateAction: 'Update',
   // Website on iPhone and iPad: pointer to the iOS app (features/app-offer.ts)
-  appOfferTitle: 'Mental Math is available as an app',
+  appOfferTitle: 'Calchead is available as an app',
   appOfferLead: 'On the App Store for iPhone and iPad – everything you have here, plus:',
   appOfferReminders: 'Reminders as notifications to keep your streak alive',
   appOfferFeel: 'Haptic feedback with every tap',

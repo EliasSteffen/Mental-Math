@@ -1,16 +1,17 @@
 # iOS-App (iPhone und iPad): baut die Web-App, kopiert sie mit Capacitor ins Xcode-Projekt (ios/) und
-# - prüft bei jedem Push und Pull Request, dass die App für den Simulator baut,
+# - prüft bei Pull Requests (außer nach release) und Pushes ohne Upload, dass die App für den Simulator baut,
 # - lädt einen Release-Kandidaten zu App Store Connect (TestFlight) hoch: bei jedem Push auf develop oder hotfix/*,
 #   solange die Version in package.json neuer ist als auf release (also noch nicht veröffentlicht), oder per Hand
 #   (Actions → iOS → Run workflow). release selbst lädt nicht hoch – das Release-Gate (release-gate.yml) lässt die
-#   Website erst live gehen, wenn genau dieser Code schon in TestFlight liegt. Der Upload-Schritt muss
-#   „Zu App Store Connect hochladen (TestFlight)“ heißen (scripts/release-gate.ts sucht ihn).
+#   Website erst live gehen, wenn genau dieser Code schon in TestFlight liegt. Darum baut ios.yml weder bei einem
+#   Push auf release noch bei Pull Requests nach release: Das Gate prüft dort mehr als ein Simulator-Build.
+#   Der Upload-Schritt muss „Zu App Store Connect hochladen (TestFlight)“ heißen (scripts/release-gate.ts sucht ihn).
 # Einmalige Einrichtung (Apple-Konto, App Store Connect, Secrets): siehe README.md → iOS-App.
 name: iOS
 
 on:
   push:
-    branches: [release, develop, 'hotfix/**']
+    branches: [develop, 'hotfix/**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -28,6 +29,10 @@ concurrency:
 
 jobs:
   ios:
+    # Pull Requests nach release (Release- und Hotfix-PRs): Derselbe Code liegt schon als TestFlight-Build vor, das prüft
+    # das Release-Gate. Übersprungen spart den macOS-Lauf, und ein übersprungener Job zählt für den Pflicht-Check „ios“
+    # im Ruleset von release als bestanden.
+    if: github.event_name != 'pull_request' || github.base_ref != 'release'
     # Xcode 27 (iOS 27 SDK): Apple verlangt ab April 2027 das iOS-27-SDK (ITMS-90725). macos-26 hat nur Xcode 26.x
     # (eine Xcode-Hauptversion pro Image), daher das eigene Image xcode-27 (macOS 27, Standard ist die aktuelle 27.x).
     runs-on: xcode-27
@@ -58,12 +63,6 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-
-      - name: Web-App bauen und ins Xcode-Projekt kopieren
-        run: npm run ios:sync
 
       - name: Hochladen?
         id: release
@@ -92,6 +91,17 @@ jobs:
           fi
           echo "upload=$upload" >> "$GITHUB_OUTPUT"
           echo "Version $version, Upload: $upload"
+
+      - run: npm ci
+      # Ohne Upload prüft Deploy (Job test) Typen und Tests auf Linux, hier reicht der Simulator-Build. Vor einem Upload
+      # bleiben sie: Kein Build geht ungetestet nach TestFlight.
+      - run: npm run typecheck
+        if: steps.release.outputs.upload == 'true'
+      - run: npm test
+        if: steps.release.outputs.upload == 'true'
+
+      - name: Web-App bauen und ins Xcode-Projekt kopieren
+        run: npm run ios:sync
 
       - name: Für den Simulator bauen (ohne Signatur)
         if: steps.release.outputs.upload != 'true'

@@ -2,6 +2,7 @@
 export const chain = {
   title: 'Kettenrechnen',
   intro: 'Merke dir die Zahl und rechne jeden Schritt im Kopf mit. Am Ende nennst du das Ergebnis.',
+  summary: 'Level {level} · {tempo} pro Schritt',
   tempoPerStep: 'Tempo pro Schritt',
   tempo1: '0,8 s',
   tempo2: '1,2 s',

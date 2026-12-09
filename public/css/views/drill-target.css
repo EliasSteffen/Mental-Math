@@ -1,0 +1,40 @@
+/* Denkspiele v17 · Zahlenziel (PLAN-v17 §4.6) – Spielfeld (src/views/drill/boards-target.ts) */
+@layer views {
+  .tg-board { gap:var(--space-3); }
+  .tg-goal { display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .tg-goal-label { font-size:var(--text-xs); font-weight:500; color:var(--muted); letter-spacing:.04em; text-transform:uppercase; }
+  .tg-goal-num {
+    font-size:calc(clamp(52px, 17vw, 76px) * var(--type-scale-cap, 1)); font-weight:var(--weight-bold); line-height:1;
+    font-variant-numeric:tabular-nums; border-bottom:4px solid var(--dom, var(--accent)); padding:0 var(--space-3) 4px;
+  }
+  .tg-tiles { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-2); width:100%; }
+  .tg-tile, .tg-op, .tg-undo {
+    display:inline-flex; align-items:center; justify-content:center; gap:var(--space-2); min-height:56px; border:2px solid var(--border);
+    border-radius:var(--radius-key); background:var(--surface); color:var(--text); cursor:pointer; touch-action:manipulation;
+    font-weight:var(--weight-bold); transition:var(--press-transition), background var(--dur-state) var(--ease-out), border-color var(--dur-state) var(--ease-out);
+  }
+  .tg-tile { flex:0 0 clamp(64px, 19vw, 92px); min-height:clamp(60px, 9vh, 76px); font-size:calc(26px * var(--type-scale-cap, 1)); font-variant-numeric:tabular-nums; }
+  .tg-tile.is-result { background:var(--dom-tint, var(--surface-2)); border-color:var(--dom, var(--border)); }
+  .tg-tile.is-sel, .tg-op.is-sel { border-color:var(--dom, var(--accent)); background:var(--dom-tint, var(--surface-2)); box-shadow:0 0 0 2px var(--dom, var(--accent)); }
+  .tg-steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; align-items:center; gap:2px; min-height:3.9em;
+    font-size:var(--text-sm); color:var(--muted); font-variant-numeric:tabular-nums; }
+  .tg-empty { font-size:var(--text-xs); }
+  .tg-hint { min-height:1.3em; font-size:var(--text-sm); text-align:center; }
+  .tg-dock { gap:var(--space-2); }
+  .tg-ops { display:flex; gap:var(--space-2); }
+  .tg-op { flex:1; font-size:calc(30px * var(--type-scale-cap, 1)); background:var(--surface-2); }
+  .tg-actions { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
+  .tg-undo { min-height:48px; padding:0 var(--space-4); font-size:var(--text-sm); background:var(--surface-2); }
+  .tg-undo:disabled { opacity:.45; cursor:default; }
+
+  @media (max-height: 720px) {
+    .tg-board { gap:var(--space-2); }
+    .tg-goal-num { font-size:calc(48px * var(--type-scale-cap, 1)); }
+    .tg-tile { min-height:56px; }
+    .tg-op { min-height:52px; }
+    .tg-steps { min-height:3.3em; font-size:var(--text-xs); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tg-tile, .tg-op, .tg-undo { transition:none; }
+  }
+}

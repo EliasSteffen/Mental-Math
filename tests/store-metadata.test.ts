@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkTexts, LIMITS, localeFolders, notesLang, prepare, releaseNotes } from '../scripts/store-metadata.ts';
+import {
+  AGE_RATING_BOOL_KEYS, AGE_RATING_LEVEL_KEYS, checkAgeRating, checkPromo, checkReviewAnswers, checkSubmission, checkTexts, LIMITS,
+  localeFolders, notesLang, plistEncryption, prepare, releaseNotes,
+} from '../scripts/store-metadata.ts';
 import { RELEASES } from '../src/releases.ts';
 import type { Release } from '../src/types.ts';
 
@@ -103,13 +106,16 @@ test('öffentliches Repo: Kontaktdaten für die Prüfung und erzeugte Release No
 
 test('Fastfile: setzt die App-Namen aus name.txt vor deliver – neue Sprachen erben sonst den der Hauptsprache', () => {
   const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
-  assert.match(fastfile, /def ensure_app_names\n/);
   assert.match(fastfile, /Dir\.glob\(File\.join\(metadata_dir, '\*', 'name\.txt'\)\)/);
   assert.match(fastfile, /loc\.update\(attributes: \{ name: name \}\)/);
   assert.match(fastfile, /info\.create_app_info_localization\(attributes: \{ locale: locale, name: name \}\)/);
+  // Ohne Version in Vorbereitung gibt es keine bearbeitbare App-Information: erst die Version anlegen wie deliver (2.6.0)
+  assert.match(fastfile, /def ensure_app_names\(version\)\n/);
+  assert.match(fastfile, /app\.ensure_version!\(version, platform: ios\)/);
+  assert.match(fastfile, /info = edit_app_info\(app, version\)/);
   // Nach der Anmeldung, vor deliver (das legt sonst zuerst die Sprachen an)
   const login = fastfile.indexOf('app_store_connect_api_key(key_id:');
-  const names = fastfile.indexOf('\n    ensure_app_names\n');
+  const names = fastfile.indexOf('\n    ensure_app_names(version)\n');
   const deliver = fastfile.indexOf('\n    deliver(');
   assert.ok(login > 0 && names > login && deliver > names, 'ensure_app_names zwischen Anmeldung und deliver');
 });
@@ -149,4 +155,77 @@ test('app-store.yml: Gate → Texte prüfen → fastlane mit der Build-Nummer de
   assert.match(gate, /group: release-gate-\$\{\{ github\.workflow \}\}-/);
   // ios.yml lädt mit der Lauf-Nummer als Build-Nummer hoch – die reicht app-store.yml ein
   assert.match(read('ios.yml'), /BUILD: \$\{\{ github\.run_number \}\}/);
+});
+
+/* ---------- Prüfungsfragen und Werbetext (fastlane release / promo) ---------- */
+
+const allNone = (): Record<string, unknown> => ({
+  ...Object.fromEntries(AGE_RATING_LEVEL_KEYS.map((k) => [k, 'NONE'])),
+  ...Object.fromEntries(AGE_RATING_BOOL_KEYS.map((k) => [k, false])),
+});
+
+test('checkAgeRating: jede Frage beantwortet, nur bekannte Schlüssel und Werte', () => {
+  assert.deepEqual(checkAgeRating(allNone()), []);
+  assert.deepEqual(checkAgeRating({ ...allNone(), kidsAgeBand: null, ageRatingOverrideV2: 'NONE', socialMedia: false }), []);
+  const missing = allNone();
+  delete missing['contests'];
+  assert.match(checkAgeRating(missing)[0] ?? '', /contests fehlt/);
+  assert.match(checkAgeRating({ ...allNone(), violenceRealistic: 2 })[0] ?? '', /violenceRealistic/);
+  assert.match(checkAgeRating({ ...allNone(), lootBox: 'NO' })[0] ?? '', /lootBox muss true oder false/);
+  // Veraltete Schlüssel (gamblingAndContests) nimmt die API nicht mehr an
+  assert.match(checkAgeRating({ ...allNone(), gamblingAndContests: false })[0] ?? '', /unbekannte Frage gamblingAndContests/);
+  assert.equal(checkAgeRating([]).length, 1);
+});
+
+test('checkSubmission: beide Fragen beantwortet, Verschlüsselung wie im Info.plist', () => {
+  const ok = { export_compliance_uses_encryption: false, content_rights_contains_third_party_content: true };
+  assert.deepEqual(checkSubmission(ok, false), []);
+  assert.deepEqual(checkSubmission(ok, null), []);
+  assert.match(checkSubmission(ok, true)[0] ?? '', /Info\.plist/);
+  assert.match(checkSubmission({ export_compliance_uses_encryption: false }, false)[0] ?? '', /content_rights/);
+  assert.match(checkSubmission({ ...ok, add_id_info_uses_idfa: false }, false)[0] ?? '', /unbekannter Schlüssel/);
+});
+
+test('plistEncryption: liest ITSAppUsesNonExemptEncryption', () => {
+  assert.equal(plistEncryption('<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>'), false);
+  assert.equal(plistEncryption('<key>ITSAppUsesNonExemptEncryption</key><true/>'), true);
+  assert.equal(plistEncryption('<key>CFBundleName</key><string>App</string>'), null);
+});
+
+test('Repo: Altersfreigabe und Angaben beim Einreichen sind vollständig und passen zum Info.plist', () => {
+  assert.deepEqual(checkReviewAnswers(), { errors: [], warnings: [] });
+});
+
+test('checkPromo: nur Werbetexte, bis 170 Zeichen, ohne Release Notes', () => {
+  const dir = metadataDir({ 'de-DE': { promotional_text: 'Kurz' }, 'en-US': { promotional_text: 'x'.repeat(171) }, 'en-GB': { name: 'ohne' } });
+  try {
+    const r = checkPromo(dir);
+    assert.deepEqual(r.locales, ['de-DE', 'en-US']);
+    assert.equal(r.errors.length, 1);
+    assert.match(r.errors[0] ?? '', /en-US\/promotional_text\.txt hat 171 Zeichen/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Fastfile: release beantwortet die Prüfungsfragen aus dem Repo, promo setzt nur den Werbetext', () => {
+  const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
+  assert.match(fastfile, /app_rating_config_path: rating/);
+  assert.match(fastfile, /submission_information: submission/);
+  assert.match(fastfile, /lane :promo do/);
+  // promo ändert ausschließlich promotionalText – nie Beschreibung, Keywords oder URLs der Version im Store
+  const promo = fastfile.slice(fastfile.indexOf('lane :promo do'), fastfile.indexOf('lane :download_metadata'));
+  assert.deepEqual([...promo.matchAll(/attributes: \{ (\w+):/g)].map((m) => m[1]), ['promotionalText']);
+  assert.doesNotMatch(promo, /deliver\(/);
+});
+
+test('store-promo.yml: Werbetext-Änderungen auf develop und release gehen ohne Release live', () => {
+  const wf = readFileSync(new URL('../.github/workflows/store-promo.yml', import.meta.url), 'utf8');
+  assert.match(wf, /branches: \[develop, release\]/);
+  assert.match(wf, /fastlane\/metadata\/\*\/promotional_text\.txt/);
+  const check = wf.indexOf('node scripts/store-metadata.ts --promo');
+  const promo = wf.indexOf('bundle exec fastlane promo');
+  assert.ok(check > 0 && promo > check, 'Werbetexte vor dem Hochladen prüfen');
+  // Nie gleichzeitig mit einer Einreichung (gleiche Gruppe wie app-store.yml)
+  assert.match(wf, /group: app-store\n\s+cancel-in-progress: false/);
 });

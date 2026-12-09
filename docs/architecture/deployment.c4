@@ -1,0 +1,126 @@
+// Verteilung: wo was läuft. Drei Pages-Ziele (Produktion, Vorschau, PR-Vorschauen) teilen sich die Worker und
+// dieselbe Supabase-Datenbank. Quellen: .github/workflows/deploy.yml, workers/*/wrangler.toml, README.
+
+deployment {
+
+  geraet browser 'Browser / PWA' {
+    description 'Website oder installierte PWA; Service Worker für Offline und Web Push.'
+    instanceOf calchead.web
+    instanceOf calchead.sw
+    instanceOf calchead.lokal
+  }
+
+  geraet iphone 'iPhone / iPad' {
+    description 'iOS-App aus dem App Store bzw. TestFlight.'
+    instanceOf calchead.ios
+    instanceOf calchead.web
+    instanceOf calchead.lokal
+  }
+
+  anbieter cf 'Cloudflare' {
+    icon tech:cloudflare
+
+    prod = dienst 'Pages mental-math' {
+      technology 'Cloudflare Pages + Functions'
+      description '''
+        **Produktion:** https://mental-math.elias-steffen.de, gebaut vom Git-Branch `release`
+        (bei Cloudflare der Produktions-Branch „main“). Mit Konto; Live-Update-Kanal `production`.
+      '''
+      instanceOf calchead.api
+      instanceOf calchead.ota
+    }
+
+    vorschau = dienst 'Pages mental-math-preview' {
+      technology 'Cloudflare Pages + Functions'
+      description '''
+        **Vorschau:** https://preview.mental-math.elias-steffen.de, gebaut von `develop`. Mit Konto – dieselben
+        Konten und Daten wie die Produktion. Live-Update-Kanal `beta`.
+      '''
+      instanceOf calchead.api
+      instanceOf calchead.ota
+    }
+
+    prs = dienst 'PR-Vorschauen' {
+      technology 'Cloudflare Pages, Branch-Alias'
+      description 'Je Pull Request eine Adresse `pr-<n>.mental-math.pages.dev` – bewusst ohne Konto (keine Passkeys).'
+      instanceOf calchead.api
+    }
+
+    raceRoomWorker = dienst 'Worker mental-math-race-room' {
+      technology 'Cloudflare Worker, Durable Object (SQLite)'
+      description 'Keine öffentliche Route (workers_dev = false); Binding RACE_ROOM in Produktion und Vorschau.'
+      instanceOf calchead.raceRoom
+    }
+
+    rateLimiterWorker = dienst 'Worker mental-math-rate-limiter' {
+      technology 'Cloudflare Worker, Durable Object (SQLite)'
+      description 'Keine öffentliche Route; Binding RATE_LIMITER, Produktion und Vorschau teilen sich die Grenzen.'
+      instanceOf calchead.rateLimiter
+    }
+
+    prod -> browser 'liefert dist/ aus (HTML, JS, CSS, Seiten)'
+    vorschau -> browser 'liefert dist/ aus'
+  }
+
+  anbieter supabase 'Supabase' {
+    icon tech:supabase
+
+    postgres = dienst 'Postgres 15' {
+      technology 'Postgres, PostgREST, pg_cron, pg_net'
+      description 'Eine Datenbank für Produktion und Vorschau. Der Push-Takt ruft die Produktions-Adresse auf.'
+      instanceOf calchead.db
+    }
+  }
+
+  anbieter google 'Google' {
+    instanceOf gemini
+  }
+
+  anbieter umamiServer 'Umami-Server' {
+    instanceOf umami
+  }
+
+  anbieter push 'Push-Dienste' {
+    instanceOf pushdienste
+  }
+
+  anbieter appleCloud 'Apple' {
+    instanceOf apple
+  }
+}
+
+views {
+
+  deployment view verteilung {
+    title 'Verteilung (Produktion)'
+    description '''
+      Wo was in Produktion läuft: Endgeräte, Cloudflare (Pages + Workers), Supabase und die fremden Dienste.
+      Der Code ist überall derselbe Stand aus `release`.
+    '''
+    include browser.**, iphone.**
+    include cf.prod.**, cf.raceRoomWorker.**, cf.rateLimiterWorker.**
+    include supabase.**, google.**, umamiServer.**, push.**, appleCloud.**
+    include cf.prod -> browser, browser.lokal, iphone.lokal
+    exclude browser.web -> cf.prod.ota, browser.web -> appleCloud
+  }
+
+  deployment view umgebungen {
+    title 'Umgebungen'
+    description '''
+      Drei Pages-Ziele aus einem Workflow (`deploy.yml`): Produktion (`release`), Vorschau (`develop`) und
+      PR-Vorschauen. Alle mit Konto nutzen dieselbe Supabase-Datenbank – Änderungen am Datenformat müssen
+      deshalb abwärtskompatibel sein, bevor sie auf develop landen.
+    '''
+    include cf.**, supabase.**
+    // Der Push-Takt ruft nur die Produktion auf; PR-Vorschauen laufen ohne Konto und damit ohne Datenbank
+    exclude supabase.** -> cf.vorschau.**, supabase.** -> cf.prs.**, cf.prs.** -> supabase.**
+    include
+      cf.prod.api -> supabase.postgres.db with {
+        title 'SQL-Funktionen und Tabellen'
+      }
+    include
+      cf.vorschau.api -> supabase.postgres.db with {
+        title 'dieselbe Datenbank'
+      }
+  }
+}

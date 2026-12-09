@@ -5,6 +5,7 @@ export const rewards = {
   // v11 E: Erfolge-Zentrale
   sub: 'Dein Weg und deine Belohnungen',
   back: 'Erfolge',
+  backProgress: 'Fortschritt', // v14: Erfolge ist Unterseite von Fortschritt
   secQuests: 'Quests heute',
   secLeague: 'Liga',
   secBadges: 'Orden',
@@ -120,7 +121,7 @@ export const rewards = {
   newCard: 'Trick-Karte freigeschaltet',
   more: '+{n} weitere',
   // Einstiege
-  introToast: 'Neu: Ligen, Orden & Trick-Karten – schau unter Erfolge.',
+  introToast: 'Neu: Ligen, Orden & Trick-Karten – unter Fortschritt › Erfolge.',
   introAction: 'Ansehen',
   learnCardOpen: 'Trick-Karte freigeschaltet',
   learnCardLocked: 'Trick-Karte: Skill {score} / {needed}',

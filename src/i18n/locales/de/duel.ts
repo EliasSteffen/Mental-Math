@@ -36,7 +36,7 @@ export const duel = {
   namePlaceholder: 'z. B. Anna',
   nameHint: 'Er steht in der Einladung. Der Link enthält keine weiteren Daten über dich.',
   share: 'Link teilen',
-  shareText: 'Ich habe bei Mental Math {correct}/{n} in {time} geschafft. Schlag mich!\n{url}',
-  shareTextNamed: '{name} hat bei Mental Math {correct}/{n} in {time} geschafft. Schlag mich!\n{url}',
+  shareText: 'Ich habe bei Calchead {correct}/{n} in {time} geschafft. Schlag mich!\n{url}',
+  shareTextNamed: '{name} hat bei Calchead {correct}/{n} in {time} geschafft. Schlag mich!\n{url}',
   copied: 'Link in die Zwischenablage kopiert',
 } as const;

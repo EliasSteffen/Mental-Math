@@ -3,6 +3,7 @@
 @import "base.css";
 @import "layout.css";
 @import "components.css";
+@import "views/fokus.css"; /* v14 Papier: gemeinsame Muster der Tab-Seiten */
 @import "views/today.css";
 @import "views/train.css";
 @import "views/progress.css";
@@ -12,6 +13,7 @@
 @import "views/learn.css";
 @import "views/profile.css";
 @import "views/play.css";
+@import "views/focus-games.css"; /* Fokus-Spiele */
 @import "views/compete.css";
 @import "views/duel.css"; /* v9 I */
 @import "views/race.css"; /* v12 R1, R3 */
@@ -20,4 +22,11 @@
 @import "views/nudge.css"; /* v13 */
 @import "views/tour.css";
 @import "views/goals.css"; /* v10 F */
+@import "views/brain.css"; /* v16 Gehirn-Workout */
+@import "views/drill.css"; /* v16 B2 Denkspiele */
+@import "views/drill-span.css"; /* v17 */
+@import "views/drill-seen.css"; /* v17 */
+@import "views/drill-calc.css"; /* v17 */
+@import "views/drill-check.css"; /* v17 */
+@import "views/drill-target.css"; /* v17 */
 @import "exhibit.css";

@@ -1,1 +1,1 @@
-maths,case interview,consulting,arithmetic,percentage,estimation,calculation,numbers,training,mba
+maths,case interview,consulting,times tables,percentage,estimation,calculation,multiplication,mba

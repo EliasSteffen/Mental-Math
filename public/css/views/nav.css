@@ -1,5 +1,5 @@
-/* Navigation (v11 N): Profil-Knopf mit Liga-Emblem oben rechts, „Schließen“ im Profil, Profil als Modal-Seite,
-   Eintrag „Profil“ unten in der iPad-Seitenleiste. */
+/* Navigation (v11 N, v16): Knopf oben rechts im Large Title, Modal-Seite (seit v16 ungenutzt: Profil ist ein Tab),
+   Punkt für ungelesene Neuigkeiten am Tab „Profil“, Wisch-Gesten. */
 @layer views {
   /* Large Title mit Knopf rechts: der Titel bricht vor dem Knopf um, der Knopf bleibt oben rechts */
   .large-title.has-account, .large-title.has-action { position:relative; min-height:var(--hit-min); padding-right:calc(var(--hit-min) + var(--space-3)); }
@@ -13,6 +13,10 @@
   }
   .account-button:hover, .modal-close:hover { background:var(--surface-2); }
   .account-button svg { display:block; }
+  /* v14: Punkt für ungelesene Neuigkeiten oben rechts am Emblem */
+  .account-button .news-dot { position:absolute; top:2px; right:2px; }
+  .tab[data-tab="profile"] .tab-pill { position:relative; }
+  .tab[data-tab="profile"] .news-dot { position:absolute; top:0; left:calc(50% + 5px); }
 
   /* Profil als Modal-Seite: auf dem Telefon keine Tab-Leiste, die Seite gleitet von unten herein */
   @media (max-width: 719px) {
@@ -33,20 +37,29 @@
     @keyframes swipe-arrive { from { transform:translateX(-14px); opacity:.6; } to { transform:none; opacity:1; } }
   }
 
-  /* Seitenleiste: Eintrag „Profil“ nur ab 720 px, abgesetzt am unteren Rand */
-  .tabbar-profile { display:none; }
-  .tab-sub { display:none; }
-  @media (min-width: 720px) {
-    .large-title.has-account { padding-right:0; min-height:0; }
-    .account-button { display:none; }
-    .tabbar-profile { display:flex; margin-top:auto; border-top:1px solid var(--border); border-radius:0 0 var(--radius-key, 12px) var(--radius-key, 12px); padding-top:var(--space-2); min-height:68px; }
-    .tabbar-profile .tab-pill { height:30px; }
+  /* Wischen zwischen den Tabs (ui/tab-swipe.ts): die Seite folgt dem Finger ohne Schatten, die Tab-Leiste bleibt stehen;
+     die neue Seite gleitet aus der Wischrichtung herein */
+  html.is-tab-swiping, html.is-tab-swiping body { overflow-x:hidden; }
+  #app.is-tab-swiping { box-shadow:none; }
+  /* v16: Vorschau des Nachbar-Tabs (ui/tab-peek.ts) – liegt fest über dem Bereich der Seite, eine Seitenbreite versetzt,
+     und gleitet mit derselben Verschiebung herein. Unter der Tab-Leiste, nur Bild (inert). */
+  .tab-peek {
+    position:fixed; top:0; bottom:0; left:var(--peek-left, 0px); width:var(--peek-width, 100vw); z-index:30;
+    overflow:hidden; pointer-events:none;
+    transform:translateX(calc(var(--peek-base, 0px) + var(--swipe-x, 0px))); will-change:transform;
   }
-  @media (min-width: 1024px) {
-    .tabbar-profile { border-radius:0; min-height:56px; }
-    .tabbar-profile .tab-label { display:flex; flex-direction:column; align-items:flex-start; line-height:1.2; }
-    .tab-sub { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-sm); font-weight:var(--weight-regular, 400); color:var(--muted); }
+  .tab-peek.is-settle { transition:transform var(--dur-enter) var(--ease-out); }
+  .tab-peek > .tab-peek-page { position:absolute; left:0; right:0; top:var(--peek-top, 0px); }
+  .tab-peek-skeleton { gap:var(--space-4); }
+  .tab-peek-block { height:132px; border-radius:var(--radius-lg); background:var(--surface); opacity:.7; }
+  .tab-peek-block.is-tall { height:320px; }
+  @media (prefers-reduced-motion: no-preference) {
+    #app.tab-arrive-next { animation:tab-arrive-next var(--dur-enter) var(--ease-out); }
+    #app.tab-arrive-prev { animation:tab-arrive-prev var(--dur-enter) var(--ease-out); }
+    @keyframes tab-arrive-next { from { transform:translateX(56px); opacity:0; } to { transform:none; opacity:1; } }
+    @keyframes tab-arrive-prev { from { transform:translateX(-56px); opacity:0; } to { transform:none; opacity:1; } }
   }
+
 
   /* Einmaliger Hinweis nach dem Update (ui/nav-hint.ts): Sprechblase unter dem Emblem bzw. neben dem Seitenleisten-Eintrag */
   .nav-hint {

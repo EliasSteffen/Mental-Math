@@ -1,0 +1,188 @@
+// Backend: die Pages Functions unter /api/* (functions/api → server/*) und die Cloud-Datenbank (Supabase Postgres).
+// Die Functions sind dünn: Jede Datei unter functions/api ruft nur einen Handler aus server/ auf.
+
+model {
+  extend calchead {
+
+    api = container 'API' {
+      technology 'Cloudflare Pages Functions, TypeScript (functions/api → server/)'
+      summary 'Alle Server-Endpunkte unter /api/* – zustandslos, Speicher in Supabase.'
+      description '''
+        `functions/api/_middleware.ts` setzt vor jeder Route CORS – nur für die iOS-App (`capacitor://localhost`).
+        Fehlt die Konfiguration einer Route (Schlüssel, Bindings), antwortet sie mit 503 und die App blendet die
+        Funktion aus. Geheimnisse stehen nur in den Pages-Variablen, nie im Client.
+      '''
+      icon tech:cloudflare
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/functions/api 'functions/api'
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/server 'server/'
+
+      auth = component '/api/auth' {
+        #optional
+        technology 'server/auth.ts + passkey-auth/server'
+        summary 'Passkey-Zeremonien (Registrieren, Anmelden, Wiederherstellen), Access-JWT und Refresh-Token.'
+        description '''
+          Routen: `register/*`, `login/*`, `passkeys/*`, `recovery/*`, `refresh`, `logout`.
+          Das Access-Token ist ein JWT, das Supabase als Third-Party-JWT annimmt (RLS je Nutzer).
+          Rate-Limit: 30 Anfragen pro Minute je IP.
+        '''
+        icon bootstrap:key
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/auth.ts 'server/auth.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-auth.md 'Plan Konto'
+      }
+
+      challenge = component '/api/challenge' {
+        #optional
+        technology 'server/challenge.ts, league.ts, race.ts, race-ticket.ts'
+        summary 'Gewertete Daily, Wettbewerbe, Ranglisten, Gruppen, Liga, Rennen. Der Server ist maßgeblich.'
+        description '''
+          Erzeugt und speichert die Aufgaben, gibt sie erst beim Start heraus, lässt genau einen Versuch zu und
+          wertet die Abgabe mit `evaluate()` neu. Für Live-Rennen stellt er 60 Sekunden gültige Tickets aus.
+          Anmeldung: Bearer-Token von `/api/auth`.
+        '''
+        icon bootstrap:trophy
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/challenge.ts 'server/challenge.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/race.ts 'server/race.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/league.ts 'server/league.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-wettbewerb.md 'Plan Wettbewerb'
+      }
+
+      raceLive = component '/api/race/live' {
+        #optional
+        technology 'server/race-live.ts'
+        summary 'Prüft das Ticket und reicht den WebSocket-Upgrade an den Rennraum weiter.'
+        description 'Ohne Binding `RACE_ROOM` antwortet die Route mit 503, die App blendet Live-Rennen aus.'
+        icon bootstrap:broadcast
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/race-live.ts 'server/race-live.ts'
+      }
+
+      explain = component '/api/explain' {
+        #optional
+        technology 'server/explain.ts'
+        summary 'Validiert die Anfrage, baut den Prompt (de/en) und fragt Gemini.'
+        description 'Strukturierte Eingaben statt freiem Text. Grenzen: 60/min gesamt, je IP 15/min und 200/Tag.'
+        icon bootstrap:robot
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/explain.ts 'server/explain.ts'
+      }
+
+      push = component '/api/push' {
+        technology 'server/push.ts, push-crypto.ts, push-store.ts'
+        summary 'Web-Push-Abos ohne Konto, Zeitplan, Versand im Minutentakt (VAPID, RFC 8291 – ohne Bibliothek).'
+        description '''
+          Routen: `subscribe`, `renew`, `update`, `unsubscribe`, `config`, `tick`.
+          Vom Abo wird nur der SHA-256-Hash des Geheimnisses gespeichert. VAPID-Schlüssel erzeugt der Server selbst.
+        '''
+        icon bootstrap:send
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/push.ts 'server/push.ts'
+      }
+
+      nutzung = component '/api/n' {
+        #optional
+        technology 'server/nutzung.ts'
+        summary 'Prüft gebündelte, anonyme Ereignisse und reicht sie im Hintergrund an Umami weiter.'
+        description 'Antwortet sofort und speichert nichts; Umami-Kaltstarts bremsen die App nie.'
+        icon bootstrap:incognito
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/nutzung.ts 'server/nutzung.ts'
+      }
+
+      rateLimit = component 'Rate-Limit' {
+        technology 'server/rate-limit.ts'
+        summary 'Gleitende Zeitfenster je Schlüssel; global über das Durable Object, sonst je Instanz.'
+        icon bootstrap:stopwatch
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/server/rate-limit.ts 'server/rate-limit.ts'
+      }
+    }
+
+    db = datastore 'Cloud-Datenbank' {
+      #optional
+      technology 'Supabase: Postgres 15, PostgREST, pg_cron, pg_net'
+      summary 'Konten, synchronisierte Trainingsdaten, Wettkämpfe und Push-Abos.'
+      description '''
+        Die Logik steckt in SQL-Funktionen (RPC); Server-Routen rufen nur sie auf, mit `service_role`.
+        Nur die Trainingsdaten und das eigene Konto liest bzw. schreibt der Client direkt – über PostgREST mit seinem
+        Access-Token und Row Level Security. Alle Skripte sind idempotent und laufen in fester Reihenfolge (README → Daten).
+        Vorschau und Produktion teilen sich dieselbe Datenbank: Formatänderungen müssen abwärtskompatibel sein.
+      '''
+      icon tech:supabase
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/sql 'sql/'
+
+      konten = datastore 'Konten & Passkeys' {
+        technology 'users, passkeys, auth_sessions, auth_challenges, auth_recovery'
+        summary 'Benutzername + Passkeys, Sitzungen mit Rotation, Wiederherstellungscode (nur als Hash).'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/passkey-auth/sql/001_passkey_auth.sql '001_passkey_auth.sql'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/passkey-auth/sql/003_recovery_codes.sql '003_recovery_codes.sql'
+      }
+      training = datastore 'Trainingsdaten' {
+        technology 'training_results, training_sessions, user_documents'
+        summary 'Synchronisierte Versuche, Runden und Dokumente (Einstellungen, Wiederholungen, Dailys …), RLS je Nutzer.'
+        description 'Der Trigger `offline_sync_guard` setzt Last-Writer-Wins durch und vergibt `server_updated_at` für den Pull.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/sql/002_training_data.sql '002_training_data.sql'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/offline-sync/sql/offline_sync_guard.sql 'offline_sync_guard.sql'
+      }
+      challenges = datastore 'Challenges & Gruppen' {
+        technology 'challenges, challenge_attempts, challenge_groups, challenge_profiles …'
+        summary 'Daily und Wettbewerbe mit genau einem Versuch, Ranglisten, Gruppen, Anzeigenamen.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/sql/006_challenges.sql '006_challenges.sql'
+      }
+      liga = datastore 'Liga' {
+        technology 'league_scores'
+        summary 'Liga-Wertung je Konto; Zuwachs pro Tag begrenzt, Champions brauchen gewertete Dailys.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/sql/007_league.sql '007_league.sql'
+      }
+      rennen = datastore 'Rennen' {
+        technology 'races, race_runs'
+        summary 'Geister- und Live-Rennen in Gruppen: Konfiguration, Startzeit, Zeitleisten.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/sql/008_races.sql '008_races.sql'
+      }
+      push = datastore 'Erinnerungen' {
+        technology 'push_subscriptions, push_config, pg_cron'
+        summary 'Push-Abos (ohne Konto), VAPID-Schlüssel und der Minutentakt.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/sql/004_push.sql '004_push.sql'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/sql/005_push_cron.sql '005_push_cron.sql'
+      }
+
+      training -> konten 'user_id → users'
+      challenges -> konten 'user_id → users'
+      liga -> konten 'user_id → users'
+      rennen -> challenges 'Gruppen und Profile'
+    }
+  }
+
+  // ---------- /api/auth ----------
+  calchead.api.auth -> calchead.passkeyAuth.server 'createAuthHandler()'
+  calchead.api.auth -> calchead.api.rateLimit '30/min je IP'
+
+  // ---------- /api/challenge ----------
+  calchead.api.challenge -> calchead.passkeyAuth.server 'prüft das Access-Token'
+  calchead.api.challenge -> calchead.core.wettkampf 'Aufgaben erzeugen, Abgabe neu werten'
+  calchead.api.challenge -> calchead.core.motivation 'Liga-Stufe prüfen'
+  calchead.api.challenge -[http]-> calchead.db.challenges 'RPC challenge_*'
+  calchead.api.challenge -[http]-> calchead.db.liga 'RPC league_*'
+  calchead.api.challenge -[http]-> calchead.db.rennen 'RPC race_*'
+  calchead.api.challenge -> calchead.api.rateLimit '60/min je IP'
+
+  // ---------- /api/race/live ----------
+  calchead.api.raceLive -[ws]-> calchead.raceRoom 'Upgrade mit geprüfter Identität (Binding RACE_ROOM)'
+  calchead.raceRoom -> calchead.core.wettkampf 'Zustandsautomat race-room.ts'
+
+  // ---------- /api/explain ----------
+  calchead.api.explain -[http]-> gemini 'generateContent'
+  calchead.api.explain -> calchead.core.aufgaben 'Kategorien und Methoden für den Prompt'
+  calchead.api.explain -> calchead.core.i18n 'Sprache des Prompts'
+  calchead.api.explain -> calchead.api.rateLimit '15/min und 200/Tag je IP'
+
+  // ---------- /api/push ----------
+  calchead.api.push -[http]-> calchead.db.push 'Abos, fällige Erinnerungen (push_claim_due)'
+  calchead.api.push -> calchead.core.erinnerungen 'Zeitplan-Regeln, Nachrichtentext'
+  calchead.api.push -[http]-> pushdienste 'Web Push (VAPID, aes128gcm)'
+  calchead.db.push -[async]-> calchead.api.push 'pg_cron: jede Minute POST /api/push/tick'
+  pushdienste -[async]-> calchead.sw 'Push-Nachricht'
+  calchead.sw -[http]-> calchead.api.push 'Abo erneuern (/api/push/renew)'
+
+  // ---------- /api/n ----------
+  calchead.api.nutzung -[http]-> umami 'POST /api/send (im Hintergrund)'
+  calchead.api.nutzung -> calchead.core.nutzung 'prüft gegen den Katalog'
+  calchead.api.nutzung -> calchead.api.rateLimit 'Grenzen je IP'
+
+  // ---------- Rate-Limit ----------
+  calchead.api.rateLimit -[http]-> calchead.rateLimiter 'zählt global (Binding RATE_LIMITER)'
+}

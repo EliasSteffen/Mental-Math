@@ -5,6 +5,20 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // Große Version: Calchead-Name (v14), Fokus, Gehirn-Workout und Denkspiele (v16), Gedächtnis- und Rechenspiele,
+    // „Weiter mischen“ (v17). „Was ist neu?“ öffnet sich nach dem Update von selbst
+    version: '2.6.0', date: '2026-12-08', highlight: true,
+    title: { de: 'Calchead wird dein tägliches Gehirn-Workout', en: 'Calchead becomes your daily brain workout' },
+    highlights: [
+      { de: 'Neu auf Heute: das Workout des Tages. Drei kurze Runden aus Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion, abgestimmt auf dein Gehirnprofil – ein Tipp startet es. Danach hängt „Weiter mischen“ so viele Runden an, wie du magst.', en: 'New on Today: the daily workout. Three short rounds from Math, Memory, Focus, Logic, Language and Reaction, matched to your brain profile – one tap starts it. Afterwards, “Keep mixing” adds as many rounds as you like.' },
+      { de: 'Im neuen Tab Spiele findest du 21 kurze Spiele in sechs Bereichen, fast alle mit 20 Leveln, die sich nach jeder Runde an dich anpassen. Dein Profil zeigt dein Gehirnprofil mit einem Wert von 0 bis 100 je Bereich, und unter Lernen erklärt jede Seite, was ein Spiel trainiert.', en: 'The new Games tab has 21 short games in six areas, nearly all with 20 levels that adapt to you after every round. Your profile shows your brain profile with a score from 0 to 100 per area, and under Learn each page explains what a game trains.' },
+      { de: 'Rechnen: Sprint (60 Sekunden, so viele wie möglich), Kettenrechnen, Schätzen, Stimmt das?, Was ist größer? und Zahlenziel. Die Spiele starten passend zu dem, was du im freien Training schon kannst.', en: 'Math: Sprint (60 seconds, as many as you can), Chain calculation, Estimation, True or false?, Which is bigger? and Number target. The games start at a level that matches what you already do in free practice.' },
+      { de: 'Gedächtnis und Fokus: Zahlen merken, Leuchtfolge, Muster merken, Schon gesehen?, Verschwinden und der Schimpansen-Test – dazu Tafel, Ringe und Flug, in denen du Zahlen der Reihe nach findest.', en: 'Memory and Focus: Digit span, Light sequence, Pattern recall, Seen it?, Vanish and the Chimp test – plus Grid, Rings and Flight, where you find numbers in order.' },
+      { de: 'Logik, Sprache und Reaktion: Zahlenfolgen und Waage, Wortsalat und Gegenteil, Pfeile und Los / Stopp.', en: 'Logic, Language and Reaction: Number series and Balance, Word scramble and Opposites, Arrows and Go / Stop.' },
+      { de: 'Die App heißt jetzt überall Calchead, auch auf dem Home-Bildschirm und in den Mitteilungs-Einstellungen, und hat ein ruhigeres Design mit vier Tabs, zwischen denen du wischen kannst. Liga, XP und Shop pausieren vorerst. Deine Daten, deine Serie, dein Konto und alles Gekaufte bleiben.', en: 'The app is now called Calchead everywhere, including your Home Screen and notification settings, and has a calmer design with four tabs you can swipe between. The league, XP and the shop are paused for now. Your data, your streak, your account and everything you bought stay.' },
+    ],
+  },
+  {
     // 2.5.2 scheiterte an typografischen Anführungszeichen im Fastfile. Im Store stehen 2.5.1 (neuer Name) und 2.5.0;
     // 2.5.3 und 2.5.2 sind dort nur Technik bzw. doppelt (storeNotes: false)
     version: '2.5.3', date: '2026-12-05', storeSince: '2.4.1', storeNotes: false,
