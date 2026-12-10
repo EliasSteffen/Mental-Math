@@ -74,7 +74,7 @@ export function renderRaceReihum(): void {
 
   const leave = (): void => go(RACE_HREF);
   const confirmLeave = (): void => {
-    void confirmDialog(t('race.abortText'), { title: t('race.abortTitle'), confirmLabel: t('race.abortConfirm'), danger: true })
+    void confirmDialog(t('race.abortText'), { title: t('race.abortTitle'), confirmLabel: t('race.abortConfirm'), cancelLabel: t('race.abortKeep'), danger: true })
       .then((yes) => { if (yes) { handle?.stop(); leave(); } });
   };
 

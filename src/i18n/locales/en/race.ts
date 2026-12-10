@@ -46,6 +46,7 @@ export const race: Record<keyof typeof De, string> = {
   abortTitle: 'Cancel the race?',
   abortText: 'The race ends and will not be scored.',
   abortConfirm: 'Cancel race',
+  abortKeep: 'Back to the race',
   close: 'Close',
   replay: 'Time lapse',
   replayHint: 'All rockets once more, {n} times faster.',

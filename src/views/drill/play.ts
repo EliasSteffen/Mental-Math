@@ -269,7 +269,7 @@ export function playDrill(o: DrillPlayOptions): () => void {
       title: t('drill.abortTitle'),
       body: h('p', null, t('drill.abortText')),
       actions: [
-        { label: t('settings.cancel') },
+        { label: t('drill.abortKeep') },
         { label: t('drill.abortConfirm'), danger: true, onClick: () => { yes = true; } },
       ],
       onClose: () => {
