@@ -151,6 +151,7 @@
   .fx-chimp .fx-cell.is-target { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
   .fx-chimp.is-revealed .fx-cell, .fx-chimp.is-cleared .fx-cell { pointer-events:none; }
   .fx-chimp-hint { max-width:34ch; font-size:var(--text-sm); line-height:1.45; color:var(--muted); text-align:center; }
+  .fx-chimp-hint.is-spent { visibility:hidden; }
 
   /* Telefon quer und sehr flache Fenster: Spielfeld kleiner, „Nächste“ kompakter */
   @media (max-height: 560px) {

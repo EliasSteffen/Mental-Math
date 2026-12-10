@@ -9,7 +9,7 @@ import { migrateV1 } from '../src/data/migrate.ts';
 import { createLegacyStore } from '../src/data/adapters.ts';
 import {
   addAttempt, addSession, exportJSON, getAttempts, getProfile, getSessions, getSettings, getSyncState, invalidateCache,
-  resetAll, setSettings, updateProfile, DEFAULT_SETTINGS, getReviews, setReviews,
+  resetAll, setSettings, updateProfile, DEFAULT_SETTINGS, getReviews, setReviews, getRepository,
 } from '../src/data/storage.ts';
 import type { Attempt, GameResult, RemoteSyncProvider, Session } from '../src/types.ts';
 
@@ -346,4 +346,43 @@ test('API: externe Änderung + invalidateCache (storage-Event-Pfad) aktualisiert
     assert.equal(getSettings().sessionLength, 33);
     setReviews({});
   });
+});
+
+test('setSettings: nur synchronisierte Änderungen stempeln updatedAt, nur Vorlieben stempeln prefsAt', () => {
+  resetAll();
+  const doc = (): Record<string, unknown> => getRepository().getDoc<Record<string, unknown>>('settings') ?? {};
+  const pending = (): number => getSyncState().pending.filter((p) => p.target === 'settings').length;
+  const ackAll = (): void => getRepository().ackChanges(getSyncState().pending.map((p) => p.seq));
+
+  // Geräte-lokal (z. B. lastSeenVersion nach einem Update): kein updatedAt, kein Upload
+  setSettings({ lastSeenVersion: '9.9.9', onboardingDone: true });
+  assert.equal(getSettings().lastSeenVersion, '9.9.9');
+  assert.equal(doc().updatedAt, undefined);
+  assert.equal(pending(), 0);
+
+  // Fortschritt: updatedAt neu, prefsAt bleibt beim alten Stand (hier: nie gewählt = 0)
+  setSettings({ focusLevels: { grid: { level: 2, top: 2, rounds: 1 } } });
+  const u1 = doc().updatedAt as number;
+  assert.ok(u1 > 0);
+  assert.equal(doc().prefsAt, 0);
+  assert.equal(doc().prefsDocAt, u1);
+  assert.equal(pending(), 1);
+  ackAll();
+
+  // Vorliebe: beide Uhren neu
+  setSettings({ theme: 'oled' });
+  const u2 = doc().updatedAt as number;
+  assert.ok(u2 > u1);
+  assert.equal(doc().prefsAt, u2);
+  assert.equal(pending(), 1);
+  ackAll();
+
+  // Unverändert bzw. nur geräte-lokal: Uhren bleiben, kein Upload; Uhren nie in der Einstellungs-Sicht
+  setSettings({ theme: 'oled', keypad: 'on' });
+  assert.equal(doc().updatedAt, u2);
+  assert.equal(doc().prefsAt, u2);
+  assert.equal(getSettings().keypad, 'on');
+  assert.equal(pending(), 0);
+  for (const k of ['updatedAt', 'prefsAt', 'prefsDocAt']) assert.ok(!(k in getSettings()), k);
+  resetAll();
 });

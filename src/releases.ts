@@ -5,6 +5,17 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // Hotfix als Live-Update (kein App-Store-Release): Sync des Fortschritts in den Einstellungen, Spiele-Feinschliff
+    version: '2.6.1', date: '2026-12-10',
+    title: { de: 'Dein Fortschritt auf allen Geräten', en: 'Your progress on every device' },
+    highlights: [
+      { de: 'Mit Konto bleiben deine Level und Rekorde aus Spielen und Fokus jetzt auf allen Geräten erhalten. Bisher konnte ein Gerät, das gerade aktualisiert oder neu eingerichtet wurde, sie mit einem älteren Stand überschreiben. Was noch auf einem deiner Geräte liegt, kommt mit diesem Update zurück.', en: 'With an account, your levels and records from games and Focus now stay on all your devices. Until now, a device that had just been updated or set up could overwrite them with an older state. Anything still on one of your devices comes back with this update.' },
+      { de: 'Auch deine Einstellungen wie das Design bleiben, wie du sie zuletzt gewählt hast – ein anderes Gerät setzt sie nicht mehr zurück, nur weil du dort gespielt hast.', en: 'Your settings, such as the theme, also stay the way you last chose them – another device no longer resets them just because you played there.' },
+      { de: 'Zahlen merken hat ein eigenes Tastenfeld nur mit Ziffern, so groß wie im Training – ohne Komma, ± und Tausenderpunkte.', en: 'Digit span has its own keypad with digits only, as large as in practice – no comma, ± or thousands separators.' },
+      { de: 'Beim Abbrechen einer Runde heißt der Knopf zum Bleiben jetzt „Weiterspielen“, und im Schimpansen-Test verrutschen die Felder nach dem ersten Tippen nicht mehr.', en: 'When you end a round, the button to stay now says “Keep playing”, and in the Chimp test the tiles no longer shift after your first tap.' },
+    ],
+  },
+  {
     // Große Version: Calchead-Name (v14), Fokus, Gehirn-Workout und Denkspiele (v16), Gedächtnis- und Rechenspiele,
     // „Weiter mischen“ (v17). „Was ist neu?“ öffnet sich nach dem Update von selbst
     version: '2.6.0', date: '2026-12-08', highlight: true,

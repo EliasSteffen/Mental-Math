@@ -1,6 +1,7 @@
 // Bildschirm-Tastenfeld „Ruhiger Fokus“ (Dock in Training, Ketten, Parallel): 4 Spalten,
-// 7 8 9 ⌫ / 4 5 6 ± / 1 2 3 [Prüfen, 2 Zeilen] / , 0 000. Es schreibt in ein echtes <input inputmode="none">,
-// damit Tastatur und Screenreader weiter funktionieren.
+// 7 8 9 ⌫ / 4 5 6 ± / 1 2 3 [Prüfen, 2 Zeilen] / , 0 000. Nur Ziffern (Zahlen merken): 7 8 9 ⌫ / 4 5 6 [Prüfen,
+// 3 Zeilen] / 1 2 3 / [0, 3 Spalten]. Es schreibt in ein echtes <input inputmode="none">, damit Tastatur und
+// Screenreader weiter funktionieren.
 import { h, appendChildren } from './dom.ts';
 import { icon } from './kit.ts';
 import { haptic } from './fx.ts';
@@ -25,6 +26,11 @@ export interface NumpadOptions {
   layout?: 'calculator' | 'phone';
   /** Beschriftung der Prüfen-Taste (Standard „Prüfen“) */
   submitLabel?: string;
+  /**
+   * Nur Ziffern (Zahlen merken): ohne Komma, Vorzeichen und „000“, ohne Tausendertrennzeichen; jede Ziffer wird
+   * angehängt, führende Nullen bleiben.
+   */
+  digitsOnly?: boolean;
 }
 
 export interface Numpad {
@@ -56,24 +62,33 @@ function compose(neg: boolean, body: string): string {
   return `${neg ? '−' : ''}${grouped}${frac === undefined ? '' : dec + frac}`;
 }
 
-export function numpad({ input, onSubmit, layout = 'calculator', submitLabel = t('common.check') }: NumpadOptions): Numpad {
+export function numpad({ input, onSubmit, layout = 'calculator', submitLabel = t('common.check'), digitsOnly = false }: NumpadOptions): Numpad {
   const { dec } = separators();
 
-  const edit = (fn: (s: { neg: boolean; body: string }) => { neg: boolean; body: string } | null): void => {
+  /** Feldinhalt ersetzen (null = nichts zu tun) */
+  const write = (fn: (value: string) => string | null): void => {
     if (input.disabled) return;
-    const next = fn(split(input.value));
-    if (!next) return;
+    const next = fn(input.value);
+    if (next === null) return;
     haptic('tap');
-    input.value = compose(next.neg, next.body);
+    input.value = next;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     try { input.scrollLeft = input.scrollWidth; } catch { /* ignorieren */ }
   };
+  const edit = (fn: (s: { neg: boolean; body: string }) => { neg: boolean; body: string } | null): void => write((value) => {
+    const next = fn(split(value));
+    return next ? compose(next.neg, next.body) : null;
+  });
 
-  const digit = (d: string) => edit(({ neg, body }) => ({ neg, body: body === '0' ? d : body + d }));
+  const digit = digitsOnly
+    ? (d: string) => write((value) => value + d)
+    : (d: string) => edit(({ neg, body }) => ({ neg, body: body === '0' ? d : body + d }));
   const actions = {
     comma: () => edit(({ neg, body }) => (body.includes(dec) ? null : { neg, body: `${body || '0'}${dec}` })),
     zeros: () => edit(({ neg, body }) => (body === '' || body === '0' || body.includes(dec) ? null : { neg, body: body + '000' })),
-    back: () => edit(({ neg, body }) => (body === '' && !neg ? null : body === '' ? { neg: false, body } : { neg, body: body.slice(0, -1) })),
+    back: digitsOnly
+      ? () => write((value) => (value === '' ? null : value.slice(0, -1)))
+      : () => edit(({ neg, body }) => (body === '' && !neg ? null : body === '' ? { neg: false, body } : { neg, body: body.slice(0, -1) })),
     sign: () => edit(({ neg, body }) => ({ neg: !neg, body })),
   };
 
@@ -98,9 +113,16 @@ export function numpad({ input, onSubmit, layout = 'calculator', submitLabel = t
   const rows = layout === 'phone'
     ? [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
     : [['7', '8', '9'], ['4', '5', '6'], ['1', '2', '3']];
-  const grid = h('div', { class: 'numpad', role: 'group', 'aria-label': t('common.keypad') });
+  const grid = h('div', { class: `numpad${digitsOnly ? ' is-digits' : ''}`, role: 'group', 'aria-label': t('common.keypad') });
+  const back = key(icon('backspace', 24), 'is-aux', actions.back, t('common.keyDelete'));
+  if (digitsOnly) {
+    const zero = d('0');
+    zero.classList.add('is-wide');
+    appendChildren(grid, [...rows[0]!.map(d), back, ...rows[1]!.map(d), submit, ...rows[2]!.map(d), zero]);
+    return { el: grid, submit };
+  }
   appendChildren(grid, [
-    ...rows[0]!.map(d), key(icon('backspace', 24), 'is-aux', actions.back, t('common.keyDelete')),
+    ...rows[0]!.map(d), back,
     ...rows[1]!.map(d), key(icon('plus-minus', 24), 'is-aux', actions.sign, t('common.keySign')),
     ...rows[2]!.map(d), submit,
     key(dec, 'num', actions.comma, t('common.keyComma')), d('0'),
