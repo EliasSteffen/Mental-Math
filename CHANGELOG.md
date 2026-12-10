@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
+## [2.6.1] - 2026-12-10
+
+### Dein Fortschritt auf allen Geräten
+
+- Mit Konto bleiben deine Level und Rekorde aus Spielen und Fokus jetzt auf allen Geräten erhalten. Bisher konnte ein Gerät, das gerade aktualisiert oder neu eingerichtet wurde, sie mit einem älteren Stand überschreiben. Was noch auf einem deiner Geräte liegt, kommt mit diesem Update zurück.
+- Auch deine Einstellungen wie das Design bleiben, wie du sie zuletzt gewählt hast – ein anderes Gerät setzt sie nicht mehr zurück, nur weil du dort gespielt hast.
+- Zahlen merken hat ein eigenes Tastenfeld nur mit Ziffern, so groß wie im Training – ohne Komma, ± und Tausenderpunkte.
+- Beim Abbrechen einer Runde heißt der Knopf zum Bleiben jetzt „Weiterspielen“, und im Schimpansen-Test verrutschen die Felder nach dem ersten Tippen nicht mehr.
+
 ## [2.6.0] - 2026-12-08
 
 ### Calchead wird dein tägliches Gehirn-Workout
