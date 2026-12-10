@@ -85,7 +85,7 @@ export function renderChimp(onDone: (run: ChimpRun, ms: number) => void): () => 
     if (value === 1) {
       // Ab jetzt verdeckt: nur noch Knöpfe, ohne Beschriftung (auch für Screenreader)
       board.classList.add('is-masked');
-      hint.hidden = true;
+      hint.classList.add('is-spent'); // unsichtbar, behält aber seinen Platz: das Spielfeld verrutscht nicht
       for (const [v, b] of buttons) if (v > 1) b.setAttribute('aria-label', t('focus.hiddenAria'));
     }
     if (!trial.done) return;

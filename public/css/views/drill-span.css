@@ -8,6 +8,7 @@
   .span-body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-4); width:100%; min-height:0; }
   .span-dock { align-items:center; justify-content:center; min-height:44px; }
   .span-dock.is-wait { opacity:.45; }
+  .span-dock > .numpad { align-self:stretch; } /* volle Breite wie im Training (sonst schrumpft das Raster) */
   .span-hint { margin:0; font-size:var(--text-md); font-weight:var(--weight-semibold); text-align:center; color:var(--muted); font-variant-numeric:tabular-nums; }
 
   /* Dünne Linie: restliche Anzeigezeit */

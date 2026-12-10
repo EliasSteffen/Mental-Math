@@ -32,6 +32,7 @@ export const drill = {
   abortTitle: 'End this round?',
   abortText: 'The round ends and does not count.',
   abortConfirm: 'End',
+  abortKeep: 'Keep playing',
   timeUp: 'Time!',
   timeLeft: 'Time left',
   scoreAria: '{n} correct',

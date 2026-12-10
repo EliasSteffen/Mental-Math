@@ -168,7 +168,7 @@ function digitsGame(ctx: DrillCtx): SpanGame {
 
   let dock: HTMLElement;
   if (kp) {
-    dock = h('div', { class: 'drill-entry span-dock is-wait', inert: true }, numpad({ input, onSubmit: submit, layout: s.numpadLayout }).el);
+    dock = h('div', { class: 'drill-entry span-dock is-wait', inert: true }, numpad({ input, onSubmit: submit, layout: s.numpadLayout, digitsOnly: true }).el);
   } else {
     const check = button({ label: t('common.check'), kind: 'primary', full: true, onClick: submit });
     input.addEventListener('input', () => { check.disabled = input.value.trim() === ''; });

@@ -381,6 +381,9 @@
     font-size:calc(17px * min(var(--type-scale, 1), 1.1)); font-weight:var(--weight-semibold);
     transition:var(--press-transition), opacity var(--dur-state) var(--ease-out);
   }
+  /* Nur Ziffern (Zahlen merken): „Prüfen“ über 3 Zeilen, die 0 über 3 Spalten */
+  .numpad.is-digits .numpad-check { grid-row:span 3; }
+  .numpad.is-digits .numpad-key.is-wide { grid-column:span 3; }
   .numpad-check:disabled { opacity:.45; cursor:default; }
   .numpad-check:disabled:active { transform:none; filter:none; }
   /* Kleine Bildschirme: kompakter, damit das Antwortfeld über dem Dock sichtbar bleibt */
