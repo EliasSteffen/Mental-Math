@@ -55,6 +55,7 @@ import { notePage, takeReminderSrc } from './features/nutzung.ts'; // v13 M
 import { reportError } from './features/fehlerbericht.ts'; // v13 F
 import { dropRoutes, recordRoute, routeEntries, setSwipeBackBlocked } from './core/swipe-back.ts'; // Zurück-Wisch: Verlauf der Seiten
 import { navStep } from './core/nav-mode.ts'; // v16: Verlauf nur hinauf, nie quer
+import { focusPageStart } from './ui/keys.ts'; // 2.6.2: Fokus nach dem Seitenwechsel
 import { clearTabPeeks, rememberTabPeek } from './ui/tab-peek.ts'; // v16: Vorschau des Nachbar-Tabs beim Wischen
 
 /* ---------- Cleanup-Hook (aktuelle View räumt Timer/Listener auf) ---------- */
@@ -473,6 +474,7 @@ export function render({ keepScroll = false, replace = false }: RenderOptions = 
     shownStart = isTabStart(route) ? tab : null;
     try {
       draw(route);
+      focusPageStart(app);
     } catch (e) {
       // Nie eine leere Seite: Fehlerkarte mit Bericht; Tab-Leiste und andere Seiten bleiben nutzbar
       console.error(e);

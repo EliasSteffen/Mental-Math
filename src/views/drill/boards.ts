@@ -164,6 +164,8 @@ function anagramBoard(ctx: DrillCtx): DrillBoard {
     key(e) {
       if (!trial || !ctx.active()) return false;
       if (e.key === 'Backspace') { takeBack(); return true; }
+      // 2.6.2: Leertaste überspringt (Wörter haben keine Leerzeichen; S wählte ja den Buchstaben)
+      if (e.key === ' ') { if (!e.repeat) skip.click(); return true; }
       if (e.key.length !== 1) return false;
       const l = e.key.toUpperCase();
       const i = trial.letters.findIndex((x, k) => x === l && !placed.includes(k));
@@ -248,8 +250,9 @@ function flankerBoard(ctx: DrillCtx): DrillBoard {
       row.setAttribute('role', 'img');
     },
     key(e) {
-      if (e.key === 'ArrowLeft') { choose('left'); return true; }
-      if (e.key === 'ArrowRight') { choose('right'); return true; }
+      // 2.6.2: auch F/J (beide Hände auf der Grundreihe)
+      if (e.key === 'ArrowLeft' || e.key === 'f' || e.key === 'F') { choose('left'); return true; }
+      if (e.key === 'ArrowRight' || e.key === 'j' || e.key === 'J') { choose('right'); return true; }
       return false;
     },
   };

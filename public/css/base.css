@@ -44,6 +44,8 @@
 
   :focus { outline:none; }
   :focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset:0; }
+  /* Überschrift nach dem Seitenwechsel (ui/keys.ts): Startpunkt für Tab, kein Rahmen */
+  [data-route-focus]:focus-visible { outline:none; }
 
   [hidden] { display:none !important; }
 
