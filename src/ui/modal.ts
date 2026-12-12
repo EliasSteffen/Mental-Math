@@ -89,6 +89,17 @@ export function openModal(o: ModalOptions): { close(): void } {
     }))));
   }
 
+  // Enter (2.6.2): bestätigt mit der Hauptaktion (sonst der gefährlichen, z. B. „Abbrechen“ einer Runde), solange der
+  // Fokus auf keinem Knopf, Link oder Feld liegt – dort löst Enter das Element selbst aus
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || state !== 'open') return;
+    if (e.target instanceof Element && e.target.closest('a, button, summary, input, textarea, select, [contenteditable]')) return;
+    const main = el.querySelector<HTMLButtonElement>('.modal-actions button.primary, .modal-actions button.danger');
+    if (!main || main.disabled) return;
+    e.preventDefault();
+    e.stopPropagation(); // nicht noch einmal von den Seiten-Kürzeln darunter
+    main.click();
+  });
   // Esc: animiert schließen statt sofort; schließt der Browser trotzdem, räumt 'close' auf
   el.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   el.addEventListener('close', finish);

@@ -24,6 +24,7 @@ import { updateProgressRewards } from '../../features/rewards.ts';
 import { rewardBlock } from '../../ui/rewards.ts';
 import { resultNudge } from '../../features/nudge.ts';
 import { gameName } from './launch.ts';
+import { moveFocusSpatial } from '../../ui/keys.ts';
 
 /** Nach einem geschafften Versuch kurz innehalten, dann kommt der nächste (eine Zahl mehr) */
 const NEXT_MS = 700;
@@ -134,9 +135,15 @@ export function renderChimp(onDone: (run: ChimpRun, ms: number) => void): () => 
   ]);
   setTitle(gameName('chimp'));
   newTrial();
+  // Tastatur (2.6.2): Pfeile springen zum nächsten Feld in der Richtung, Enter/Leertaste tippt es
+  const onArrow = (e: KeyboardEvent): void => {
+    if (!closed && !busy && moveFocusSpatial(board, e)) e.preventDefault();
+  };
+  document.addEventListener('keydown', onArrow);
 
   return (): void => {
     closed = true;
+    document.removeEventListener('keydown', onArrow);
     for (const id of timers) clearTimeout(id);
     timers.clear();
   };

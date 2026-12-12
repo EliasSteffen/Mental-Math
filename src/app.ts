@@ -27,6 +27,7 @@ import { watchTextScale } from './ui/text-scale.ts';
 import { warmNudges } from './features/nudge.ts'; // v13
 import { startEdgeSwipe } from './ui/edge-swipe.ts'; // Zurück-Wisch in der iOS-App
 import { startTabSwipe } from './ui/tab-swipe.ts'; // v14: Wischen zwischen den Tabs
+import { startKeys } from './ui/keys.ts'; // 2.6.2: Tastatur für die ganze App
 import { startProgressRewards } from './features/rewards.ts'; // v9 J
 import { registerQuestHooks } from './features/quests.ts'; // v10 Q
 import { registerComebackHooks } from './features/comeback.ts'; // v10 C
@@ -78,6 +79,7 @@ safely('activity', startActivityTracker);
 safely('platform', startPlatform);
 safely('lang', () => setLang(detectLang(getSettings().lang)));
 safely('usage', startUsage); // v13 M: anonyme Nutzungsstatistik (Abschalter unter Profil → Hilfe)
+safely('keys', startKeys); // 2.6.2: Antwortfeld ohne Fokus, Enter = Hauptaktion, Esc = zurück, Alt+1…4 = Tabs
 safely('tab-swipe', startTabSwipe); // v14: waagerecht wischen wechselt auf den Tab-Startseiten den Tab
 safely('edge-swipe', startEdgeSwipe); // vor dem Router: meldet jede gezeichnete Seite dem Plugin bzw. führt die Web-Geste
 safely('router', startRouter); // zeichnet selbst fehlertolerant (Fehlerkarte statt leerer Seite)

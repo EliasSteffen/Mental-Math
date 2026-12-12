@@ -18,6 +18,7 @@ import { haptic } from '../../ui/fx.ts';
 import { setTitle } from '../../ui/title.ts';
 import { t } from '../../i18n/index.ts';
 import { gameName } from './launch.ts';
+import { moveFocusSpatial } from '../../ui/keys.ts';
 
 /** Takt der Zeitlinie (wie im Training): seltener nachführen, die CSS-Transition glättet linear */
 const LINE_TICK_MS = 250;
@@ -310,6 +311,11 @@ export function renderPlay(spec: FocusSpec, onDone: (play: FocusPlay) => void): 
   paintNext();
   updateTime(0);
   document.addEventListener('visibilitychange', onVisibility);
+  // Tastatur (2.6.2): Pfeile springen zur nächsten Zahl in der Richtung, Enter/Leertaste tippt sie (click mit detail 0)
+  const onArrow = (e: KeyboardEvent): void => {
+    if (running && !finished && moveFocusSpatial(board.el, e)) e.preventDefault();
+  };
+  document.addEventListener('keydown', onArrow);
 
   const begin = (): void => {
     boardWrap.classList.remove('is-waiting');
@@ -335,5 +341,6 @@ export function renderPlay(spec: FocusSpec, onDone: (play: FocusPlay) => void): 
     for (const id of timers) clearTimeout(id);
     timers.clear();
     document.removeEventListener('visibilitychange', onVisibility);
+    document.removeEventListener('keydown', onArrow);
   };
 }
