@@ -5,6 +5,16 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // Hotfix als Live-Update (kein App-Store-Release): ganze App per Tastatur (ui/keys.ts)
+    version: '2.6.2', date: '2026-12-12',
+    title: { de: 'Alles per Tastatur', en: 'Everything by keyboard' },
+    highlights: [
+      { de: 'Zahlen tippst du jetzt einfach los – auch wenn das Eingabefeld gerade nicht ausgewählt ist, etwa in der App auf dem Mac. Enter prüft.', en: 'Just start typing your number – even when the answer field isn’t selected, for example in the app on a Mac. Enter checks.' },
+      { de: 'Enter bestätigt überall: den Hauptknopf einer Seite und die Rückfragen beim Beenden. Esc führt auf Unterseiten zurück, Alt+1 bis 4 wechselt die Tabs.', en: 'Enter confirms everywhere: a page’s main button and the questions when you end a round. Esc goes back from subpages, Alt+1 to 4 switches tabs.' },
+      { de: 'Fokus-Spiele und der Schimpansen-Test gehen mit den Pfeiltasten: Sie springen zur nächsten Zahl in der Richtung, Enter oder Leertaste tippt sie.', en: 'Focus games and the Chimp test work with the arrow keys: they jump to the nearest number in that direction, Enter or Space taps it.' },
+    ],
+  },
+  {
     // Hotfix als Live-Update (kein App-Store-Release): Sync des Fortschritts in den Einstellungen, Spiele-Feinschliff
     version: '2.6.1', date: '2026-12-10',
     title: { de: 'Dein Fortschritt auf allen Geräten', en: 'Your progress on every device' },

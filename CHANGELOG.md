@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
+## [2.6.2] - 2026-12-12
+
+### Alles per Tastatur
+
+- Zahlen tippst du jetzt einfach los – auch wenn das Eingabefeld gerade nicht ausgewählt ist, etwa in der App auf dem Mac. Enter prüft.
+- Enter bestätigt überall: den Hauptknopf einer Seite und die Rückfragen beim Beenden. Esc führt auf Unterseiten zurück, Alt+1 bis 4 wechselt die Tabs.
+- Fokus-Spiele und der Schimpansen-Test gehen mit den Pfeiltasten: Sie springen zur nächsten Zahl in der Richtung, Enter oder Leertaste tippt sie.
+
 ## [2.6.1] - 2026-12-10
 
 ### Dein Fortschritt auf allen Geräten
