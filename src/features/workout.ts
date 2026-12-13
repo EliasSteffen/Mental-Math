@@ -1,12 +1,16 @@
 // Gehirn-Workout mit den Daten der App (v16, docs/PLAN-v16-gehirn-workout.md §3/§4): Gehirnprofil aus dem Speicher,
 // Plan des Tages und der geräte-lokale Lauf (localStorage „mm.workout“). Die Regeln stehen DOM-frei in core/workout.ts
 // und core/brain-profile.ts; hier nur das Lesen und Schreiben.
-import type { CategoryId } from '../types.ts';
+// v18 (docs/PLAN-v18-schwerpunkt.md §2): Der Schwerpunkt bestimmt, woraus das Workout mischt, das Tagesziel seine Länge.
+import type { CategoryId, Emphasis } from '../types.ts';
 import { getAttempts, getSessions, getSettings } from '../data/storage.ts';
 import { dayKey } from '../core/progress.ts';
 import { lastPlayed } from '../core/domains.ts';
+import { emphasisOf, workoutModeOf, type WorkoutMode } from '../core/emphasis.ts';
 import { brainProfile, categoryScores, type BrainProfile } from '../core/brain-profile.ts';
-import { appendMixRound, canMix, nextMixRound, parseRun, planWorkout, startRun, type WorkoutPlan, type WorkoutRun } from '../core/workout.ts';
+import {
+  appendMixRound, canMix, nextMixRound, parseRun, planWorkout, resizeRun, startRun, type MixInput, type WorkoutPlan, type WorkoutRun,
+} from '../core/workout.ts';
 
 /** Geräte-lokal (nicht synchronisiert): Ein Lauf gehört zu diesem Gerät und diesem Tag. */
 export const WORKOUT_KEY = 'mm.workout';
@@ -25,13 +29,30 @@ export function currentCategoryScores(): Partial<Record<CategoryId, number | nul
   return categoryScores(getAttempts(), getSettings().enabledCategories);
 }
 
+/** v18: Geltender Schwerpunkt – die Wahl, sonst der aus der Nutzung abgeleitete (core/emphasis.ts). */
+export function currentEmphasis(): Emphasis {
+  return emphasisOf(getSettings().emphasis, getSessions());
+}
+
+/** v18: Woraus das Workout heute mischt (Training und Rechenspiele: Rechnen, Gehirnjogging: alle Bereiche). */
+export const currentWorkoutMode = (): WorkoutMode => workoutModeOf(currentEmphasis());
+
 /** Plan des Tages aus dem aktuellen Stand. */
 export function planFor(now: number = Date.now(), profile: BrainProfile = currentProfile()): WorkoutPlan {
   const s = getSettings();
   return planWorkout({
     day: dayKey(now), profile, lastPlayed: lastPlayed(getSessions()), catScores: currentCategoryScores(),
     enabledCategories: s.enabledCategories, caseGoal: s.caseGoal,
+    mode: currentWorkoutMode(), rounds: s.dailyGoalRounds,
   });
+}
+
+function mixInput(profile: BrainProfile = currentProfile()): MixInput {
+  const s = getSettings();
+  return {
+    profile, lastPlayed: lastPlayed(getSessions()), catScores: currentCategoryScores(),
+    enabledCategories: s.enabledCategories, caseGoal: s.caseGoal,
+  };
 }
 
 /** Gespeicherter Lauf von heute, sonst null (anderer Tag, kaputte Daten, kein Speicher). */
@@ -50,10 +71,17 @@ export function saveRun(run: WorkoutRun): void {
 /**
  * Lauf von heute: der gespeicherte, sonst ein neuer aus dem Plan des Tages. Ein angefangener Lauf behält seinen Plan,
  * auch wenn sich das Profil inzwischen geändert hat (sonst wechselten die Spiele mitten im Workout).
+ * v18: Hat sich der Schwerpunkt geändert, beginnt ein neuer Plan (gespielte Runden zählen als Sessions weiter fürs
+ * Tagesziel); hat sich nur die Länge geändert, wird der Lauf angepasst und gespeichert.
  */
 export function todayRun(now: number = Date.now()): WorkoutRun {
   const saved = loadRun(now);
-  if (saved) return saved;
+  const mode = currentWorkoutMode();
+  if (saved && saved.plan.mode === mode) {
+    const resized = resizeRun(saved, getSettings().dailyGoalRounds, mixInput());
+    if (resized !== saved) saveRun(resized);
+    return resized;
+  }
   const profile = currentProfile();
   return startRun(planFor(now, profile), profile);
 }
@@ -61,11 +89,7 @@ export function todayRun(now: number = Date.now()): WorkoutRun {
 /** v17 Weiter mischen: hängt die nächste Extra-Runde an den Lauf (wenn möglich) und speichert ihn. */
 export function mixNext(run: WorkoutRun): WorkoutRun {
   if (!canMix(run)) return run;
-  const s = getSettings();
-  const next = appendMixRound(run, nextMixRound(run, {
-    profile: currentProfile(), lastPlayed: lastPlayed(getSessions()), catScores: currentCategoryScores(),
-    enabledCategories: s.enabledCategories, caseGoal: s.caseGoal,
-  }));
+  const next = appendMixRound(run, nextMixRound(run, mixInput()));
   saveRun(next);
   return next;
 }

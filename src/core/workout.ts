@@ -6,14 +6,24 @@
 // Der Lauf (welche Runden gespielt sind) liegt geräte-lokal; Laden und Speichern macht features/workout.ts.
 // v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md §3/§4.7): „Weiter mischen“ hängt beliebig viele Extra-Runden an den Lauf
 // (nextMixRound, appendMixRound); mit Ziel Case Interview wählt Rechnen nur zwischen Sprint und Schätzen.
+// v18 (docs/PLAN-v18-schwerpunkt.md §2): Die Länge ist einstellbar (= Tagesziel in Runden, 1–10), und der Schwerpunkt
+// legt die Bereiche fest (Rechen-Workout nur Rechnen, Gehirnjogging alle). Gibt es mehr Runden als Bereiche, kommt jeder
+// Bereich erneut dran, mit einem Spiel, das im Plan noch fehlt; ein Spiel wiederholt sich erst, wenn keins mehr frei ist.
 import type { CategoryId, FocusProgress } from '../types.ts';
 import { CATEGORIES, mixCategories } from './catalog.ts';
 import { mulberry32, seedFromString } from './daily.ts';
-import { ACTIVE_DOMAINS, GAMES, gamesOf, isDomainId, workoutGamesOf, type DomainId, type GameId } from './domains.ts';
+import { GAMES, gamesOf, isDomainId, workoutGamesOf, type DomainId, type GameId } from './domains.ts';
+import { isWorkoutMode, workoutDomains, type WorkoutMode } from './emphasis.ts';
 import type { BrainProfile } from './brain-profile.ts';
 
-/** Runden je Workout (je ein Bereich). */
+/** Runden je Workout, wenn nichts eingestellt ist (Standard-Tagesziel). */
 export const WORKOUT_ROUNDS = 3;
+/** v18: Grenzen der einstellbaren Länge (wie das Tagesziel `dailyGoalRounds`). */
+export const MIN_WORKOUT_ROUNDS = 1;
+export const MAX_WORKOUT_ROUNDS = 10;
+/** Länge auf die Grenzen bringen (Kaputtes → Standard). */
+export const clampRounds = (n: unknown): number =>
+  (typeof n === 'number' && Number.isInteger(n) ? Math.min(MAX_WORKOUT_ROUNDS, Math.max(MIN_WORKOUT_ROUNDS, n)) : WORKOUT_ROUNDS);
 /** Abstand zum stärksten Bereich, ab dem der schwächste sicher dabei ist. */
 export const EXTRA_ROUND_GAP = 8;
 /** v17: Obergrenze der Runden eines Tages (Schutz vor kaputten Daten, kein echtes Limit). */
@@ -33,6 +43,8 @@ export interface WorkoutRound {
 export interface WorkoutPlan {
   /** Berliner Tag (YYYY-MM-DD), für den der Plan gilt */
   day: string;
+  /** v18: Rechen-Workout oder Gehirnjogging (ältere Läufe: Gehirnjogging) */
+  mode: WorkoutMode;
   rounds: WorkoutRound[];
   /** v17: Anzahl der geplanten Runden (3); alles danach sind Extra-Runden vom Weiter mischen */
   base: number;
@@ -49,6 +61,10 @@ export interface PlanInput {
   catScores: Partial<Record<CategoryId, number | null>>;
   enabledCategories: CategoryId[] | null;
   caseGoal: boolean;
+  /** v18: Woraus gemischt wird (Standard Gehirnjogging) */
+  mode?: WorkoutMode;
+  /** v18: Anzahl der geplanten Runden (Standard WORKOUT_ROUNDS) */
+  rounds?: number;
 }
 
 /** Bereich, der sicher dabei ist: der schwächste, wenn er ≥ EXTRA_ROUND_GAP hinter dem stärksten liegt. */
@@ -93,6 +109,26 @@ export function sprintCategory(input: Pick<PlanInput, 'catScores' | 'enabledCate
   return weakest[Math.floor(rng() * weakest.length)] ?? pool[0] ?? 'mult';
 }
 
+/**
+ * v18: Kategorie eines weiteren Sprints im selben Lauf: zuerst eine, die heute noch nicht dran war (ungespielte in
+ * Katalog-Reihenfolge, dann die mit dem niedrigsten Wert); sind alle durch, beginnt die Reihe von vorn, aber nie mit der
+ * zuletzt gespielten. Ohne Zufall, damit derselbe Lauf dieselben Runden ergibt.
+ */
+export function nextSprintCategory(input: Pick<PlanInput, 'catScores' | 'enabledCategories' | 'caseGoal'>, used: readonly CategoryId[]): CategoryId {
+  const pool: CategoryId[] = input.caseGoal ? [...CASE_CATEGORIES] : mixCategories(input.enabledCategories).map((c) => c.id);
+  if (pool.length === 0) return 'mult';
+  const last = used[used.length - 1];
+  const open = pool.filter((c) => !used.includes(c));
+  const candidates = open.length > 0 ? open : pool.length > 1 ? pool.filter((c) => c !== last) : pool;
+  const rank = (c: CategoryId): number => (typeof input.catScores[c] === 'number' ? (input.catScores[c] as number) : -1);
+  return [...candidates].sort((a, b) => rank(a) - rank(b) || pool.indexOf(a) - pool.indexOf(b))[0]!;
+}
+
+/** Sprint-Kategorie einer weiteren Runde: die erste des Laufs nach sprintCategory, jede weitere nach nextSprintCategory. */
+function sprintCatFor(input: Pick<PlanInput, 'catScores' | 'enabledCategories' | 'caseGoal'>, used: readonly CategoryId[], rng: () => number): CategoryId {
+  return used.length === 0 ? sprintCategory(input, rng) : nextSprintCategory(input, used);
+}
+
 function shuffle<T>(xs: readonly T[], rng: () => number): T[] {
   const a = [...xs];
   for (let i = a.length - 1; i > 0; i--) {
@@ -108,33 +144,83 @@ export function domainLastPlayed(domain: DomainId, last: Partial<Record<GameId, 
 }
 
 /**
- * Bereiche des Workouts: WORKOUT_ROUNDS verschiedene, in der Reihenfolge des Tages. Zuerst der Extra-Bereich, mit Ziel
- * Case Interview Rechnen, dann die Bereiche mit der längsten Pause (nie gespielt zuerst; Gleichstand löst der Zufall).
+ * Bereiche des Workouts in der Reihenfolge des Tages: erst so viele verschiedene, wie es Runden bzw. Bereiche gibt –
+ * zuerst der Extra-Bereich, mit Ziel Case Interview Rechnen, dann die Bereiche mit der längsten Pause (nie gespielt
+ * zuerst; Gleichstand löst der Zufall). v18: Gibt es mehr Runden als Bereiche, folgen weitere Durchgänge in derselben
+ * Rangfolge (jeder Durchgang neu gemischt, nicht zweimal derselbe Bereich hintereinander, wo vermeidbar).
  */
-export function pickDomains(o: { extra: DomainId | null; caseGoal: boolean; lastPlayed: Partial<Record<GameId, number>> }, rng: () => number): DomainId[] {
+export function pickDomains(
+  o: { extra: DomainId | null; caseGoal: boolean; lastPlayed: Partial<Record<GameId, number>>; domains?: readonly DomainId[]; rounds?: number },
+  rng: () => number,
+): DomainId[] {
+  const domains = o.domains ?? workoutDomains('brain');
+  const n = o.rounds ?? WORKOUT_ROUNDS;
+  const first = Math.min(n, domains.length);
   const picked: DomainId[] = [];
-  if (o.extra) picked.push(o.extra);
-  if (o.caseGoal && !picked.includes('rechnen')) picked.push('rechnen');
-  const rest = shuffle(ACTIVE_DOMAINS.filter((d) => !picked.includes(d)), rng)
+  if (o.extra && domains.includes(o.extra)) picked.push(o.extra);
+  if (o.caseGoal && domains.includes('rechnen') && !picked.includes('rechnen')) picked.push('rechnen');
+  const rest = shuffle(domains.filter((d) => !picked.includes(d)), rng)
     .map((d, i) => ({ d, i, ts: domainLastPlayed(d, o.lastPlayed) }))
     .sort((a, b) => a.ts - b.ts || a.i - b.i);
   for (const x of rest) {
-    if (picked.length >= WORKOUT_ROUNDS) break;
+    if (picked.length >= first) break;
     picked.push(x.d);
   }
-  return shuffle(picked, rng);
+  const ranked = picked.slice(0, first);
+  let out = shuffle(ranked, rng);
+  let passStart = 0;
+  while (out.length < n && ranked.length > 0) {
+    const pass = shuffle(ranked.slice(0, n - out.length), rng);
+    const last = out.length - 1;
+    if (pass[0] === out[last]) {
+      if (pass.length > 1) [pass[0], pass[1]] = [pass[1]!, pass[0]!];
+      else out = moveOffEnd(out, passStart, pass[0]!);
+    }
+    passStart = out.length;
+    out.push(...pass);
+  }
+  return out;
+}
+
+const noRepeats = <T>(xs: readonly T[]): boolean => xs.every((x, i) => i === 0 || x !== xs[i - 1]);
+
+/** Letzten Platz eines Durchgangs (ab `from`) mit einem früheren tauschen, damit `next` nicht direkt danach doppelt kommt. */
+function moveOffEnd<T>(seq: readonly T[], from: number, next: T): T[] {
+  const last = seq.length - 1;
+  for (let k = last - 1; k >= from; k--) {
+    if (seq[k] === next) continue;
+    const cand = [...seq];
+    [cand[k], cand[last]] = [cand[last]!, cand[k]!];
+    if (noRepeats([...cand, next])) return cand;
+  }
+  return [...seq];
+}
+
+/** Größter endlicher Zeitpunkt (Startwert für „gerade im Plan“), mindestens 0. */
+function latest(last: Partial<Record<GameId, number>>): number {
+  return Math.max(0, ...Object.values(last).filter((v): v is number => typeof v === 'number' && Number.isFinite(v)));
 }
 
 export function planWorkout(input: PlanInput): WorkoutPlan {
   const rng = mulberry32(seedFromString(`workout:${input.day}`));
-  const extra = extraDomain(input.profile);
-  const order = pickDomains({ extra, caseGoal: input.caseGoal, lastPlayed: input.lastPlayed }, rng);
-  const cat = sprintCategory(input, rng);
+  const mode: WorkoutMode = input.mode ?? 'brain';
+  const n = clampRounds(input.rounds ?? WORKOUT_ROUNDS);
+  // Der schwächste Bereich zählt nur, wenn es mehrere Bereiche gibt
+  const extra = mode === 'brain' ? extraDomain(input.profile) : null;
+  const order = pickDomains({ extra, caseGoal: input.caseGoal, lastPlayed: input.lastPlayed, domains: workoutDomains(mode), rounds: n }, rng);
+  // Spiele, die im Plan schon vorkommen, gelten als gerade gespielt: So kommt erst jedes andere Spiel dran
+  const lp: Partial<Record<GameId, number>> = { ...input.lastPlayed };
+  let ts = latest(lp);
+  const cats: CategoryId[] = [];
   const rounds = order.map((domain): WorkoutRound => {
-    const game = pickGame(domain, input.lastPlayed, input.caseGoal);
-    return game === 'sprint' ? { domain, game, cat } : { domain, game };
+    const game = pickGame(domain, lp, input.caseGoal);
+    lp[game] = ++ts;
+    if (game !== 'sprint') return { domain, game };
+    const cat = sprintCatFor(input, cats, rng);
+    cats.push(cat);
+    return { domain, game, cat };
   });
-  return { day: input.day, rounds, base: rounds.length, extra };
+  return { day: input.day, mode, rounds, base: rounds.length, extra };
 }
 
 // ---------- Lauf ----------
@@ -214,16 +300,42 @@ export function nextMixRound(run: WorkoutRun, input: MixInput): WorkoutRound {
   });
   const lastDomain = rounds[rounds.length - 1]?.domain ?? null;
   const pause = (d: DomainId): number => Math.max(domainLastPlayed(d, input.lastPlayed), domainTs[d] ?? -Infinity);
-  const pool = shuffle(ACTIVE_DOMAINS.filter((d) => d !== lastDomain), rng)
+  const domains = workoutDomains(run.plan.mode);
+  // v18: Mit nur einem Bereich (Rechen-Workout) bleibt es bei diesem
+  const others = domains.filter((d) => d !== lastDomain);
+  const pool = shuffle(others.length > 0 ? others : domains, rng)
     .map((d, i) => ({ d, i, ts: pause(d) }))
     .sort((a, b) => a.ts - b.ts || a.i - b.i);
   let domain = pool[0]!.d;
-  if ((n - run.plan.base) % MIX_WEAKEST_EVERY === 0) {
+  if (run.plan.mode === 'brain' && (n - run.plan.base) % MIX_WEAKEST_EVERY === 0) {
     const weak = extraDomain(input.profile);
-    if (weak && weak !== lastDomain) domain = weak;
+    if (weak && weak !== lastDomain && domains.includes(weak)) domain = weak;
   }
   const game = pickGame(domain, lp, input.caseGoal);
-  return game === 'sprint' ? { domain, game, cat: sprintCategory(input, rng) } : { domain, game };
+  if (game !== 'sprint') return { domain, game };
+  const used = rounds.filter((r) => r.game === 'sprint' && r.cat).map((r) => r.cat as CategoryId);
+  return { domain, game, cat: sprintCatFor(input, used, rng) };
+}
+
+/**
+ * v18: Länge eines angefangenen Laufs an die Einstellung anpassen. Länger: Runden kommen dazu (Auswahl wie beim
+ * Weiter mischen). Kürzer: ungespielte Runden fallen weg, gespielte nie. Laufen schon Extra-Runden, gilt die neue Länge
+ * erst ab morgen. Eine angehängte, noch nicht gespielte Extra-Runde fällt beim Verlängern weg.
+ */
+export function resizeRun(run: WorkoutRun, rounds: number, input: MixInput): WorkoutRun {
+  const want = clampRounds(rounds);
+  const { base } = run.plan;
+  if (want === base || run.results.length > base) return run;
+  if (want < base) {
+    const nb = Math.max(want, run.results.length);
+    return nb === base ? run : { ...run, plan: { ...run.plan, rounds: run.plan.rounds.slice(0, nb), base: nb } };
+  }
+  let out: WorkoutRun = { ...run, plan: { ...run.plan, rounds: run.plan.rounds.slice(0, base) } };
+  while (out.plan.rounds.length < want) {
+    const next = nextMixRound(out, input);
+    out = { ...out, plan: { ...out.plan, rounds: [...out.plan.rounds, next] } };
+  }
+  return { ...out, plan: { ...out.plan, base: want } };
 }
 
 /** Level eines Spiels aus dem gespeicherten Fortschritt (neu = 1). */
@@ -255,7 +367,10 @@ export function parseRun(raw: unknown, day: string): WorkoutRun | null {
   const extra = isDomainId(raw.plan.extra) ? raw.plan.extra : null;
   // Ältere Läufe haben kein base: alle gespeicherten Runden waren geplant
   const base = isInt(raw.plan.base, 1, rounds.length) ? raw.plan.base : rounds.length;
-  const run: WorkoutRun = { plan: { day, rounds, base, extra }, results: results.slice(0, rounds.length) };
+  // v18: Läufe aus 2.6/2.7 ohne Modus waren Gehirnjogging; ein Rechen-Workout enthält nur Rechnen
+  const mode: WorkoutMode = isWorkoutMode(raw.plan.mode) ? raw.plan.mode : 'brain';
+  if (mode === 'math' && rounds.some((r) => r.domain !== 'rechnen')) return null;
+  const run: WorkoutRun = { plan: { day, mode, rounds, base, extra }, results: results.slice(0, rounds.length) };
   const start = parseStart(raw.start);
   return start ? { ...run, start } : run;
 }

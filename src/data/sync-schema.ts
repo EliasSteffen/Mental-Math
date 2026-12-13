@@ -148,6 +148,7 @@ const PROGRESS: Readonly<Record<string, FieldMerge>> = {
   comebackDays: (l, r) => normalizeDays([...strs(l), ...strs(r)]),
   league: newest('peak'),
   placement: newest(),
+  emphasis: newest(), // v18: eine Wahl geht nie an ein Gerät ohne Wahl verloren
   celebrated: (l, r) => (typeof l === 'string' && (typeof r !== 'string' || l > r) ? l : r),
   lpSeen: (l, r, remoteDocWins) => (remoteDocWins || l === undefined ? r ?? l : l),
 };

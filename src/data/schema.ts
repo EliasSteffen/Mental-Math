@@ -1,6 +1,6 @@
 // Defaults und Normalisierung der Anwendungsdaten (State v2-Sicht). Keine Abhängigkeit zu Adaptern/Repository.
 import type {
-  Activity, Attempt, ChimpStats, DailyResult, FocusProgressMap, GameProgressMap, Level, ParallelStats, PlaySetup, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
+  Activity, Attempt, ChimpStats, DailyResult, Emphasis, EmphasisChoice, FocusProgressMap, GameProgressMap, Level, ParallelStats, PlaySetup, Reviews, Session, Settings, State, ThemeSetting, TimerDisplay,
 } from '../types.ts';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   focusChimp: { best: 0, rounds: 0 },
   playSetup: { chain: { level: 1, stepMs: 1200 }, parallel: { level: 1, intervalMs: 4000, durationMs: 45000 } },
   gameLevels: {}, caseGoal: false, // v16
+  emphasis: null, // v18
 };
 
 export const DEFAULT_PARALLEL_STATS: ParallelStats = { nextStart: 2, bestChains: 0, bestCorrectStreak: 0, rounds: 0 };
@@ -224,6 +225,15 @@ export function normalizeFocusChimp(raw: unknown): ChimpStats {
   return { best: 0, rounds: 0 };
 }
 
+const EMPHASIS_MODES: readonly Emphasis[] = ['training', 'math', 'brain'];
+
+/** v18 Schwerpunkt: bekannter Wert und Zeitpunkt, sonst null (= noch nie gewählt). */
+export function normalizeEmphasis(raw: unknown): EmphasisChoice | null {
+  if (!isObj(raw)) return null;
+  const { mode, ts } = raw;
+  return EMPHASIS_MODES.some((m) => m === mode) && isNum(ts) && ts >= 0 ? { mode: mode as Emphasis, ts } : null;
+}
+
 export function normalizeSettings(raw: unknown): Settings {
   // `focusBest`: Bestwerte der ersten Fokus-Fassung (nur kurz auf develop), seit den Leveln ersetzt durch `focusLevels`
   const { focusBest: _legacyFocus, ...s }: Record<string, unknown> = isObj(raw) ? raw : {};
@@ -257,6 +267,7 @@ export function normalizeSettings(raw: unknown): Settings {
     focusChimp: normalizeFocusChimp(s.focusChimp),
     gameLevels: normalizeGameLevels(s.gameLevels), // v16
     caseGoal: s.caseGoal === true, // v16
+    emphasis: normalizeEmphasis(s.emphasis), // v18
   };
 }
 

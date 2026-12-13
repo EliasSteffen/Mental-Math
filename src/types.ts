@@ -262,7 +262,15 @@ export interface Settings {
   gameLevels: GameProgressMap;
   /** Ziel „Case Interview“: das Workout übt im Rechenspiel eine Case-Kategorie */
   caseGoal: boolean;
+  // v18 Schwerpunkt (docs/PLAN-v18-schwerpunkt.md, synchronisiert: neuester Zeitpunkt gewinnt)
+  /** Gewählter Schwerpunkt (src/core/emphasis.ts); null = noch nie gewählt (dann gilt der abgeleitete) */
+  emphasis: EmphasisChoice | null;
 }
+
+/** v18 Schwerpunkt: einfach rechnen (Training), Rechenspiele oder Gehirnjogging (src/core/emphasis.ts) */
+export type Emphasis = 'training' | 'math' | 'brain';
+/** Gewählter Schwerpunkt und wann (ms) */
+export interface EmphasisChoice { mode: Emphasis; ts: number }
 
 /** Gemerkte Einstellungen der Spielmodi (Werte wie in den Segmenten von src/views/chain.ts und parallel/launch.ts) */
 export interface PlaySetup {
