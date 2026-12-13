@@ -3,7 +3,9 @@
 // sich lokal und speichern sofort: kein Toast (E21), kein rerender() (Fix A11). Konto-Verwaltung und Kategorien liegen in modalen Sheets.
 import { setUsageConsent } from '../ui/usage-consent.ts'; // v13 M
 import { usageAllowed } from '../core/nutzung.ts'; // v13 M
-import { brainCard, streakCard } from './brain-card.ts'; // v16
+import { profileCard, streakCard } from './brain-card.ts'; // v16, v18 Schwerpunkt
+import { currentEmphasis } from '../features/workout.ts'; // v18
+import type { Emphasis } from '../core/emphasis.ts'; // v18
 import type { CategoryId, Level, Settings, ThemeSetting, TimerDisplay } from '../types.ts';
 import { getSettings, setSettings, resetAll, exportJSON, getAttempts, getSessions, getProfile, onChange } from '../data/storage.ts';
 import { importJSON } from '../data/transfer.ts';
@@ -140,8 +142,69 @@ function categoriesRow(s: Settings): HTMLElement {
   return cats;
 }
 
-/** Training: Schwierigkeit, Tagesziel, Rundenlänge, Kategorien (v14: der Einstufungstest steht unter „Erweitert“). */
-function trainingGroup(s: Settings): HTMLElement {
+const EMPHASIS_OPTIONS = [
+  ['training', 'emph.trainingShort'], ['math', 'emph.mathShort'], ['brain', 'emph.brainShort'],
+] as const satisfies ReadonlyArray<readonly [Emphasis, `emph.${string}`]>;
+
+/** v18: Im Workout heißt das Tagesziel „Länge“ – das Workout plant so viele Runden. */
+function goalStepper(s: Settings, emphasis: Emphasis): HTMLElement {
+  const workout = emphasis !== 'training';
+  return stepper({
+    label: t(workout ? 'emph.length' : 'settings.dailyGoal'), value: s.dailyGoalRounds, min: 1, max: 10, step: 1,
+    help: t(workout ? 'emph.lengthHelp' : 'settings.dailyGoalHelp'),
+    format: (n) => t(n === 1 ? 'settings.roundsNOne' : 'settings.roundsN', { n }), // v9 B: Runden statt Minuten
+    onChange: (n) => save({ dailyGoalRounds: n }),
+  });
+}
+
+/**
+ * v18: Schwerpunkt als Auswahl aus drei Zeilen mit Beschreibung (für drei Segmente sind die Namen zu lang).
+ * `onPick` läuft nach dem Speichern, nur bei einer Änderung.
+ */
+function emphasisGroup(start: Emphasis, onPick: (v: Emphasis) => void): HTMLElement {
+  let current = start;
+  const rows = EMPHASIS_OPTIONS.map(([v, key]) => {
+    const check = h('span', { class: 'emph-check', 'aria-hidden': 'true' }, icon('check', 20));
+    const el = row({
+      label: t(key), sub: t(`emph.${v}Sub`), trailing: check, class: 'emph-option',
+      onClick: () => {
+        if (v === current) return;
+        current = v;
+        save({ emphasis: { mode: v, ts: Date.now() } });
+        paint();
+        onPick(v);
+      },
+      attrs: { role: 'radio', 'data-emph': v },
+    });
+    return el;
+  });
+  const paint = (): void => {
+    rows.forEach((el) => {
+      const on = el.dataset['emph'] === current;
+      el.setAttribute('aria-checked', String(on));
+      el.classList.toggle('is-selected', on);
+    });
+  };
+  paint();
+  const box = list(rows);
+  box.setAttribute('role', 'radiogroup');
+  box.setAttribute('aria-label', t('emph.setting'));
+  box.dataset['prof'] = 'emphasis';
+  return group(t('emph.setting'), box);
+}
+
+/**
+ * Training: Schwerpunkt (v18), Tagesziel bzw. Länge des Workouts, Schwierigkeit, Rundenlänge, Kategorien
+ * (v14: der Einstufungstest steht unter „Erweitert“).
+ */
+function trainingGroup(s: Settings): HTMLElement[] {
+  const start = currentEmphasis();
+  const emphasis = emphasisGroup(start, (v) => {
+    const next = goalStepper(getSettings(), v);
+    goal.replaceWith(next);
+    goal = next;
+  });
+
   const diff = segmented<DiffValue>({
     label: t('settings.difficulty'),
     options: [['auto', t('settings.diffAuto')], ['1', t('settings.diffEasy')], ['2', t('settings.diffMedium')], ['3', t('settings.diffHard')]],
@@ -150,11 +213,7 @@ function trainingGroup(s: Settings): HTMLElement {
     onChange: (v) => save({ difficulty: v === 'auto' ? 'auto' : (Number(v) as Level) }),
   });
 
-  const goal = stepper({
-    label: t('settings.dailyGoal'), value: s.dailyGoalRounds, min: 1, max: 10, step: 1, help: t('settings.dailyGoalHelp'),
-    format: (n) => t(n === 1 ? 'settings.roundsNOne' : 'settings.roundsN', { n }), // v9 B: Runden statt Minuten
-    onChange: (n) => save({ dailyGoalRounds: n }),
-  });
+  let goal = goalStepper(s, start);
 
   // Alte Werte (z. B. 30) bleiben wählbar, bis man umstellt
   const lengths = [5, 10, 15, 20];
@@ -167,7 +226,7 @@ function trainingGroup(s: Settings): HTMLElement {
     onChange: (v) => save({ sessionLength: Number(v) }),
   });
 
-  return profGroup(list([diff.el, goal, len.el, categoriesRow(s)]));
+  return [emphasis, group(t('emph.amount'), list([goal, diff.el, len.el, categoriesRow(s)]))];
 }
 
 /* ---------- Erweitert (v14): Während der Runde · Eingabe · Darstellung · Einstufung ---------- */
@@ -572,8 +631,12 @@ interface Section {
 const SECTION_DEFS: { readonly [K in ProfileSectionId]: Omit<Section, 'id'> } = {
   training: {
     icon: 'target', title: 'settings.training', intro: 'settings.introTraining',
-    summary: (s) => [t(DIFF_LABEL[s.difficulty]), t(s.dailyGoalRounds === 1 ? 'settings.roundsNOne' : 'settings.roundsN', { n: s.dailyGoalRounds }), t('settings.summaryTasks', { n: s.sessionLength })].join(' · '),
-    body: (s) => [trainingGroup(s)],
+    // v18: Schwerpunkt zuerst („Rechenspiele · 3 Runden · Auto“); die Aufgaben je Runde gelten nur im Training
+    summary: (s) => [
+      t(EMPHASIS_OPTIONS.find(([v]) => v === currentEmphasis())?.[1] ?? 'emph.trainingShort'),
+      t(s.dailyGoalRounds === 1 ? 'settings.roundsNOne' : 'settings.roundsN', { n: s.dailyGoalRounds }), t(DIFF_LABEL[s.difficulty]),
+    ].join(' · '),
+    body: (s) => trainingGroup(s),
   },
   erinnerungen: {
     icon: 'bell', title: 'settings.reminders', intro: 'settings.introReminders',
@@ -651,9 +714,11 @@ function profileHead(): HTMLElement {
   return largeTitle(t('settings.title'));
 }
 
-/** v16: Gehirnprofil, Serie, Fortschritt und Erfolge über Konto und Einstellungen (statt der Spielerkarte mit Liga und XP). */
+/** v16: Gehirnprofil, Serie, Fortschritt und Erfolge über Konto und Einstellungen (statt der Spielerkarte mit Liga und XP).
+ *  v18: Mit Schwerpunkt Training oder Rechenspiele steht das Rechenprofil oben, das Gehirnprofil als Zeile darunter. */
 function profileTop(): HTMLElement[] {
-  return [brainCard(), streakCard()];
+  const emphasis = currentEmphasis();
+  return [profileCard(emphasis), streakCard(emphasis)];
 }
 
 /** Hauptseite, Bereich oder ab 1024 px beides nebeneinander. Kein Floating CTA (der Router setzt setPrimaryAction(null)). */

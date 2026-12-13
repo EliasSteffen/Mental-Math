@@ -50,6 +50,10 @@
   .games-case-goal .control { padding-inline:0; }
   .games-case > .btn { margin-top:var(--space-4); }
   .games-domain, .games-friends, .games-soon { display:flex; flex-direction:column; gap:var(--space-2); }
+  /* v18: „Mehr fürs Gehirn“ über den übrigen Bereichen (Schwerpunkt Training oder Rechenspiele) */
+  .games-more { margin-top:var(--space-3); }
+  .games-more .group-title { margin:0; }
+  .games-more-sub { margin:var(--space-1) 0 0; font-size:var(--text-sm); color:var(--muted); }
   .games-domain-head {
     display:flex; align-items:center; gap:12px; min-height:52px; color:var(--text); text-decoration:none;
   }

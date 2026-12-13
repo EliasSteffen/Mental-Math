@@ -13,7 +13,7 @@ export const settings = {
   groupLook: 'Darstellung',
   groupPlacement: 'Einstufung',
   // Menü des Profils: ein Satz je Bereich, Stand in einer Zeile
-  introTraining: 'Wie schwer es wird, wie viel du dir vornimmst und was du übst.',
+  introTraining: 'Wofür du die App nutzt, wie viel du dir vornimmst, wie schwer es wird und was du übst.', // v18
   introReminders: 'Wann dich die App ans Üben erinnert.',
   introAppearance: 'Wie die App aussieht, sich anfühlt und klingt.',
   introAdvanced: 'Seltener gebraucht: was während einer Runde passiert, wie du eingibst, Konfetti und der Einstufungstest.',
