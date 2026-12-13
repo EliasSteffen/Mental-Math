@@ -9,6 +9,8 @@ Stand: 2026-12-13 · Basis: `develop` nach 2.6.1 · Ziel-Version **2.7.0** (nur 
 - **Die Workout-Länge ist einstellbar.**
 - **Beim Rechnen gibt es wieder das Training wie vor 2.6.0:** einfach rechnen, ohne Spiele.
 - **Die Liga bleibt aus.** XP, Shop, Quests und Trick-Karten bleiben ebenfalls aus (`src/core/features.ts` unverändert).
+- **Beim nächsten App-Start fragt die App, wofür man sie nutzen möchte.** Das gilt für alle, die noch keinen
+  Schwerpunkt haben, also für alle Bestandsnutzer beim ersten Start mit 2.7.0 (§5).
 
 ## 0. Kurzfassung
 
@@ -38,7 +40,7 @@ Der Aufwand bleibt klein, weil fast alles schon da ist:
 | # | Frage | Empfehlung | Warum |
 |---|---|---|---|
 | S1 | Workout-Länge = Tagesziel, oder eine eigene Einstellung? | **Dieselbe Zahl** | Eine Zahl statt zwei, und es gibt keinen Zustand „Workout fertig, Tagesziel nicht“ und umgekehrt. Die Serie hält wie bisher schon mit **einer** Runde, eine lange Einstellung bestraft also niemanden. Im Training bedeutet die Zahl dasselbe wie vor 2.6: Runden am Tag |
-| S2 | Bestandsnutzer ohne Wahl | **Aus der Nutzung ableiten, dann einmal fragen** | Wer in 2.6 Spiele außerhalb von Rechnen gespielt hat, startet mit Gehirnjogging. Wer nur Rechenspiele im Workout gespielt hat, mit Rechenspielen. Alle anderen starten mit Training, das sind vor allem Nutzer aus der Zeit vor 2.6. Eine einmalige Karte auf Heute bietet die drei Schwerpunkte an |
+| S2 | Bestandsnutzer ohne Wahl | **Entschieden (PO): beim nächsten Start fragen** (§5). Die Nutzung bestimmt nur, welche Antwort als „Bisher genutzt“ markiert ist und was gilt, wenn jemand die Frage schließt | Wer in 2.6 Spiele außerhalb von Rechnen gespielt hat → Gehirnjogging. Wer nur Rechenspiele im Workout gespielt hat → Rechenspiele. Alle anderen → Training, das sind vor allem Nutzer aus der Zeit vor 2.6 |
 | S3 | Kommt man ohne Umstellen an den anderen Modus? | **Ja, mit einem Tipp** | Im Training führt die Zeile „Rechenspiele“ zum Rechen-Workout. Im Workout führt die Zeile „Training“ zu *Jetzt üben*. Der Schwerpunkt legt nur fest, was zuerst kommt |
 | S4 | Case Interview | **bleibt wie heute** (`caseGoal`, Zeile Case Interview) | Im Training kommt die Empfehlung aus Business und Exhibits, in den Workouts gilt die Regel aus v17 |
 
@@ -112,15 +114,37 @@ Dazu Case-Ziel, Längenwechsel mitten am Tag und alte Läufe aus 2.6 ohne die ne
 - **Einstellung** `emphasis: 'training' | 'math' | 'brain'`: eine synchronisierte Vorliebe (LWW), in `schema.ts` und
   `types.ts` mit Normalisierung. Fehlt sie, gilt der abgeleitete Wert (S2). Ältere Clients (2.6.x) behalten das
   unbekannte Feld, denn `normalizeSettings` übernimmt unbekannte Felder der obersten Ebene.
-- **Einführung** (`ONBOARDING_STEPS`): Ein neuer Schritt „Worauf willst du dich konzentrieren?“ bietet drei Knöpfe. Sie
-  nutzen denselben Platz für Zusatzknöpfe wie der Konto-Knopf in `ui/onboarding.ts`. Danach kommt der Einstufungstest,
-  aber nur bei Training und Rechenspiele.
-- **Umstiegs-Karte:** Bestandsnutzer sehen sie einmal auf Heute, über der Hauptkarte: „Neu: Wähle deinen Schwerpunkt“.
-  - Sie zeigt die drei Optionen, der abgeleitete Wert ist vorausgewählt.
-  - Ein Tipp speichert die Wahl, ✕ behält den abgeleiteten Wert.
-  - Den Merker legt sie geräte-lokal ab, wie den App-Hinweis.
+- **Die Frage beim Start: „Wofür möchtest du Calchead nutzen?“** Darunter stehen drei große Antworten mit je einem Satz:
+  - *Einfach rechnen*: Training
+  - *Rechnen mit Abwechslung*: Rechenspiele
+  - *Den ganzen Kopf fit halten*: Gehirnjogging
+
+  Darüber steht ein Satz zum Anlass, für Bestandsnutzer „Calchead kann jetzt beides: …“. Darunter steht „Ändern kannst
+  du das jederzeit unter Profil → Training.“
+  - **Wann:** beim App-Start, solange `emphasis` fehlt. Das gilt für **neue Nutzer** und für **alle Bestandsnutzer**
+    beim ersten Start mit 2.7.0. Auf iOS ist das der Start nach dem Live-Update.
+  - **Wie:** Es ist derselbe Dialog wie die Einführung (`ui/onboarding.ts`), mit einem neuen Schritt `emphasis`. Die drei
+    Antworten nutzen den Platz, in dem heute der Konto-Knopf steht.
+    - Neue Nutzer sehen ihn als zweiten Schritt nach der Begrüßung. Danach folgt der Einstufungstest, aber nur bei
+      Training und Rechenspiele.
+    - Bestandsnutzer sehen nur diesen einen Schritt.
+  - **Vorauswahl:** Bei Bestandsnutzern ist die Antwort, die zur bisherigen Nutzung passt, als „Bisher genutzt“ markiert
+    (S2). Neue Nutzer sehen keine Markierung.
+  - **Schließen ohne Antwort** (Esc, Zurück-Geste, ✕): Dann gilt der abgeleitete Wert, und er wird gespeichert. Die
+    Frage kommt nicht wieder; die Einstellung ist ja jederzeit im Profil.
+  - **Nicht stören:**
+    - nicht über einer Einladung (die aufgeschobene Begrüßung aus v13, `deferredWelcomeStep`)
+    - nicht mitten in einer Runde
+    - nicht über einem anderen Dialog
+    - In solchen Fällen fragt die App beim nächsten Wechsel auf eine Tab-Startseite.
+  - **Mit Konto:** erst nach dem ersten Abgleich beim Start fragen, höchstens etwa 2 s warten. So fragt ein zweites
+    Gerät nicht noch einmal, wenn die Antwort schon auf dem ersten gegeben wurde. Kommt die Antwort per Sync, während
+    die Frage offen ist, schließt sie sich ohne Wirkung.
+  - **„Was ist neu?“:** öffnet sich in 2.7.0 nicht von selbst (`highlight: false`), damit beim Start nicht zwei Dialoge
+    hintereinander kommen. Den Satz zum Anlass trägt die Frage. Die Release-Notes stehen wie immer unter Profil → Hilfe.
 - **Nutzungsdaten:**
-  - Neue `TAP_IDS` für die Wahl (Einführung, Karte, Profil) und für die Wechsel-Zeilen (`today.training`, `today.mathMix`).
+  - Neue `TAP_IDS` für die Antworten der Start-Frage, das Schließen ohne Antwort, die Änderung im Profil und die
+    Wechsel-Zeilen (`today.training`, `today.mathMix`).
   - `PLAY_PAGES` unterscheidet schon `/train` und `/workout`.
   - So zeigt sich nach einigen Wochen, wie viele welchen Schwerpunkt wählen. Das ist die Grundlage für die Frage, ob
     sich ein Split lohnt.
@@ -132,7 +156,7 @@ Dazu Case-Ziel, Längenwechsel mitten am Tag und alte Läufe aus 2.6 ohne die ne
 | **K** | Kern: `emphasis` (Schema, Typen, Normalisierung, Ableitung S2), `planWorkout` mit `rounds` und `domains`, Lauf-Anpassung, `nextMixRound`, Tests | M | – |
 | **H** | Heute in drei Varianten; Trainings-Karte und Sheets aus `fc74668` zurückholen; Wechsel-Zeilen; `#/workout?mix=rechnen` | M | K |
 | **P** | Profil → Training (Schwerpunkt, Workout-Länge), Rechenprofil-Karte, Spiele-Tab mit „Mehr fürs Gehirn“ | S–M | K |
-| **W** | Einführung mit Wahl, Umstiegs-Karte, Nutzungsdaten | M | K |
+| **W** | Start-Frage (Schritt `emphasis` im Einführungs-Dialog, Regeln für den Zeitpunkt, Warten auf den Sync), Nutzungsdaten | M | K |
 | **T** | Texte de/en, Rundgang (Kapitel Heute je Schwerpunkt), Release-Notes 2.7.0, Screenshot-Tests (Heute in drei Varianten, Profil → Training), README, Architekturmodell (`flows.c4`: Ablauf Heute) | S–M | H, P, W |
 | **S** | Store-Texte zurück aufs Kopfrechnen, mit einem Satz zu Gedächtnis- und Fokus-Spielen; `docs/MARKE.md` (die offene Namensfrage aus v16 ist erledigt) | S | – |
 
@@ -143,8 +167,10 @@ Store-Release, denn Store-Texte reisen nicht per Live-Update.
 
 - **Neu installiert:** Die Einführung fragt nach dem Schwerpunkt. Bei Training und Rechenspiele folgt der
   Einstufungstest. Danach zeigt Heute den gewählten Schwerpunkt.
-- **Update von 2.6:** Der abgeleitete Schwerpunkt stimmt. Die Karte erscheint genau einmal, und die Wahl ist nach dem
-  Sync auch auf dem zweiten Gerät aktiv.
+- **Update von 2.6:** Beim ersten Start mit 2.7.0 kommt die Frage, mit der passenden Markierung „Bisher genutzt“.
+  Danach kommt sie nie wieder, auch nicht nach dem Schließen ohne Antwort. Mit Konto fragt ein zweites Gerät nicht noch
+  einmal.
+- **Einladung:** Wer die App über einen Einladungslink öffnet, sieht zuerst die Einladung und die Frage erst danach.
 - **Länge:** Bei 1, 3, 6 und 10 Runden ist das Workout in beiden Workout-Schwerpunkten spielbar. „Workout geschafft“ fällt
   mit „Tagesziel erreicht“ zusammen. Die Serie hält mit einer Runde, und „Weiter mischen“ bleibt im Schwerpunkt.
 - **Wechsel:** Den Schwerpunkt oder die Länge mitten am Tag zu ändern, verliert keine gespielte Runde und erzeugt
