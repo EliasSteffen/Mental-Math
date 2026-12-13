@@ -1,33 +1,10 @@
-// App Store in der iOS-App: Hinweis auf eine neue Version (app-update.ts) und die Bitte um eine Bewertung
-// (review-prompt.ts). Auf der Website ohne Wirkung – dort meldet der Service Worker neue Versionen.
+// App Store in der iOS-App: die Bitte um eine Bewertung (review-prompt.ts). Nach einer neuen Version im App Store fragt
+// der Ladebildschirm beim Öffnen (features/launch.ts, app-update.ts). Auf der Website ohne Wirkung.
 import { BUILD_INFO } from '../generated/build-info.ts';
 import { getSessions, getSettings, isDemoData, setDeviceSettings } from '../data/storage.ts';
-import { t } from '../i18n/index.ts';
-import { toast } from '../ui/toast.ts';
 import { track } from './nutzung.ts'; // v13 M
-import { fetchStoreVersion, isNative, onAppResume, openStorePage, requestStoreReview } from '../platform/index.ts';
-import { createStoreUpdateFlow } from './app-update.ts';
+import { isNative, requestStoreReview } from '../platform/index.ts';
 import { REVIEW_DELAY_MS, shouldAskForReview, type ReviewRound } from './review-prompt.ts';
-
-/** Einmal beim Start: gedrosselt im App Store nach einer neuen Version fragen, erneut bei jeder Rückkehr in die App. */
-export function startAppUpdateCheck(): void {
-  if (!isNative()) return;
-  const flow = createStoreUpdateFlow({
-    now: () => Date.now(),
-    hash: () => location.hash,
-    current: BUILD_INFO.version,
-    load: () => getSettings(),
-    save: (p) => { setDeviceSettings(p); },
-    fetchVersion: fetchStoreVersion,
-    showHint: (onUpdate) => toast(t('common.storeUpdate'), {
-      durationMs: 0, action: { label: t('common.storeUpdateAction'), onClick: onUpdate },
-    }),
-    openStore: () => { void openStorePage(false); },
-  });
-  window.addEventListener('hashchange', () => flow.routeChanged());
-  onAppResume(() => { void flow.check(); });
-  void flow.check();
-}
 
 /**
  * Nach dem Ergebnis einer Runde um eine Bewertung bitten (nur iOS), wenn review-prompt.ts es erlaubt. Wartet kurz, damit

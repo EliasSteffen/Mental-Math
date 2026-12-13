@@ -20,6 +20,14 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <!-- Ladebildschirm beim Öffnen (docs/PLAN-ladebildschirm.md): steht ab dem ersten Bild, bis die App gezeichnet ist -->
+  <div id="launch" class="launch">
+    <div class="launch-brand" aria-hidden="true">
+      <img class="launch-logo" src="favicon.svg" alt="" width="72" height="72">
+      <span class="launch-name">Calchead</span>
+    </div>
+    <div class="launch-panel" role="status" aria-live="polite"></div>
+  </div>
   <main id="app" class="screen"></main>
   <div id="cta" class="cta-float" hidden></div>
   <nav class="tabbar" aria-label="Hauptnavigation">
