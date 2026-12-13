@@ -218,10 +218,24 @@ export function showsPlacementRow(s: PlacementState): boolean {
 export type PhoneTile = 'daily' | 'quests' | 'case' | 'mixed' | 'categories' | 'modes';
 export const PHONE_TILES: readonly PhoneTile[] = ['daily', 'quests', 'case', 'mixed', 'categories', 'modes'];
 
-/** Zeilen im Sheet „Weitere Modi“ (Mini-Case gehört nicht hierher, sondern in eine eigene Kachel). */
-export type ModeRow = 'placement' | 'chain' | 'parallel' | 'focus' | 'estimate' | 'custom' | 'race';
+/* ---------- v18: Workout-Karte ---------- */
 
+/** Bis drei Runden zeigt die Karte alle, darüber die nächsten zwei und „+N weitere“ (Heute passt auf einen Bildschirm). */
+export const CARD_ROUNDS_MAX = 3;
+export const CARD_ROUNDS_SHOWN = 2;
+
+/** Welche geplanten Runden (Index von–bis) die Karte zeigt: alle bis CARD_ROUNDS_MAX, sonst zwei ab der nächsten, am Ende die letzten zwei. */
+export function cardWindow(base: number, at: number): { from: number; to: number } {
+  if (base <= CARD_ROUNDS_MAX) return { from: 0, to: base };
+  const from = Math.max(0, Math.min(at, base - CARD_ROUNDS_SHOWN));
+  return { from, to: from + CARD_ROUNDS_SHOWN };
+}
+
+/** Zeilen im Sheet „Weitere Modi“ (Mini-Case gehört nicht hierher, sondern in eine eigene Kachel). */
+export type ModeRow = 'placement' | 'workout' | 'chain' | 'parallel' | 'estimate' | 'custom' | 'race';
+
+/** v18: Im Sheet „Mehr“ (Schwerpunkt Training) steht das Rechen-Workout vorn, dort wo bis 2.5 die Fokus-Spiele standen. */
 export function modeRows(o: { placementRow: boolean }): ModeRow[] {
-  const rest: ModeRow[] = ['chain', 'parallel', 'focus', 'estimate', 'custom', 'race']; // v12 R1: Raketen-Rennen; Fokus-Spiele
+  const rest: ModeRow[] = ['workout', 'chain', 'parallel', 'estimate', 'custom', 'race']; // v12 R1: Raketen-Rennen
   return o.placementRow ? ['placement', ...rest] : rest;
 }

@@ -32,9 +32,9 @@ export const tour = {
   chSettings: 'Einstellungen',
   chIpad: 'Auf dem iPad',
   start: 'Fünf Minuten Gehirn-Workout am Tag – und Kopfrechnen fürs Case Interview. Ich zeige dir, wie es funktioniert. Alles hier sind Beispieldaten.', // v16
-  todayHero: 'Jeden Tag stellt dir die App ein Workout aus drei Spielen zusammen, passend zu deinem Gehirnprofil. Ein Tipp startet es.', // v16
+  todayHero: 'Oben steht, was heute dran ist – passend zu deinem Schwerpunkt und deinem Stand. Ein Tipp startet es.', // v18
   todayStatus: 'Hier siehst du, wie viele Runden du heute geschafft hast und wie lange deine Serie schon läuft.',
-  todayTiles: 'Lieber selbst wählen? Alle Spiele stehen unter „Spiele“, den Mini-Case wie im Interview findest du direkt hier.', // v16
+  todayTiles: 'Darunter findest du weitere Wege zu üben, etwa den Mini-Case wie im Interview. Alle Spiele stehen unter „Spiele“.', // v18
   taskQuestion: 'So sieht eine Aufgabe aus: groß, ruhig und ohne Hektik.',
   taskRight: 'Richtig! Du siehst sofort, wie schnell du warst.',
   taskYou: 'Jetzt du: Rechne im Kopf und tippe das Ergebnis ein.',
@@ -64,12 +64,14 @@ export const tour = {
   v2Menus: 'Die Einstellungen sind jetzt in Menüs sortiert, und jede Zeile zeigt ihren aktuellen Stand.',
   v2Sidebar: 'Auf dem iPad navigierst du jetzt über die Seitenleiste.',
   v2Keypad: 'Und im Querformat bestimmst du selbst, wo das Tastenfeld steht.',
-  // Store-Video (15–30 Sekunden)
-  store1: 'Fünf Minuten Gehirn-Workout am Tag', // v16
-  store2: 'Kurze Runden, jeden Tag',
+  // Store-Video (15–30 Sekunden, Szenen: docs/PROMO-VIDEO.md)
+  store1: 'Dein tägliches Workout für den ganzen Kopf', // v18: Länge wählbar
+  store2: 'Kurze Runden mit Zielzeit',
   store3: 'Verstehe jeden Fehler',
   store4: 'Lerne die Tricks',
   store5: 'Rechnen, Fokus, Gedächtnis – jedes Spiel mit 20 Leveln', // v16
   store6: 'Dein Gehirnprofil zeigt, wo du stehst', // v16
+  storeFocus: 'Lieber nur rechnen? Du wählst den Schwerpunkt', // v18
+  storeTraining: 'Kopfrechnen, Schritt für Schritt besser', // v18
   store7: 'Calchead',
 } as const;

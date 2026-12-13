@@ -24,7 +24,7 @@ const TODAY: TourChapter = {
   id: 'today', title: 'tour.chToday',
   steps: [
     go('#/'),
-    say('tour.todayHero', '.wo-card', 3400), // v16: Workout des Tages
+    say('tour.todayHero', '.today-card', 3400), // v18: Workout oder nächster Schritt, je nach Schwerpunkt
     say('tour.todayStatus', '.fk-status', 2400),
     say('tour.todayTiles', '.today-rows', 2800),
   ],
@@ -163,30 +163,35 @@ const V2_IPAD: TourChapter = {
   ],
 };
 
-/* ---------- App-Store-Video: Vorgabe 15–30 Sekunden ---------- */
+/* ---------- App-Store-Video: Vorgabe 15–30 Sekunden. Szenen, Texte und Aufnahme: docs/PROMO-VIDEO.md ---------- */
 
+// v18: Erst Gehirnjogging (Workout, Spiele, Profil), dann die Wahl des Schwerpunkts und Rechnen wie früher. Die
+// Start-Frage selbst ist ein modaler Dialog (Top-Layer über der Textkarte); dieselbe Wahl steht in Profil → Training.
+// Die Namen store1–store6 nutzen auch die Store-Screenshots (scripts/store-screenshots.ts, SLIDES).
 const STORE: TourChapter = {
-  id: 'store', title: 'tour.chStart', tasks: ['mult.2x1', 'mult.square'],
+  id: 'store', title: 'tour.chStart', tasks: ['mult.square'],
   steps: [
     go('#/'),
-    say('tour.store1', '.wo-card', 2800),
-    go(TRAIN),
-    say('tour.store2', '.train-q', 1800),
-    answer(),
-    wait(900),
-    tap(NEXT),
-    answer(true),
-    say('tour.store3', '.sheet', 2800),
-    go('#/lernen/mult.2x1'),
-    say('tour.store4', '.learn-head', 2800),
-    go('#/spiele'), // v16: Spiele nach Bereichen
-    wait(500),
-    say('tour.store5', '.games-domain', 2800),
-    go('#/profil'), // v16: Gehirnprofil
+    say('tour.store1', '.today-card', 2400), // 1 Heute: das tägliche Workout
+    go('#/spiele'),
     wait(300),
-    say('tour.store6', '.bp-card', 2600),
+    say('tour.store5', '.games-domain', 2200), // 2 Spiele nach Bereichen
+    go('#/profil'),
+    wait(300),
+    say('tour.store6', '.bp-card', 2000), // 3 Gehirnprofil
+    go('#/profil/training'),
+    say('tour.storeFocus', '[data-prof="emphasis"]', 2400), // 4 Schwerpunkt wählen …
+    tap('.emph-option[data-emph="training"]'), // … „Einfach rechnen“
     go('#/'),
-    say('tour.store7', undefined, 2000),
+    say('tour.storeTraining', '.today-card', 2200), // 5 Heute als Training: nächster Schritt
+    go(TRAIN),
+    say('tour.store2', '.train-q', 1800), // 6 Aufgabe
+    answer(true),
+    say('tour.store3', '.sheet', 2400), // 7 eine Null zu viel – und warum
+    go('#/lernen/mult.square'),
+    say('tour.store4', '.learn-head', 2200), // 8 der Trick dazu
+    go('#/'),
+    say('tour.store7', undefined, 1600), // 9 Name
   ],
 };
 

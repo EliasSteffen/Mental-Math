@@ -5,7 +5,8 @@
 // v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md §3): Nach „Workout geschafft“ hängt „Weiter mischen“ beliebig viele
 // Extra-Runden an; „Fertig“ oder ✕ in einer Extra-Runde führt zur Bilanz aller Runden des Tages.
 import type { CategoryId } from '../types.ts';
-import { ACTIVE_DOMAINS, type DomainId } from '../core/domains.ts';
+import type { DomainId } from '../core/domains.ts';
+import { workoutDomains } from '../core/emphasis.ts';
 import { focusSpec } from '../core/focus.ts';
 import { dropPendingMix, extraRounds, nextRound, playedRounds, recordRound, canMix, type RoundResult, type WorkoutRound, type WorkoutRun } from '../core/workout.ts';
 import { scoreOf } from '../core/brain-profile.ts';
@@ -233,7 +234,7 @@ export function renderWorkout(): void {
         value: r && !r.skipped ? levelLine(r) : undefined,
       });
     }).filter((x): x is HTMLElement => x !== null);
-    const domains = ACTIVE_DOMAINS.map((d: DomainId) => row({
+    const domains = workoutDomains(run.plan.mode).map((d: DomainId) => row({
       leading: domainMark(d, { size: 28 }), label: domainName(d), value: delta(start?.domains[d], scoreOf(profile, d)),
     }));
     // Direkt nach dem Workout: groß „Weiter mischen“, klein „Fertig“; in der Bilanz nach Extra-Runden nur „Fertig“

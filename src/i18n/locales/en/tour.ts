@@ -32,9 +32,9 @@ export const tour: Record<keyof typeof De, string> = {
   chSettings: 'Settings',
   chIpad: 'On iPad',
   start: 'Five minutes of brain workout a day – plus mental math for case interviews. Let me show you how it works. Everything here is sample data.', // v16
-  todayHero: 'Every day the app puts together a workout of three games that fits your brain profile. One tap starts it.', // v16
+  todayHero: 'At the top is what is up today, matching your focus and your level. One tap starts it.', // v18
   todayStatus: 'Here you see how many rounds you have played today and how long your streak has been running.',
-  todayTiles: 'Rather choose yourself? All games are under “Games”, and the mini case like in the interview is right here.', // v16
+  todayTiles: 'Below are more ways to practise, such as the mini case like in the interview. All games are under “Games”.', // v18
   taskQuestion: 'This is a task: large, calm and without rush.',
   taskRight: 'Correct! You immediately see how fast you were.',
   taskYou: 'Your turn: work it out in your head and type the result.',
@@ -63,11 +63,13 @@ export const tour: Record<keyof typeof De, string> = {
   v2Menus: 'Settings are now sorted into menus, and each row shows its current state.',
   v2Sidebar: 'On iPad you now navigate with the sidebar.',
   v2Keypad: 'And in landscape you decide where the keypad sits.',
-  store1: 'Five minutes of brain workout a day', // v16
-  store2: 'Short rounds, every day',
+  store1: 'A daily workout for your whole mind', // v18
+  store2: 'Short rounds against the clock',
   store3: 'Understand every mistake',
   store4: 'Learn the tricks',
   store5: 'Math, focus, memory – every game with 20 levels', // v16
   store6: 'Your brain profile shows where you stand', // v16
+  storeFocus: 'Rather just crunch numbers? You choose the focus', // v18
+  storeTraining: 'Mental arithmetic, better step by step', // v18
   store7: 'Calchead',
 };

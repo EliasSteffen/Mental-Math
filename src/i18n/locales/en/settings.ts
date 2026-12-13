@@ -15,7 +15,7 @@ export const settings: Record<keyof typeof De, string> = {
   groupLook: 'Appearance',
   groupPlacement: 'Placement',
   // Profile menu: one sentence per section, current state in one line
-  introTraining: 'How hard it gets, how much you aim for and what you practice.',
+  introTraining: 'What you use the app for, how much you aim for, how hard it gets and what you practice.', // v18
   introReminders: 'When the app reminds you to practice.',
   introAppearance: 'How the app looks, feels and sounds.',
   introAdvanced: 'Used less often: what happens during a round, how you enter answers, confetti and the placement test.',

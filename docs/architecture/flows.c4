@@ -70,7 +70,9 @@ views "Abläufe" {
     title 'Das tägliche Workout'
     description '''
       Der Kern der App seit v16 (docs/PLAN-v16-gehirn-workout.md, Entwürfe in docs/design/gehirn-workout):
-      Heute zeigt drei Runden, ein Tipp startet sie. Die App plant sie aus drei verschiedenen der sechs Bereiche –
+      Heute zeigt die Runden des Tages, ein Tipp startet sie. Seit v18 (docs/PLAN-v18-schwerpunkt.md) bestimmt der
+      Schwerpunkt die Bereiche (Rechenspiele: nur Rechnen, Gehirnjogging: alle sechs; Training zeigt stattdessen
+      „Dein nächster Schritt“) und das Tagesziel die Zahl der Runden. Die App plant sie über die Bereiche –
       der schwächste ist dabei, wenn er deutlich zurückliegt, sonst die am längsten nicht gespielten. Danach geht
       es mit „Weiter mischen“ beliebig lange weiter (v17, docs/PLAN-v17-gedaechtnis-mix-rechnen.md §3). Alles
       passiert lokal; der Lauf übersteht Abbrechen und Neuladen.
@@ -79,8 +81,8 @@ views "Abläufe" {
     lernende -> calchead.web.seiten.heute 'öffnet Heute'
     calchead.web.seiten.heute -> calchead.web.features.workout 'todayRun()'
     calchead.web.features.workout -> calchead.web.daten 'Versuche, Runden, Level lesen'
-    calchead.web.features.workout -> calchead.core.gehirn 'brainProfile(), planWorkout(Tag)' {
-      notes 'Gleicher Tag = gleicher Plan (Seed workout:<Tag>). Ein angefangener Lauf kommt aus localStorage (mm.workout).'
+    calchead.web.features.workout -> calchead.core.gehirn 'emphasisOf(), brainProfile(), planWorkout(Tag, Modus, Runden)' {
+      notes 'Gleicher Tag = gleicher Plan (Seed workout:<Tag>). Ein angefangener Lauf kommt aus localStorage (mm.workout); eine geänderte Länge passt ihn an (resizeRun).'
     }
     lernende -> calchead.web.seiten.heute 'tippt „Workout starten“'
     calchead.web.seiten.heute -> calchead.web.router 'go(#/workout)'

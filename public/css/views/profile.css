@@ -6,6 +6,10 @@
   /* v16: Menü in Gruppen mit Überschrift (Einstellungen, Daten & Hilfe), Abstand wie zwischen den Gruppen der Seite */
   .prof-menu { display:flex; flex-direction:column; gap:var(--space-5); min-width:0; }
   .prof-intro { font-size:var(--text-sm); line-height:1.45; color:var(--muted); }
+  /* v18: Schwerpunkt als Auswahl aus drei Zeilen; Haken bei der gewählten */
+  .emph-option .emph-check { display:inline-flex; flex:none; color:var(--accent-text); visibility:hidden; }
+  .emph-option.is-selected .emph-check { visibility:visible; }
+  .emph-option.is-selected .row-label { font-weight:var(--weight-semibold); }
 
   @media (max-width: 359px) {
     .prof-ver-word { display:none; } /* „Version 1.11.0“ → „1.11.0“, damit „Neuigkeiten“ nicht bricht */
