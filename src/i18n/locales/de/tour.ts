@@ -64,12 +64,14 @@ export const tour = {
   v2Menus: 'Die Einstellungen sind jetzt in Menüs sortiert, und jede Zeile zeigt ihren aktuellen Stand.',
   v2Sidebar: 'Auf dem iPad navigierst du jetzt über die Seitenleiste.',
   v2Keypad: 'Und im Querformat bestimmst du selbst, wo das Tastenfeld steht.',
-  // Store-Video (15–30 Sekunden)
-  store1: 'Fünf Minuten Gehirn-Workout am Tag', // v16
-  store2: 'Kurze Runden, jeden Tag',
+  // Store-Video (15–30 Sekunden, Szenen: docs/PROMO-VIDEO.md)
+  store1: 'Dein tägliches Workout für den ganzen Kopf', // v18: Länge wählbar
+  store2: 'Kurze Runden mit Zielzeit',
   store3: 'Verstehe jeden Fehler',
   store4: 'Lerne die Tricks',
   store5: 'Rechnen, Fokus, Gedächtnis – jedes Spiel mit 20 Leveln', // v16
   store6: 'Dein Gehirnprofil zeigt, wo du stehst', // v16
+  storeFocus: 'Lieber nur rechnen? Du wählst den Schwerpunkt', // v18
+  storeTraining: 'Kopfrechnen, Schritt für Schritt besser', // v18
   store7: 'Calchead',
 } as const;

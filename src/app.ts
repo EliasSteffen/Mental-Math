@@ -26,6 +26,7 @@ import { startAppUpdateCheck } from './features/app-store.ts';
 import { armAppOffer } from './features/app-offer.ts';
 import { watchKeyboardInset } from './ui/keyboard-inset.ts';
 import { watchTextScale } from './ui/text-scale.ts';
+import { watchFitHeight } from './ui/fit-height.ts';
 import { warmNudges } from './features/nudge.ts'; // v13
 import { startEdgeSwipe } from './ui/edge-swipe.ts'; // Zurück-Wisch in der iOS-App
 import { startTabSwipe } from './ui/tab-swipe.ts'; // v14: Wischen zwischen den Tabs
@@ -75,6 +76,7 @@ const safely = (label: string, fn: () => unknown): void => {
 
 safely('theme', () => initTheme(getSettings().theme));
 safely('text-scale', () => { watchTextScale(); }); // v9 G: Systemschrift → --type-scale, vor dem ersten Rendern
+safely('fit-height', () => { watchFitHeight(); }); // v18: Kompaktstufen nach nutzbarer Höhe (Safe Area), vor dem ersten Rendern
 safely('keyboard', () => { watchKeyboardInset(); }); // Sheets und Dialoge über der Bildschirmtastatur (iOS)
 safely('activity', startActivityTracker);
 safely('platform', startPlatform);

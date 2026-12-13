@@ -31,18 +31,19 @@
   .wo-links .wo-pick { margin-top:0; }
   .wo-more { margin:var(--space-2) 0 0; font-size:var(--text-sm); color:var(--muted); text-align:center; }
 
-  /* Niedrige Telefone (375 × 667): Heute passt ohne Scrollen auf einen Bildschirm (tests/visual, noVerticalScroll).
+  /* Niedrige Telefone (375 × 667, Stufe h-lower aus src/ui/fit-height.ts): Heute passt ohne Scrollen auf einen Bildschirm
+     (tests/visual, noVerticalScroll).
      Zuerst fallen der Profilwert im Status (steht im Tab Profil) und der Grund weg, die Zeilen werden niedriger. */
-  @media (max-width: 719px) and (max-height: 720px) {
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-profile,
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .fk-dot:has(+ .today-profile) { display:none; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card .today-reason { display:none; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card > .list { margin-top:var(--space-3); }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card .wo-row { min-height:50px; padding-block:7px; gap:12px; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card > .fk-go { margin-top:var(--space-3); }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-pick { margin-top:0; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-links { margin-top:0; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-more { display:none; } /* die Länge steht schon oben in der Karte */
+  @media (max-width: 719px) {
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-profile,
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .fk-dot:has(+ .today-profile) { display:none; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card .today-reason { display:none; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card > .list { margin-top:var(--space-3); }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card .wo-row { min-height:50px; padding-block:7px; gap:12px; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card > .fk-go { margin-top:var(--space-3); }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-pick { margin-top:0; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-links { margin-top:0; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-more { display:none; } /* die Länge steht schon oben in der Karte */
   }
 
   /* ---------- Spiele ---------- */
