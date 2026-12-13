@@ -26,6 +26,10 @@
     font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--accent-text); text-decoration:none;
   }
   .today-profile { color:inherit; text-decoration:none; }
+  /* v18: „Lieber selbst wählen“ und „Länge ändern“ in einer Zeile; ab fünf Runden zeigt die Karte drei und „+N weitere“ */
+  .wo-links { display:flex; flex-wrap:wrap; justify-content:center; column-gap:var(--space-5); margin:var(--space-2) 0 0; }
+  .wo-links .wo-pick { margin-top:0; }
+  .wo-more { margin:var(--space-2) 0 0; font-size:var(--text-sm); color:var(--muted); text-align:center; }
 
   /* Niedrige Telefone (375 × 667): Heute passt ohne Scrollen auf einen Bildschirm (tests/visual, noVerticalScroll).
      Zuerst fallen der Profilwert im Status (steht im Tab Profil) und der Grund weg, die Zeilen werden niedriger. */
@@ -37,6 +41,8 @@
     html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card .wo-row { min-height:50px; padding-block:7px; gap:12px; }
     html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-card > .fk-go { margin-top:var(--space-3); }
     html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-pick { margin-top:0; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-links { margin-top:0; }
+    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .wo-more { display:none; } /* die Länge steht schon oben in der Karte */
   }
 
   /* ---------- Spiele ---------- */

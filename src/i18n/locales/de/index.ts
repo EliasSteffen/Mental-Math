@@ -31,5 +31,6 @@ import { fokus } from './fokus.ts'; // v14 Papier
 import { brain } from './brain.ts'; // v16 Gehirn-Workout
 import { wissen } from './wissen.ts'; // v16 Lernen: Spiele erklärt
 import { drill } from './drill.ts'; // v16 B2 Denkspiele
+import { emph } from './emph.ts'; // v18 Schwerpunkt
 
-export const dict = { tour, common, home, train, parallel, focus, chain, custom, analyse, lernen, settings, release, core, account, sol, onboarding, guide, compete, placement, recap, cases, duel, rewards, goals, shop, quests, comeback, race, nudge, fokus, brain, wissen, drill } as const;
+export const dict = { tour, common, home, train, parallel, focus, chain, custom, analyse, lernen, settings, release, core, account, sol, onboarding, guide, compete, placement, recap, cases, duel, rewards, goals, shop, quests, comeback, race, nudge, fokus, brain, wissen, drill, emph } as const;

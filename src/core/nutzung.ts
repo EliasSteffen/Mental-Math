@@ -45,6 +45,8 @@ export const TAP_IDS = [
   'games.digits', 'games.lights', 'games.pattern', 'games.seen', 'games.verify', 'games.compare', 'games.target', // v17
   'workout.more', 'workout.finish', 'today.more', // v17 Weiter mischen
   'domain.play',
+  // v18 Schwerpunkt (docs/PLAN-v18-schwerpunkt.md): Start-Frage, Heute, Sheet „Mehr“
+  'emph.training', 'emph.math', 'emph.brain', 'emph.close', 'today.training', 'today.length', 'sheet.workout',
 ] as const;
 export type TapId = (typeof TAP_IDS)[number];
 

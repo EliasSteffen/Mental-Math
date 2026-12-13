@@ -12,7 +12,7 @@ import type { AccountState } from './account.ts';
 import { setDemoAccount } from './account.ts';
 import { setDemoChallenge } from './challenge.ts';
 import { demoChallengeResponder, seedDemoData, type DemoKeep } from './tour-demo.ts';
-import type { Reviews, ThemeSetting } from '../types.ts';
+import type { Emphasis, Reviews, ThemeSetting } from '../types.ts';
 
 export const FIXTURE_NAMES = ['neu', 'aktiv', 'comeback', 'voll'] as const;
 export type FixtureName = typeof FIXTURE_NAMES[number];
@@ -25,7 +25,13 @@ export interface FixtureSpec {
   signedIn: boolean;
   /** „frage“: die Einwilligungsfrage zeigen (sonst fragt die App in Screenshot-Tests nie; gesendet wird nie) */
   ask: boolean;
+  /** v18: Schwerpunkt („emph=training|math|brain“, Standard Gehirnjogging wie 2.6); „emph=none“: keiner gewählt */
+  emphasis: Emphasis | null;
+  /** v18: Tagesziel = Workout-Länge („goal=7“); sonst wie im Datenstand */
+  goal: number | null;
 }
+
+const EMPHASES: readonly Emphasis[] = ['training', 'math', 'brain'];
 
 const THEMES: readonly ThemeSetting[] = ['system', 'paper', 'night', 'oled', 'aurora', 'neon', 'sunset', 'sand', 'ocean'];
 const DAY = 86_400_000;
@@ -34,12 +40,18 @@ const DAY = 86_400_000;
 export function parseFixture(content: string): FixtureSpec | null {
   const [name, ...rest] = content.trim().split(/\s+/);
   if (!name || !(FIXTURE_NAMES as readonly string[]).includes(name)) return null;
-  const spec: FixtureSpec = { name: name as FixtureName, theme: 'paper', lang: 'de', signedIn: name !== 'neu', ask: false };
+  const spec: FixtureSpec = { name: name as FixtureName, theme: 'paper', lang: 'de', signedIn: name !== 'neu', ask: false, emphasis: 'brain', goal: null };
   for (const part of rest) {
     if (part === 'frage') spec.ask = true;
     else if (part === 'out') spec.signedIn = false;
     else if (part === 'in') spec.signedIn = true;
     else if (part === 'lang=en') spec.lang = 'en';
+    else if (part === 'emph=none') spec.emphasis = null;
+    else if (/^goal=\d+$/.test(part)) spec.goal = Math.min(10, Math.max(1, Number(part.slice(5))));
+    else if (part.startsWith('emph=')) {
+      const emphasis = EMPHASES.find((x) => x === part.slice(5));
+      if (emphasis) spec.emphasis = emphasis;
+    }
     else if (part.startsWith('theme=')) {
       const theme = THEMES.find((x) => x === part.slice(6));
       if (theme) spec.theme = theme;
@@ -62,7 +74,10 @@ export function applyFixture(content: string, now: number = Date.now()): Fixture
   const spec = parseFixture(content);
   if (!spec) return null;
   enterDemoData();
-  const keep: DemoKeep = { lang: spec.lang, theme: spec.theme, keypadSide: 'right', numpadLayout: 'calculator' };
+  const keep: DemoKeep = {
+    lang: spec.lang, theme: spec.theme, keypadSide: 'right', numpadLayout: 'calculator',
+    emphasis: spec.emphasis ? { mode: spec.emphasis, ts: now - 20 * DAY } : null,
+  };
   if (spec.name === 'neu') {
     // Erster Start nach dem Onboarding: Einstellungen gewählt, noch nichts geübt
     setSettings({ ...keep, keypad: 'on', timerDisplay: 'calm', autoSubmit: false, onboardingDone: true });
@@ -79,6 +94,7 @@ export function applyFixture(content: string, now: number = Date.now()): Fixture
     purchases[themeItemId(spec.theme)] = now - 20 * DAY;
   }
   setSettings({ purchases, lastSeenVersion: BUILD_INFO.version });
+  if (spec.goal !== null) setSettings({ dailyGoalRounds: spec.goal });
   markNavHintSeen();
   updateProgressRewards('start'); // Liga, Orden und Karten still nachholen – sonst käme der Einmal-Hinweis für Bestandsnutzer
   const account: AccountState = spec.signedIn ? { status: 'signed-in', user: { id: 'demo', username: 'Demo' } } : { status: 'signed-out' };

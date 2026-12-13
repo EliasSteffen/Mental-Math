@@ -1,0 +1,47 @@
+// Namespace 'emph' (Deutsch) – v18 Schwerpunkt (docs/PLAN-v18-schwerpunkt.md): Start-Frage, Profil → Training, Heute
+export const emph = {
+  // Start-Frage (Einführung und erster Start mit 2.7.0)
+  question: 'Wofür möchtest du Calchead nutzen?',
+  questionText: 'Davon hängt ab, was du auf Heute zuerst siehst.',
+  questionUpdate: 'Calchead kann jetzt beides: einfach rechnen wie früher oder ein Workout für den ganzen Kopf. Was passt zu dir?',
+  questionLater: 'Ändern kannst du das jederzeit unter Profil → Training.',
+  usedSoFar: 'Bisher genutzt',
+  training: 'Einfach rechnen',
+  trainingSub: 'Training wie gewohnt: Aufgaben nach deinem Stand, Kategorien und Mini-Case.',
+  math: 'Rechnen mit Abwechslung',
+  mathSub: 'Ein Workout aus Rechenspielen: Sprint, Kette, Schätzen und mehr.',
+  brain: 'Den ganzen Kopf fit halten',
+  brainSub: 'Ein Workout aus Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion.',
+  // Profil → Training
+  setting: 'Schwerpunkt',
+  settingHelp: 'Bestimmt, was Heute zeigt: das Training oder ein Workout. Alle Spiele bleiben unter Spiele.',
+  trainingShort: 'Training',
+  mathShort: 'Rechenspiele',
+  brainShort: 'Gehirnjogging',
+  length: 'Workout-Länge',
+  lengthHelp: 'So viele Runden plant dein Workout, je etwa eine Minute. Das ist auch dein Tagesziel – deine Serie hält schon mit einer Runde.',
+  rounds: 'Runden am Tag',
+  roundsHelp: 'Dein Tagesziel. Eine Runde am Tag hält deine Serie. Für jede Woche am Stück bekommst du einen Freeze (höchstens 2), der einen verpassten Tag überbrückt.',
+  // Heute
+  lengthChange: 'Länge ändern',
+  moreRounds: '+{n} weitere Runden',
+  moreRoundsOne: '+1 weitere Runde',
+  trainingLink: 'Einfach rechnen',
+  workoutRow: 'Rechen-Workout',
+  workoutRowSub: '{n} Rechenspiele · ca. {min} min',
+  workoutRowSubOne: '1 Rechenspiel · ca. {min} min',
+  mathReasonNew: 'Jeden Tag andere Rechenspiele – so findest du heraus, was dir liegt.',
+  mathReason: 'Die Rechenspiele, die am längsten Pause hatten.',
+  mathReasonCase: 'Sprint mit Business und Exhibits und Schätzen – passend zu deinem Ziel Case Interview.',
+  // Spiele
+  moreBrain: 'Mehr fürs Gehirn',
+  moreBrainSub: 'Gedächtnis, Fokus, Logik, Sprache und Reaktion – jederzeit einzeln spielbar.',
+  // Profil
+  mathProfile: 'Rechenprofil',
+  mathProfileEmpty: 'Nach deinen ersten Runden siehst du hier, wie sicher du in jeder Kategorie bist.',
+  mathProfileExplain: 'Jede Säule ist eine Kategorie, jedes Feld ein Aufgabentyp. Gefüllt heißt: Den rechnest du sicher und schnell genug.',
+  brainProfileRow: 'Gehirnprofil',
+  brainProfileRowSub: 'Wert je Bereich von 0 bis 100',
+  mathProfileRow: 'Rechenprofil',
+  mathProfileRowSub: '{solid} von {total} Aufgabentypen sicher',
+} as const;

@@ -10,6 +10,7 @@ import {
 } from '../src/core/workout.ts';
 import { normalizeEmphasis, normalizeSettings } from '../src/data/schema.ts';
 import { APP_SYNC_SCHEMA, settingsChange } from '../src/data/sync-schema.ts';
+import { cardWindow, modeRows } from '../src/views/home-data.ts';
 
 type Scores = Partial<Record<(typeof DOMAINS)[number], number | null>>;
 function profileOf(scores: Scores) {
@@ -196,4 +197,19 @@ test('Lauf speichern und lesen: Modus bleibt; alte Läufe ohne Modus sind Gehirn
   const bad = JSON.parse(JSON.stringify(run));
   bad.plan.rounds[0] = { domain: 'fokus', game: 'grid' };
   assert.equal(parseRun(bad, plan.day), null);
+});
+
+test('Workout-Karte: bis drei Runden alle, darüber die nächsten zwei, am Ende die letzten zwei', () => {
+  assert.deepEqual(cardWindow(1, 0), { from: 0, to: 1 });
+  assert.deepEqual(cardWindow(3, 2), { from: 0, to: 3 });
+  assert.deepEqual(cardWindow(7, 0), { from: 0, to: 2 });
+  assert.deepEqual(cardWindow(7, 4), { from: 4, to: 6 });
+  assert.deepEqual(cardWindow(7, 6), { from: 5, to: 7 });
+  assert.deepEqual(cardWindow(7, 7), { from: 5, to: 7 }, 'geschafft: die letzten zwei');
+  assert.deepEqual(cardWindow(10, 3), { from: 3, to: 5 });
+});
+
+test('Sheet „Mehr“ (Training): das Rechen-Workout steht vorn, die Fokus-Spiele sind raus', () => {
+  assert.equal(modeRows({ placementRow: false })[0], 'workout');
+  assert.ok(!(modeRows({ placementRow: true }) as string[]).includes('focus'));
 });

@@ -35,7 +35,8 @@ export function demoTasks(subtypes: readonly string[], seed: number): Task[] {
   });
 }
 
-export type DemoKeep = Pick<Settings, 'lang' | 'theme' | 'keypadSide' | 'numpadLayout'>;
+/** v18: auch den Schwerpunkt – die Tour zeigt Heute so, wie die Person es kennt. */
+export type DemoKeep = Pick<Settings, 'lang' | 'theme' | 'keypadSide' | 'numpadLayout'> & Partial<Pick<Settings, 'emphasis'>>;
 
 /** Füllt die (leeren) Demo-Daten. Sprache, Theme und Tastenfeld übernimmt die Person von sich selbst. */
 export function seedDemoData(keep: DemoKeep, now: number = Date.now()): void {
