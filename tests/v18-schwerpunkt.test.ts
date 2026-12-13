@@ -228,7 +228,7 @@ test('Start-Frage: nur ohne Wahl, auf einer ruhigen Tab-Startseite, nach dem ers
 
 test('Start-Frage: Tipp-IDs der Antworten sind im Katalog der Nutzungsstatistik', async () => {
   const { TAP_IDS } = await import('../src/core/nutzung.ts');
-  for (const id of ['emph.training', 'emph.math', 'emph.brain', 'emph.close', 'today.training', 'today.length', 'sheet.workout']) {
+  for (const id of ['emph.training', 'emph.math', 'emph.brain', 'emph.close', 'today.training', 'today.length', 'sheet.workout', 'prof.training', 'prof.math', 'prof.brain']) {
     assert.ok((TAP_IDS as readonly string[]).includes(id), id);
   }
   assert.ok((TAP_IDS as readonly string[]).includes('sheet.focus'), 'alte Id bleibt (ältere Bundles senden sie noch)');

@@ -51,6 +51,9 @@ export const SCREENS: readonly Screen[] = [
   { id: 'wettkampf-abgemeldet', hash: '#/wettbewerbe', fixture: 'aktiv out' },
   { id: 'wettkampf-angemeldet', hash: '#/wettbewerbe', fixture: 'aktiv' },
   { id: 'profil', hash: '#/profil', fixture: 'voll' },
+  // v18: Rechenprofil oben (Schwerpunkt Rechenspiele) und Profil → Training mit Schwerpunkt und Länge
+  { id: 'profil-rechnen', hash: '#/profil', fixture: 'voll emph=math' },
+  { id: 'profil-training', hash: '#/profil/training', fixture: 'aktiv emph=math' },
   // v16: Spiele nach Bereichen, Bereichsseite und Übergang im Workout (der Shop ist aus, core/features.ts)
   { id: 'spiele', hash: '#/spiele', fixture: 'aktiv' },
   { id: 'bereich', hash: '#/spiele/fokus', fixture: 'aktiv' },

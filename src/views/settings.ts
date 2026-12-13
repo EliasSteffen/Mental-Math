@@ -174,7 +174,7 @@ function emphasisGroup(start: Emphasis, onPick: (v: Emphasis) => void): HTMLElem
         paint();
         onPick(v);
       },
-      attrs: { role: 'radio', 'data-emph': v },
+      attrs: { role: 'radio', 'data-emph': v, 'data-n': `prof.${v}` },
     });
     return el;
   });

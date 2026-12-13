@@ -47,6 +47,7 @@ export const TAP_IDS = [
   'domain.play',
   // v18 Schwerpunkt (docs/PLAN-v18-schwerpunkt.md): Start-Frage, Heute, Sheet „Mehr“
   'emph.training', 'emph.math', 'emph.brain', 'emph.close', 'today.training', 'today.length', 'sheet.workout',
+  'prof.training', 'prof.math', 'prof.brain', // Wechsel unter Profil → Training
 ] as const;
 export type TapId = (typeof TAP_IDS)[number];
 
