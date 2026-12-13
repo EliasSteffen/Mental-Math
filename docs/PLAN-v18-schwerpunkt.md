@@ -187,3 +187,26 @@ Store-Release, denn Store-Texte reisen nicht per Live-Update.
 - **Eine Trainingsrunde im Workout:** zehn Aufgaben der Empfehlung als eigene Runde im Rechen-Workout. Erst, wenn
   Nutzer danach fragen.
 - **Perzentile** (Paket P2 aus v16).
+
+## 9. Umsetzung (2026-12-13): Abweichungen von diesem Plan
+
+Umgesetzt in 2.7.0, nur Web-Code (kein `ios/`, kein `capacitor.config.json`, `minNative` bleibt 2.6.0). Wo die
+Umsetzung vom Plan oben abweicht:
+
+| Thema | Plan | Umgesetzt | Warum |
+|---|---|---|---|
+| Speicherung | Vorliebe, LWW | `emphasis: { mode, ts } \| null` als **Fortschritts-Feld** mit `newest()` (`sync-schema.ts`) | Eine Wahl geht nie an ein Gerät ohne Wahl verloren, auch wenn dort zuletzt andere Einstellungen geändert wurden |
+| Heute, Training | Zeile „Rechenspiele“ | Das **Rechen-Workout steht im Sheet „Mehr“** an erster Stelle, dort wo bis 2.5 die Fokus-Spiele standen. Kein `?mix=rechnen`: Im Training plant `#/workout` ohnehin Rechenspiele | Höchstens drei Zeilen unter der Karte (DESIGN-MOBILE-FIRST) |
+| Heute, Rechenspiele | Zeilen Training und Case Interview | Unter dem Start-Knopf **„Einfach rechnen“** (startet die Empfehlung, `today.training`) neben „Länge ändern“; darunter nur Case Interview | Mit zwei Zeilen scrollte Heute auf 375 × 667. Spiele ist ohnehin in der Tab-Leiste |
+| Workout-Karte | „N Runden · ca. M min“ | Bis drei Runden alle, ab vier die **nächsten zwei und „+N weitere“** (`cardWindow`, `home-data.ts`). Auf niedrigen Telefonen fällt „+N weitere“ weg; die Länge steht schon oben | Drei Runden füllen 390 × 844 genau |
+| Status-Zeile | – | Segmente ab fünf Runden 6 px breit | Runden und Serie bleiben bis 10 Runden in einer Zeile |
+| Profil → Training | Schwerpunkt als drei Optionen, Regler „Workout-Länge“ | Gruppe **Schwerpunkt** als Auswahl aus drei Zeilen mit Satz und Haken; Gruppe „Runden und Aufgaben“ mit **Länge** (im Training wie bisher **Tagesziel**), Schwierigkeit, Rundenlänge, Kategorien | Für drei Segmente sind die Namen zu lang; „Workout-Länge“ brach um |
+| Profil | Rechenprofil mit Kategorien und Wert | Rechenprofil-Karte mit Säulen und „N von M Aufgabentypen sicher“; das jeweils andere Profil als Zeile, die es in einem Sheet öffnet | Ohne neue Unterseite |
+| Start-Frage, Neulinge | Schritt im Einführungs-Dialog | Eigener Dialog **nach der Einwilligung, vor der Begrüßung** (`ui/emphasis-ask.ts`, `app.ts`). Am Ende des Rundgangs bietet die App den Einstufungstest nur bei Training und Rechenspielen an | Die Begrüßung ist seit v13 ein Dialog mit Rundgang, der Schritt-Dialog nur noch der Notfall |
+| Start-Frage, Bestandsnutzer | wie oben | `scheduleEmphasisAsk` nach jedem Zeichnen (wie die Einwilligung): Tab-Startseite, nichts darüber, mit Konto bis 2,5 s auf den ersten Abgleich warten | – |
+| Rundgang und Screenshots | – | Die Tour nimmt den eigenen Schwerpunkt mit (Store-Video: Gehirnjogging), zielt auf `.today-card`. Fixtures: `emph=training\|math\|brain\|none`, `goal=N`; neue Screens `heute-training`, `heute-training-neu`, `heute-rechnen`, `heute-lang`, `schwerpunkt` | – |
+| Nutzungsdaten | `today.mathMix` | `emph.training`, `emph.math`, `emph.brain`, `emph.close`, `today.training`, `today.length`, `sheet.workout`; `sheet.focus` bleibt für ältere Bundles | – |
+
+**Auslieferung:** Der Server für die Nutzungsstatistik (`/api/n`, Pages Function) prüft die Tipp-IDs mit demselben
+Katalog. Website und Live-Update-Manifest gehen im selben Deploy raus. Ein Gerät mit 2.7.0 sendet die neuen IDs also
+erst, wenn der Server sie kennt.

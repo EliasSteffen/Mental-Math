@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
+## [2.7.0] - 2026-12-13
+
+### Du bestimmst, wofür du Calchead nutzt
+
+- Die App fragt einmal, wofür du sie nutzen möchtest: einfach rechnen wie früher, Rechenspiele mit Abwechslung oder ein Workout für den ganzen Kopf. Heute zeigt dann genau das. Ändern kannst du es jederzeit unter Profil → Training.
+- Einfach rechnen: Heute sieht wieder aus wie vor dem großen Update – dein nächster Schritt mit den Säulen deiner Aufgabentypen, „Jetzt üben“, Kategorien, Mini-Case und Mehr. Das Rechen-Workout findest du unter Mehr.
+- Rechenspiele: Dein Workout besteht nur aus Rechnen – Sprint, Kettenrechnen, Schätzen und mehr. Daneben startet „Einfach rechnen“ direkt eine Runde im Training.
+- Wie lang dein Workout ist, stellst du selbst ein: eine bis zehn Runden unter Profil → Training. Das ist zugleich dein Tagesziel – deine Serie hält schon mit einer Runde.
+- Wer vor allem rechnet, sieht im Profil oben sein Rechenprofil und unter Spiele zuerst Rechnen. Gedächtnis, Fokus, Logik, Sprache und Reaktion stehen darunter unter „Mehr fürs Gehirn“.
+
 ## [2.6.1] - 2026-12-10
 
 ### Dein Fortschritt auf allen Geräten

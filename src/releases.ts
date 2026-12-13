@@ -5,6 +5,19 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // v18 Schwerpunkt (docs/PLAN-v18-schwerpunkt.md), nur als Live-Update (keine nativen Änderungen, minNative bleibt
+    // 2.6.0). Ohne highlight: Die Start-Frage erklärt das Neue selbst, „Was ist neu?“ öffnet sich nicht von allein
+    version: '2.7.0', date: '2026-12-13',
+    title: { de: 'Du bestimmst, wofür du Calchead nutzt', en: 'You decide what Calchead is for' },
+    highlights: [
+      { de: 'Die App fragt einmal, wofür du sie nutzen möchtest: einfach rechnen wie früher, Rechenspiele mit Abwechslung oder ein Workout für den ganzen Kopf. Heute zeigt dann genau das. Ändern kannst du es jederzeit unter Profil → Training.', en: 'The app asks once what you want to use it for: plain arithmetic like before, math games with variety, or a workout for your whole brain. Today then shows exactly that. You can change it any time under Profile → Training.' },
+      { de: 'Einfach rechnen: Heute sieht wieder aus wie vor dem großen Update – dein nächster Schritt mit den Säulen deiner Aufgabentypen, „Jetzt üben“, Kategorien, Mini-Case und Mehr. Das Rechen-Workout findest du unter Mehr.', en: 'Plain arithmetic: Today looks like it did before the big update again – your next step with the columns of your task types, “Practice now”, categories, mini case and More. The math workout is under More.' },
+      { de: 'Rechenspiele: Dein Workout besteht nur aus Rechnen – Sprint, Kettenrechnen, Schätzen und mehr. Daneben startet „Einfach rechnen“ direkt eine Runde im Training.', en: 'Math games: your workout is all math – Sprint, Chain calculation, Estimation and more. Next to it, “Just calculate” starts a practice round right away.' },
+      { de: 'Wie lang dein Workout ist, stellst du selbst ein: eine bis zehn Runden unter Profil → Training. Das ist zugleich dein Tagesziel – deine Serie hält schon mit einer Runde.', en: 'You set how long your workout is: one to ten rounds under Profile → Training. That is also your daily goal – one round keeps your streak.' },
+      { de: 'Wer vor allem rechnet, sieht im Profil oben sein Rechenprofil und unter Spiele zuerst Rechnen. Gedächtnis, Fokus, Logik, Sprache und Reaktion stehen darunter unter „Mehr fürs Gehirn“.', en: 'If you mostly do math, your profile shows your math profile at the top, and Games lists Math first. Memory, Focus, Logic, Language and Reaction follow under “More for your brain”.' },
+    ],
+  },
+  {
     // Hotfix als Live-Update (kein App-Store-Release): Sync des Fortschritts in den Einstellungen, Spiele-Feinschliff
     version: '2.6.1', date: '2026-12-10',
     title: { de: 'Dein Fortschritt auf allen Geräten', en: 'Your progress on every device' },
