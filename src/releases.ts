@@ -15,6 +15,7 @@ export const RELEASES: Release[] = [
       { de: 'Rechenspiele: Dein Workout besteht nur aus Rechnen – Sprint, Kettenrechnen, Schätzen und mehr. Daneben startet „Einfach rechnen“ direkt eine Runde im Training.', en: 'Math games: your workout is all math – Sprint, Chain calculation, Estimation and more. Next to it, “Just calculate” starts a practice round right away.' },
       { de: 'Wie lang dein Workout ist, stellst du selbst ein: eine bis zehn Runden unter Profil → Training. Das ist zugleich dein Tagesziel – deine Serie hält schon mit einer Runde.', en: 'You set how long your workout is: one to ten rounds under Profile → Training. That is also your daily goal – one round keeps your streak.' },
       { de: 'Wer vor allem rechnet, sieht im Profil oben sein Rechenprofil und unter Spiele zuerst Rechnen. Gedächtnis, Fokus, Logik, Sprache und Reaktion stehen darunter unter „Mehr fürs Gehirn“.', en: 'If you mostly do math, your profile shows your math profile at the top, and Games lists Math first. Memory, Focus, Logic, Language and Reaction follow under “More for your brain”.' },
+      { de: 'Auf iPhones mit Notch oder Dynamic Island passt Heute jetzt ganz auf den Bildschirm, ohne zu scrollen – auch auf dem iPhone 13 mini.', en: 'On iPhones with a notch or Dynamic Island, Today now fits on the screen without scrolling – including the iPhone 13 mini.' },
     ],
   },
   {

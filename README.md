@@ -144,7 +144,7 @@ Kommt nach dem iOS-Build noch ein Commit dazu, lädt `ios.yml` einen neuen Build
 
 #### App-Store-Videos
 
-`npm run preview:record` (optional `-- de` oder `-- en`) nimmt den Rundgang im Simulator auf und erzeugt unter `marketing/app-store/preview/` die Vorschauvideos nach Apples Vorgaben sowie die Rohbilder für die Screenshots. Braucht Xcode und ffmpeg. Nach Änderungen an der Oberfläche oder den Texten des Rundgangs (`src/features/tour-scripts.ts`) neu aufnehmen. Die Videos lädt man weiter von Hand in App Store Connect hoch; die Screenshots macht `npm run store:screenshots` (siehe [App-Store-Einreichung](#app-store-einreichung-fastlane)).
+`npm run preview:record` (optional `-- de` oder `-- en`) nimmt den Rundgang im Simulator auf und erzeugt unter `marketing/app-store/preview/` die Vorschauvideos nach Apples Vorgaben sowie die Rohbilder für die Screenshots. Braucht Xcode und ffmpeg. Nach Änderungen an der Oberfläche oder den Texten des Rundgangs (`src/features/tour-scripts.ts`) neu aufnehmen. Szenen, Texte und Regeln des Videos: [docs/PROMO-VIDEO.md](docs/PROMO-VIDEO.md). Die Videos lädt man weiter von Hand in App Store Connect hoch; die Screenshots macht `npm run store:screenshots` (siehe [App-Store-Einreichung](#app-store-einreichung-fastlane)).
 
 #### Ohne GitHub Actions (lokal)
 

@@ -13,6 +13,7 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 - Rechenspiele: Dein Workout besteht nur aus Rechnen – Sprint, Kettenrechnen, Schätzen und mehr. Daneben startet „Einfach rechnen“ direkt eine Runde im Training.
 - Wie lang dein Workout ist, stellst du selbst ein: eine bis zehn Runden unter Profil → Training. Das ist zugleich dein Tagesziel – deine Serie hält schon mit einer Runde.
 - Wer vor allem rechnet, sieht im Profil oben sein Rechenprofil und unter Spiele zuerst Rechnen. Gedächtnis, Fokus, Logik, Sprache und Reaktion stehen darunter unter „Mehr fürs Gehirn“.
+- Auf iPhones mit Notch oder Dynamic Island passt Heute jetzt ganz auf den Bildschirm, ohne zu scrollen – auch auf dem iPhone 13 mini.
 
 ## [2.6.1] - 2026-12-10
 
