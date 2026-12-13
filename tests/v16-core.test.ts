@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ACTIVE_DOMAINS, DOMAINS, GAMES, domainOf, gameOfSession, gamesOf, isDomainId, lastPlayed, workoutGamesOf,
+  ACTIVE_DOMAINS, DOMAINS, GAMES, RETIRED_DOMAINS, SOON_DOMAINS, domainOf, gameOfSession, gamesOf, isDomainId, isRetiredGame,
+  lastPlayed, workoutGamesOf,
 } from '../src/core/domains.ts';
 import {
   SPRINT_MAX_LEVEL, nextSprintLevel, sprintCleared, sprintConfig, sprintSpec, updateSprintProgress,
@@ -20,20 +21,31 @@ import type { Attempt } from '../src/types.ts';
 
 // ---------- Bereiche ----------
 
-test('Bereiche: feste Reihenfolge, alle sechs aktiv, jedes Spiel in genau einem Bereich', () => {
+test('Bereiche: feste Reihenfolge; v19 vier aktiv, Sprache und Reaktion ausgemustert; jedes Spiel in genau einem Bereich', () => {
   assert.deepEqual([...DOMAINS], ['rechnen', 'gedaechtnis', 'fokus', 'logik', 'sprache', 'reaktion']);
-  assert.deepEqual([...ACTIVE_DOMAINS], [...DOMAINS]);
+  assert.deepEqual([...ACTIVE_DOMAINS], ['rechnen', 'gedaechtnis', 'fokus', 'logik']);
+  assert.deepEqual([...RETIRED_DOMAINS], ['sprache', 'reaktion']);
+  assert.deepEqual([...SOON_DOMAINS], [], 'ausgemustert heißt nicht „Bald dabei“');
   assert.ok(isDomainId('fokus'));
+  assert.ok(isDomainId('sprache'), 'alte Läufe und Profile mit Sprache bleiben lesbar');
   assert.ok(!isDomainId('mathe'));
   for (const d of ACTIVE_DOMAINS) assert.ok(workoutGamesOf(d).length >= 1, `${d} hat ein Workout-Spiel`);
+  assert.deepEqual(gamesOf('rechnen').map((g) => g.id), ['sprint', 'chain', 'estimate', 'verify', 'compare', 'target', 'parallel']);
+  assert.deepEqual(gamesOf('gedaechtnis').map((g) => g.id), ['digits', 'lights', 'pattern']);
+  assert.deepEqual(gamesOf('fokus').map((g) => g.id), ['grid']);
   assert.deepEqual(gamesOf('logik').map((g) => g.id), ['sequence', 'balance']);
-  assert.deepEqual(gamesOf('sprache').map((g) => g.id), ['anagram', 'opposite']);
-  assert.deepEqual(gamesOf('reaktion').map((g) => g.id), ['flanker', 'gonogo']);
+  assert.deepEqual(gamesOf('sprache'), []);
+  assert.deepEqual(gamesOf('reaktion'), []);
   assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
+  for (const g of ['rings', 'fly', 'vanish', 'chimp', 'seen', 'anagram', 'opposite', 'flanker', 'gonogo'] as const) {
+    assert.ok(isRetiredGame(g), `${g} ausgemustert`);
+  }
+  assert.ok(!isRetiredGame('grid') && !isRetiredGame('sprint') && !isRetiredGame('digits'));
+  // Ausgemusterte Spiele behalten ihren Bereich: alte Runden haben weiter einen Namen und eine Farbe
   assert.equal(domainOf('vanish'), 'gedaechtnis');
   assert.equal(domainOf('rings'), 'fokus');
+  assert.equal(domainOf('flanker'), 'reaktion');
   assert.equal(domainOf('sprint'), 'rechnen');
-  assert.ok(!workoutGamesOf('gedaechtnis').includes('chimp'), 'Schimpanse hat keine Uhr: nicht im Workout');
 });
 
 test('Bereiche: Spiel einer Session und zuletzt gespielt', () => {
@@ -122,38 +134,42 @@ test('Profil: ohne Daten keine Werte, kein schwächster Bereich', () => {
   const p = brainProfile(EMPTY);
   assert.equal(p.overall, null);
   assert.equal(p.weakest, null);
-  assert.deepEqual(p.domains.map((d) => d.domain), [...DOMAINS]);
+  assert.deepEqual(p.domains.map((d) => d.domain), [...ACTIVE_DOMAINS]);
   assert.ok(p.domains.every((d) => d.score === null && d.n === 0));
 });
 
-test('Profil: Fokus und Gedächtnis aus den Leveln, Rechnen aus dem Sprint als Rückfall', () => {
+test('Profil: Fokus aus der Tafel, Gedächtnis aus den Spannen-Spielen, Rechnen aus dem Sprint als Rückfall', () => {
   const p = brainProfile({
     ...EMPTY,
-    focusLevels: { grid: { level: 20, top: 19, rounds: 5 }, rings: { level: 1, top: 0, rounds: 2 }, fly: { level: 9, top: 0, rounds: 0 } },
+    // v19: Ringe, Flug, Verschwinden und Schimpanse sind ausgemustert und zählen nicht mehr
+    focusLevels: { grid: { level: 20, top: 19, rounds: 5 }, rings: { level: 1, top: 0, rounds: 2 }, vanish: { level: 1, top: 0, rounds: 4 } },
     focusChimp: { best: 25, rounds: 3 },
-    gameLevels: { sprint: { level: 1, top: 0, rounds: 1 } },
+    gameLevels: { sprint: { level: 1, top: 0, rounds: 1 }, digits: { level: 20, top: 19, rounds: 2 } },
   });
-  assert.equal(scoreOf(p, 'fokus'), Math.round((100 + 5) / 2), 'Flug ohne Runden zählt nicht');
-  assert.equal(scoreOf(p, 'gedaechtnis'), 100);
+  assert.equal(scoreOf(p, 'fokus'), 100, 'nur die Tafel');
+  assert.equal(scoreOf(p, 'gedaechtnis'), 100, 'Verschwinden und Schimpanse zählen nicht');
+  assert.equal(p.domains.find((d) => d.domain === 'gedaechtnis')?.n, 2);
   assert.equal(scoreOf(p, 'rechnen'), 5);
   assert.equal(p.weakest, 'rechnen');
-  assert.equal(p.overall, Math.round((5 + 100 + 53) / 3));
+  assert.equal(p.overall, Math.round((5 + 100 + 100) / 3));
 });
 
-test('Profil: Logik, Sprache und Reaktion aus den Leveln ihrer Denkspiele', () => {
+test('Profil: Logik aus den Leveln ihrer Denkspiele; Sprache und Reaktion fehlen (v19)', () => {
   const p = brainProfile({
     ...EMPTY,
     gameLevels: {
       sequence: { level: 20, top: 19, rounds: 4 }, balance: { level: 1, top: 0, rounds: 1 },
-      anagram: { level: 5, top: 4, rounds: 0 }, opposite: { level: 1, top: 0, rounds: 2 },
+      anagram: { level: 5, top: 4, rounds: 3 }, opposite: { level: 1, top: 0, rounds: 2 },
       gonogo: { level: 11, top: 10, rounds: 3 },
     },
   });
   assert.equal(scoreOf(p, 'logik'), Math.round((100 + 5) / 2));
-  assert.equal(scoreOf(p, 'sprache'), 5, 'Wortsalat ohne Runden zählt nicht');
-  assert.equal(scoreOf(p, 'reaktion'), levelScore(11));
   assert.equal(p.domains.find((d) => d.domain === 'logik')?.n, 5);
-  assert.equal(p.weakest, 'sprache');
+  assert.equal(scoreOf(p, 'sprache'), null);
+  assert.equal(scoreOf(p, 'reaktion'), null);
+  assert.ok(!p.domains.some((d) => d.domain === 'sprache' || d.domain === 'reaktion'));
+  assert.equal(p.weakest, null, 'nur ein Bereich mit Wert');
+  assert.equal(p.overall, 53);
 });
 
 test('Profil: Rechnen aus den Kategorie-Scores', () => {
@@ -170,7 +186,7 @@ test('Profil: Rechnen aus den Kategorie-Scores', () => {
 
 type Scores = Partial<Record<(typeof DOMAINS)[number], number | null>>;
 function profileOf(scores: Scores) {
-  const domains = DOMAINS.map((d) => ({ domain: d, score: scores[d] ?? null, n: 1 }));
+  const domains = ACTIVE_DOMAINS.map((d) => ({ domain: d, score: scores[d] ?? null, n: 1 }));
   const scored = domains.filter((d) => d.score !== null) as { domain: (typeof DOMAINS)[number]; score: number }[];
   const weakest = scored.length >= 2 ? scored.reduce((a, b) => (b.score < a.score ? b : a)).domain : null;
   return { overall: null, domains, weakest };
@@ -204,17 +220,18 @@ test('Workout: gleicher Tag, gleicher Plan; Bereiche und Reihenfolge wechseln ü
     for (const r of plan.rounds) seen.add(r.domain);
   }
   assert.ok(orders.size >= 6, `mehrere Pläne (${orders.size})`);
-  assert.equal(seen.size, DOMAINS.length, 'über die Tage kommt jeder Bereich dran');
+  assert.equal(seen.size, ACTIVE_DOMAINS.length, 'über die Tage kommt jeder Bereich dran');
 });
 
 test('Workout: am längsten nicht gespielte Bereiche zuerst', () => {
   const now = 1_000_000;
-  const last = { sprint: now, grid: now - 1, vanish: now - 2, sequence: now - 3 }; // Sprache und Reaktion nie
+  const last = { sprint: now, grid: now - 1, digits: now - 2 }; // Logik nie
   assert.equal(domainLastPlayed('rechnen', last), now);
-  assert.equal(domainLastPlayed('sprache', last), -Infinity);
+  assert.equal(domainLastPlayed('logik', last), -Infinity);
+  assert.equal(domainLastPlayed('gedaechtnis', { vanish: now }), -Infinity, 'ausgemusterte Spiele zählen nicht');
   for (const day of days('03')) {
     const plan = planWorkout(input({ day, lastPlayed: last }));
-    assert.deepEqual(new Set(plan.rounds.map((r) => r.domain)), new Set(['sprache', 'reaktion', 'logik']));
+    assert.deepEqual(new Set(plan.rounds.map((r) => r.domain)), new Set(['logik', 'gedaechtnis', 'fokus']));
   }
 });
 
@@ -222,7 +239,7 @@ test('Workout: schwächster Bereich ist dabei – erst ab Abstand 8; mit Ziel Ca
   assert.equal(extraDomain(profileOf({ rechnen: 60, gedaechtnis: 53, fokus: 55 })), null);
   assert.equal(extraDomain(profileOf({ rechnen: 60, gedaechtnis: 60 - EXTRA_ROUND_GAP, fokus: 55 })), 'gedaechtnis');
   assert.equal(extraDomain(profileOf({ rechnen: 60 })), null, 'ein Wert reicht nicht');
-  const recent = { vanish: 99, chimp: 99 }; // Gedächtnis gerade gespielt: ohne Extra wäre es nicht dabei
+  const recent = { digits: 99, lights: 99, pattern: 99 }; // Gedächtnis gerade gespielt: ohne Extra wäre es nicht dabei
   for (const day of days('04', 20)) {
     const plan = planWorkout(input({ day, lastPlayed: recent, profile: profileOf({ rechnen: 70, gedaechtnis: 40, fokus: 60 }) }));
     assert.equal(plan.extra, 'gedaechtnis');
@@ -244,11 +261,13 @@ test('Workout: Bereichswahl hält die Regeln für jeden Zufall', () => {
 });
 
 test('Workout: im Bereich das am längsten nicht gespielte Spiel', () => {
-  assert.deepEqual(gamesByStaleness('fokus', {}), ['grid', 'rings', 'fly']);
-  assert.deepEqual(gamesByStaleness('fokus', { grid: 30, rings: 10 }), ['fly', 'rings', 'grid']);
-  assert.deepEqual(gamesByStaleness('reaktion', { flanker: 5 }), ['gonogo', 'flanker']);
-  const plan = planWorkout(input({ profile: profileOf({ rechnen: 70, gedaechtnis: 70, fokus: 20 }), lastPlayed: { grid: 30, rings: 10 } }));
-  assert.deepEqual(plan.rounds.filter((r) => r.domain === 'fokus').map((r) => r.game), ['fly']);
+  assert.deepEqual(gamesByStaleness('fokus', {}), ['grid']);
+  assert.deepEqual(gamesByStaleness('logik', {}), ['sequence', 'balance']);
+  assert.deepEqual(gamesByStaleness('logik', { sequence: 30, balance: 10 }), ['balance', 'sequence']);
+  assert.deepEqual(gamesByStaleness('gedaechtnis', { digits: 5 }), ['lights', 'pattern', 'digits']);
+  assert.deepEqual(gamesByStaleness('reaktion', {}), [], 'ausgemustert: keine Spiele');
+  const plan = planWorkout(input({ profile: profileOf({ rechnen: 70, gedaechtnis: 70, logik: 20 }), lastPlayed: { sequence: 30, balance: 10 } }));
+  assert.deepEqual(plan.rounds.filter((r) => r.domain === 'logik').map((r) => r.game), ['balance']);
 });
 
 test('Workout: Sprint übt die schwächste Kategorie, mit Ziel Case eine Case-Kategorie', () => {
@@ -285,7 +304,7 @@ test('Workout-Lauf: Profil beim Start und übersprungene Runden überstehen das 
   const profile = profileOf({ rechnen: 60, gedaechtnis: null, fokus: 40 });
   const plan = planWorkout(input({ profile }));
   let run = startRun(plan, { ...profile, overall: 50 });
-  assert.deepEqual(run.start, { overall: 50, domains: { rechnen: 60, gedaechtnis: null, fokus: 40, logik: null, sprache: null, reaktion: null } });
+  assert.deepEqual(run.start, { overall: 50, domains: { rechnen: 60, gedaechtnis: null, fokus: 40, logik: null } });
   run = recordRound(run, { game: plan.rounds[0]!.game, from: 3, to: 3, correct: 0, n: 0, skipped: true });
   run = recordRound(run, { game: plan.rounds[1]!.game, from: 3, to: 4, correct: 9, n: 9 });
   assert.equal(playedRounds(run), 1);

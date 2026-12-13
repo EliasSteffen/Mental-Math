@@ -382,7 +382,7 @@
     transition:var(--press-transition), opacity var(--dur-state) var(--ease-out);
   }
   /* Nur Ziffern (Zahlen merken): „Prüfen“ über 3 Zeilen, die 0 über 3 Spalten */
-  .numpad.is-digits .numpad-check { grid-row:span 3; }
+  .numpad.is-digits .numpad-check, .numpad.is-nosign .numpad-check { grid-row:span 3; }
   .numpad.is-digits .numpad-key.is-wide { grid-column:span 3; }
   .numpad-check:disabled { opacity:.45; cursor:default; }
   .numpad-check:disabled:active { transform:none; filter:none; }

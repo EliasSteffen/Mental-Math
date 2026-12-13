@@ -116,7 +116,8 @@ export function playDrill(o: DrillPlayOptions): () => void {
   const head = focusHead({
     closeLabel: t('drill.abort'),
     onClose: confirmExit,
-    title: o.title ?? `${drillTitle(o.game)} · ${t('common.levelN', { n: spec.level })}`,
+    // v19: nur der Name – mit „· Level n“ brach der Titel neben Punkten und Uhr ab („Zahlen merken · Le…“)
+    title: o.title ?? drillTitle(o.game),
     children: [score, h('p', { class: 'play-time' }, h('span', { class: 'sr-only' }, `${t('drill.timeLeft')} `), secs)],
   });
   head.append(line.el);

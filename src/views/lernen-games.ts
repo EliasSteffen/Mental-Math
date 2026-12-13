@@ -4,7 +4,7 @@
 // Ein Spiel erscheint hier, sobald es in GUIDED steht und Texte in i18n/locales/*/wissen.ts hat (seit B2 auch die
 // Denkspiele aus Logik, Sprache und Reaktion, seit v17 alle Denkspiele inklusive Gedächtnis und Rechnen).
 import type { DrillGame, FocusGame, Settings } from '../types.ts';
-import { ACTIVE_DOMAINS, gamesOf, domainOf, type DomainId, type GameInfo } from '../core/domains.ts';
+import { ACTIVE_DOMAINS, gamesOf, domainOf, isRetiredGame, type DomainId, type GameInfo } from '../core/domains.ts';
 import { FOCUS_MAX_LEVEL, NEW_PROGRESS } from '../core/focus.ts';
 import { DRILL_GAMES, DRILL_MAX_LEVEL, NEW_DRILL, drillDurationS, drillKind, isDrillGame } from '../core/drill.ts';
 import { getSettings } from '../data/storage.ts';
@@ -20,7 +20,9 @@ import { domainName, gameSub, gameTitle, gameValue } from './game-info.ts';
 /** Spiele mit Erklärseite (Fokus-, Gedächtnis- und Denkspiele). Die Reihenfolge in der Liste kommt aus GAMES. */
 type GuidedGame = FocusGame | DrillGame;
 export const GUIDED: readonly GuidedGame[] = ['vanish', 'chimp', 'grid', 'rings', 'fly', ...DRILL_GAMES];
-const isGuided = (x: unknown): x is GuidedGame => typeof x === 'string' && (GUIDED as readonly string[]).includes(x);
+/** v19: Ausgemusterte Spiele haben keine Erklärseite mehr (alte Links führen zur Liste). */
+const isGuided = (x: unknown): x is GuidedGame =>
+  typeof x === 'string' && (GUIDED as readonly string[]).includes(x) && !isRetiredGame(x as GuidedGame);
 const ARTICLE = 'training';
 
 export type LearnPick = { kind: 'game'; game: GuidedGame } | { kind: 'article' };
@@ -140,7 +142,7 @@ function articleNodes(back: boolean): HTMLElement[] {
     group(t('wissen.calcheadTitle'), card([text(t('wissen.calchead1')), text(t('wissen.calchead2')), text(t('wissen.calchead3'))])),
     fold({
       label: t('wissen.sourcesTitle'),
-      children: [h('ul', { class: 'method-list learn-sources' }, [1, 2, 3, 4, 5].map((i) => h('li', null, t(`wissen.source${i}`))))],
+      children: [h('ul', { class: 'method-list learn-sources' }, [1, 2, 3, 4].map((i) => h('li', null, t(`wissen.source${i}`))))],
     }),
   ].filter((x): x is HTMLElement => x !== null);
 }

@@ -2,6 +2,8 @@
 // 7 8 9 ⌫ / 4 5 6 ± / 1 2 3 [Prüfen, 2 Zeilen] / , 0 000. Nur Ziffern (Zahlen merken): 7 8 9 ⌫ / 4 5 6 [Prüfen,
 // 3 Zeilen] / 1 2 3 / [0, 3 Spalten]. Es schreibt in ein echtes <input inputmode="none">, damit Tastatur und
 // Screenreader weiter funktionieren.
+// v19 (docs/PLAN-v19-aufgaben.md): Ein Tastenfeld zeigt nur Tasten, die die Aufgabe braucht. 'whole' (ganze Zahlen ab 0:
+// Zahlenfolgen, Waage, Kette) wie „Nur Ziffern“, aber mit Tausenderpunkten; 'positive' (Schätzen) ohne ±.
 import { h, appendChildren } from './dom.ts';
 import { icon } from './kit.ts';
 import { haptic } from './fx.ts';
@@ -31,7 +33,14 @@ export interface NumpadOptions {
    * angehängt, führende Nullen bleiben.
    */
   digitsOnly?: boolean;
+  /**
+   * v19: Welche Zahlen die Aufgabe als Antwort hat. 'full' (Standard): alle Tasten. 'whole': ganze Zahlen ≥ 0 – ohne ±,
+   * Komma und „000“, die 0 breit. 'positive': positive Zahlen mit Komma und „000“, ohne ±.
+   */
+  keys?: NumpadKeys;
 }
+
+export type NumpadKeys = 'full' | 'whole' | 'positive';
 
 export interface Numpad {
   el: HTMLElement;
@@ -62,7 +71,7 @@ function compose(neg: boolean, body: string): string {
   return `${neg ? '−' : ''}${grouped}${frac === undefined ? '' : dec + frac}`;
 }
 
-export function numpad({ input, onSubmit, layout = 'calculator', submitLabel = t('common.check'), digitsOnly = false }: NumpadOptions): Numpad {
+export function numpad({ input, onSubmit, layout = 'calculator', submitLabel = t('common.check'), digitsOnly = false, keys = 'full' }: NumpadOptions): Numpad {
   const { dec } = separators();
 
   /** Feldinhalt ersetzen (null = nichts zu tun) */
@@ -113,12 +122,16 @@ export function numpad({ input, onSubmit, layout = 'calculator', submitLabel = t
   const rows = layout === 'phone'
     ? [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
     : [['7', '8', '9'], ['4', '5', '6'], ['1', '2', '3']];
-  const grid = h('div', { class: `numpad${digitsOnly ? ' is-digits' : ''}`, role: 'group', 'aria-label': t('common.keypad') });
+  const wideZero = digitsOnly || keys === 'whole';
+  const noSign = wideZero || keys === 'positive';
+  const grid = h('div', { class: `numpad${wideZero ? ' is-digits' : ''}${noSign ? ' is-nosign' : ''}`, role: 'group', 'aria-label': t('common.keypad') });
   const back = key(icon('backspace', 24), 'is-aux', actions.back, t('common.keyDelete'));
-  if (digitsOnly) {
+  if (noSign) {
+    // Ohne ±: Prüfen über drei Zeilen; unten die breite 0 (ganze Zahlen) bzw. Komma, 0 und „000“
     const zero = d('0');
-    zero.classList.add('is-wide');
-    appendChildren(grid, [...rows[0]!.map(d), back, ...rows[1]!.map(d), submit, ...rows[2]!.map(d), zero]);
+    if (wideZero) zero.classList.add('is-wide');
+    const bottom = wideZero ? [zero] : [key(dec, 'num', actions.comma, t('common.keyComma')), zero, key('000', 'num is-zeros', actions.zeros, t('common.keyZeros'))];
+    appendChildren(grid, [...rows[0]!.map(d), back, ...rows[1]!.map(d), submit, ...rows[2]!.map(d), ...bottom]);
     return { el: grid, submit };
   }
   appendChildren(grid, [

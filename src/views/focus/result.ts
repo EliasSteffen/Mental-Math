@@ -48,8 +48,8 @@ function levelInsight(o: { from: number; to: number; cleared: boolean; misses: n
 export interface ResultActions {
   /** Nächste Runde derselben Spielart (mit dem neuen Level) */
   onNext: () => void;
-  /** Zurück zur Wahl der Spielart */
-  onLaunch: () => void;
+  /** Zurück zur Wahl der Spielart (v19: ohne, seit nur die Tafel bleibt – dann kein Knopf) */
+  onLaunch?: () => void;
   /** Ziel von „Fertig“ (Standard Heute; v16: aus Spiele gestartet → der Bereich) */
   doneHref?: string;
 }
@@ -93,9 +93,11 @@ export function renderResult(play: FocusPlay, { onNext, onLaunch, doneHref = '#/
 
   const resultDock = playDock(
     button({ label: t('focus.nextRound'), meta: t('common.levelN', { n: after.level }), kind: 'primary', icon: 'play', full: true, onClick: onNext }),
-    h('div', { class: 'play-dock-row' },
-      button({ label: t('focus.pickGame'), icon: 'grid', onClick: onLaunch }),
-      button({ label: t('focus.done'), href: doneHref })));
+    onLaunch
+      ? h('div', { class: 'play-dock-row' },
+        button({ label: t('focus.pickGame'), icon: 'grid', onClick: onLaunch }),
+        button({ label: t('focus.done'), href: doneHref }))
+      : button({ label: t('focus.done'), href: doneHref, full: true }));
   // Ein letzter Tipp aufs Spielfeld träfe sonst gleich „Weiter“; Enter gilt sofort
   tapGuard(resultDock);
 

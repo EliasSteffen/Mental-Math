@@ -5,6 +5,10 @@ import type { Rng } from '../numbers.ts';
 import { task, lv, decHint, placesHint, pctHint, UNIT_VALUE, bigStr } from './helpers.ts';
 import type { Gen } from './helpers.ts';
 
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+/** Zähler 1 … d−1, mit denen n/d gekürzt ist. */
+export const reducedNumerators = (d: number): number[] => Array.from({ length: d - 1 }, (_, i) => i + 1).filter((n) => gcd(n, d) === 1);
+
 export const fracGen: Record<string, Gen> = {
   'frac.topct': (rng: Rng, L: Level): Task => {
     const [n, d] = pick(lv(L, [
@@ -26,7 +30,9 @@ export const fracGen: Record<string, Gen> = {
     });
   },
   'frac.of': (rng: Rng, L: Level): Task => {
-    const d = pick(lv(L, [2, 3, 4, 5, 10], [3, 4, 5, 6, 8, 12, 25], [6, 7, 8, 9, 12, 15, 25]), rng), n = randInt(1, d - 1, rng);
+    // v19: nur gekürzte Brüche („8/12 von 192“ ist 2/3 von 192 – kein Mensch schreibt so)
+    const d = pick(lv(L, [2, 3, 4, 5, 10], [3, 4, 5, 6, 8, 12, 25], [6, 7, 8, 9, 12, 15, 25]), rng);
+    const n = pick(reducedNumerators(d), rng);
     const y = d * randInt(lv(L, 2, 3, 8), lv(L, 20, 60, 99), rng) * (L === 3 ? pick([1, 10], rng) : L === 1 ? 1 : pick([1, 10], rng));
     return task('frac.of', { params: { n, d, y }, prompt: t('core.p.frac_of', { n, d, y: fmt(y) }), expected: (n * y) / d });
   },

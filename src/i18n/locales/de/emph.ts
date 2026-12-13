@@ -11,7 +11,7 @@ export const emph = {
   math: 'Rechnen mit Abwechslung',
   mathSub: 'Ein Workout aus Rechenspielen: Sprint, Kette, Schätzen und mehr.',
   brain: 'Den ganzen Kopf fit halten',
-  brainSub: 'Ein Workout aus Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion.',
+  brainSub: 'Ein Workout aus Rechnen, Gedächtnis, Fokus und Logik.',
   // Profil → Training
   setting: 'Schwerpunkt',
   trainingShort: 'Training',
@@ -33,7 +33,7 @@ export const emph = {
   mathReasonCase: 'Sprint mit Business und Exhibits und Schätzen – passend zu deinem Ziel Case Interview.',
   // Spiele
   moreBrain: 'Mehr fürs Gehirn',
-  moreBrainSub: 'Gedächtnis, Fokus, Logik, Sprache und Reaktion – jederzeit einzeln spielbar.',
+  moreBrainSub: 'Gedächtnis, Fokus und Logik – jederzeit einzeln spielbar.',
   // Profil
   mathProfile: 'Rechenprofil',
   mathProfileEmpty: 'Nach deinen ersten Runden siehst du hier, wie sicher du in jeder Kategorie bist.',

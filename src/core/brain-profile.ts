@@ -3,6 +3,9 @@
 // Gedächtnis aus den Leveln der Spiele, Logik, Sprache und Reaktion aus den Leveln ihrer Denkspiele (core/drill.ts). Perzentile („besser als N %“) liefert später der Server – hier gibt es keine.
 // v17 (docs/PLAN-v17-gedaechtnis-mix-rechnen.md §2.7, §4.8): Gedächtnis über sechs Spiele; Rechnen =
 // (2 × Kategoriewert + Mittel der Level-Werte der Rechenspiele mit Leiter) / 3, ohne Kategoriewert nur die Level.
+// v19 (docs/PLAN-v19-aufgaben.md): Es zählen nur Spiele, die die App noch anbietet – Fokus = Tafel, Gedächtnis = Zahlen
+// merken, Leuchtfolge, Muster merken. Level ausgemusterter Spiele bleiben gespeichert, gehen aber nicht mehr ein: Ein Wert,
+// den man durch Spielen nicht mehr ändern kann, wäre kein Profil.
 import type { Attempt, CategoryId, ChimpStats, DrillGame, FocusProgressMap, GameProgressMap } from '../types.ts';
 import { activeCategories } from './catalog.ts';
 import { categoryStats } from './scoring.ts';
@@ -78,8 +81,11 @@ function rechnen(p: ProfileInput): DomainScore {
   return { domain: 'rechnen', score: lv, n: rounds };
 }
 
+/** v19: Fokus-Spiele mit Leiter, die ins Profil eingehen (Ringe und Flug sind ausgemustert). */
+export const FOCUS_SCORED = ['grid'] as const;
+
 function fokus(p: ProfileInput): DomainScore {
-  const played = (['grid', 'rings', 'fly'] as const).map((g) => p.focusLevels[g]).filter((x) => x && x.rounds > 0);
+  const played = FOCUS_SCORED.map((g) => p.focusLevels[g]).filter((x) => x && x.rounds > 0);
   return {
     domain: 'fokus',
     score: mean(played.map((x) => levelScore(x?.level ?? 1))),
@@ -89,8 +95,8 @@ function fokus(p: ProfileInput): DomainScore {
 
 /** Rechenspiele mit Level-Leiter (v17): Sprint und die fünf Formate. */
 export const MATH_LADDER_GAMES = ['sprint', 'chain', 'estimate', 'verify', 'compare', 'target'] as const;
-/** v17: Gedächtnis-Spiele mit Leiter in gameLevels (Verschwinden steht in focusLevels, der Schimpanse hat einen Rekord). */
-export const MEMORY_DRILLS: readonly DrillGame[] = ['digits', 'lights', 'pattern', 'seen'];
+/** Gedächtnis-Spiele mit Leiter in gameLevels. v19: ohne Schon gesehen?, Verschwinden und Schimpanse (ausgemustert). */
+export const MEMORY_DRILLS: readonly DrillGame[] = ['digits', 'lights', 'pattern'];
 
 /** Kategoriewert: Mittel der Skill-Scores der aktiven Kategorien mit Versuchen, sonst null. */
 export function categoryValue(attempts: readonly Attempt[], enabled: CategoryId[] | null): number | null {
@@ -100,14 +106,10 @@ export function categoryValue(attempts: readonly Attempt[], enabled: CategoryId[
 function gedaechtnis(p: ProfileInput): DomainScore {
   const parts: number[] = [];
   let n = 0;
-  const vanish = p.focusLevels.vanish;
-  if (vanish && vanish.rounds > 0) { parts.push(levelScore(vanish.level)); n += vanish.rounds; }
   for (const g of MEMORY_DRILLS) {
     const x = p.gameLevels[g];
     if (x && x.rounds > 0) { parts.push(levelScore(x.level)); n += x.rounds; }
   }
-  const chimp = p.focusChimp.rounds > 0 ? chimpScore(p.focusChimp.best) : null;
-  if (chimp !== null) { parts.push(chimp); n += p.focusChimp.rounds; }
   return { domain: 'gedaechtnis', score: mean(parts), n };
 }
 

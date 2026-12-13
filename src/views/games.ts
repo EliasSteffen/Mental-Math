@@ -7,7 +7,7 @@
 import type { Settings } from '../types.ts';
 import { activeCategories } from '../core/catalog.ts';
 import { categoryStats } from '../core/scoring.ts';
-import { ACTIVE_DOMAINS, DOMAINS, gamesOf, isActiveDomain, lastPlayed, type DomainId, type GameInfo } from '../core/domains.ts';
+import { ACTIVE_DOMAINS, SOON_DOMAINS, gamesOf, lastPlayed, type DomainId, type GameInfo } from '../core/domains.ts';
 import { scoreOf, type BrainProfile } from '../core/brain-profile.ts';
 import { gamesByStaleness } from '../core/workout.ts';
 import { isMathFirst } from '../core/emphasis.ts';
@@ -112,7 +112,7 @@ function friendsSection(): HTMLElement {
 }
 
 function soonSection(): HTMLElement | null {
-  const soon = DOMAINS.filter((d) => !isActiveDomain(d));
+  const soon = SOON_DOMAINS;
   if (soon.length === 0) return null;
   return h('section', { class: 'games-soon', 'aria-label': t('brain.comingSoon') },
     h('h2', { class: 'group-title' }, t('brain.comingSoon')),
@@ -160,7 +160,6 @@ export function renderDomain(d: DomainId): void {
       score === null ? null : h('span', { class: 'dom-score-max' }, ` / 100`)),
     score === null ? h('p', { class: 'fk-body' }, t('brain.scoreNoneText')) : progressBar(score, { label: t('brain.scoreOf', { n: score }) }),
     h('p', { class: 'fk-body dom-score-explain' }, t(`brain.scoreExplain.${d}`)),
-    h('p', { class: 'dom-score-soon' }, t('brain.compareSoon')),
   ], { label: domainName(d), class: `fk-card dom-score-card dom-${d}` });
 
   const rows = gamesOf(d).map((g) => {

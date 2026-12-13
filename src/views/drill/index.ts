@@ -146,8 +146,8 @@ export function renderDrill(game: DrillGame): void {
         h('header', { class: 'play-result-head' },
           h('p', { class: 'play-result-sub' }, t('drill.meta', { domain: t(`brain.domain.${domain}`), n: spec.level, s: drillDurationS(game) })),
           title,
-          h('p', { class: 'play-result-meta' }, t(`drill.${game}.intro`))),
-        insight({ icon: 'target', tone: 'accent', title: t('drill.goalTitle'), text: drillGoalText(spec) }),
+          h('p', { class: 'play-result-meta' }, t(`drill.${game}.intro`)),
+          h('p', { class: 'play-goal' }, drillGoalText(spec))),
         FREE_PRACTICE[game] ? h('p', { class: 'drill-free' }, h('a', { href: FREE_PRACTICE[game] }, t('drill.freePractice'))) : null),
       playDock(start),
     ]);

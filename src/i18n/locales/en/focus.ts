@@ -14,7 +14,7 @@ export const focus: Record<keyof typeof De, string> = {
   gameFly: 'Flight',
   gameVanish: 'Vanish',
   gameChimp: 'Chimp',
-  gameGridSub: 'The numbers stay put.',
+  gameGridSub: 'Find the numbers in order',
   gameRingsSub: 'Rings turn against each other.',
   gameFlySub: 'The numbers drift around.',
   gameVanishSub: 'The numbers vanish one after another.',

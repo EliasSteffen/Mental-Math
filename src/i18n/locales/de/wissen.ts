@@ -26,7 +26,7 @@ export const wissen = {
   tipTitle: 'Tipp',
   claimTitle: 'Was das Spiel übt',
   ladder: 'Das Level stellst du nicht ein. Alle Zahlen gefunden: ein Level höher, bis Level 8 sogar zwei, wenn du ohne Fehlgriff in der halben Zeit fertig bist. Mindestens drei Viertel gefunden: Das Level bleibt. Weniger: ein Level zurück. Zu viele Fehlgriffe halten dich auf dem Level, auch wenn du alle findest.',
-  'claim.fokus': 'Mit Übung findest du Zahlen schneller und behältst bewegte Ziele besser im Blick – in genau diesen Spielen. Dass sich das auf Konzentration im Alltag überträgt, ist nicht belegt. Nimm es als Aufwärmen für den Kopf.',
+  'claim.fokus': 'Mit Übung findest du Zahlen schneller – in genau diesem Spiel. Dass sich das auf Konzentration im Alltag überträgt, ist nicht belegt. Nimm es als Aufwärmen für den Kopf.',
   'claim.gedaechtnis': 'Mit Übung merkst du dir mehr Plätze und mehr Zahlen – in genau diesen Spielen. Übersichtsarbeiten zeigen: Training des Arbeitsgedächtnisses verbessert vor allem die geübte Aufgabe, nicht Rechnen, Lesen oder Konzentration im Alltag.',
   ladderDrill: 'Das Level stellst du nicht ein. Ziel in {s} Sekunden erreicht und höchstens ein Fünftel davon falsch (mindestens 2 Fehler sind erlaubt): ein Level höher. Mindestens 70 % des Ziels: Das Level bleibt. Weniger: ein Level zurück.',
   'claim.logik': 'Mit Übung erkennst du Regeln in Zahlenreihen schneller und löst Waagen sicherer – in genau diesen Spielen. Ob Training das schlussfolgernde Denken allgemein verbessert, ist umstritten; gut belegt ist vor allem der Übungseffekt in der geübten Aufgabe.',
@@ -126,7 +126,6 @@ export const wissen = {
   source2: 'Simons et al. (2016), Psychological Science in the Public Interest 17(3): Übersicht zu Brain-Training.',
   source3: 'Sala & Gobet (2019), Trends in Cognitive Sciences 23(1): Meta-Analysen zum Ferntransfer.',
   source4: 'Melby-Lervåg & Hulme (2013), Developmental Psychology 49(2): Meta-Analyse zum Arbeitsgedächtnis-Training.',
-  source5: 'Inoue & Matsuzawa (2007), Current Biology 17(23): Zahlengedächtnis bei Schimpansen.',
   // v17: Gedächtnis- und Rechen-Spiele je Gruppe aus drill-*.ts
   ...wissenSpan,
   ...wissenSeen,

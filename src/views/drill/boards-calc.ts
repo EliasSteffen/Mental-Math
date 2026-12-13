@@ -163,6 +163,7 @@ function estimateBoard(ctx: DrillCtx): DrillBoard {
     skip: (rev: string) => ctx.skip?.(rev),
   }, {
     live: false,
+    keys: 'positive',
     reveal: (n) => reveal(n),
     accepts(given) {
       lastGiven = given;

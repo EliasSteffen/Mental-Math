@@ -2,7 +2,7 @@
 // Anpassen eines angefangenen Laufs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOMAINS, domainOf, type GameId } from '../src/core/domains.ts';
+import { ACTIVE_DOMAINS, DOMAINS, domainOf, workoutGamesOf, type GameId } from '../src/core/domains.ts';
 import { derivedEmphasis, emphasisAskStep, emphasisOf, isMathFirst, workoutDomains, workoutModeOf, type EmphasisAskInput } from '../src/core/emphasis.ts';
 import {
   MAX_WORKOUT_ROUNDS, WORKOUT_ROUNDS, appendMixRound, clampRounds, nextMixRound, nextSprintCategory, parseRun, planWorkout,
@@ -14,7 +14,7 @@ import { cardWindow, modeRows } from '../src/views/home-data.ts';
 
 type Scores = Partial<Record<(typeof DOMAINS)[number], number | null>>;
 function profileOf(scores: Scores) {
-  const domains = DOMAINS.map((d) => ({ domain: d, score: scores[d] ?? null, n: 1 }));
+  const domains = ACTIVE_DOMAINS.map((d) => ({ domain: d, score: scores[d] ?? null, n: 1 }));
   const scored = domains.filter((d) => d.score !== null) as { domain: (typeof DOMAINS)[number]; score: number }[];
   const weakest = scored.length >= 2 ? scored.reduce((a, b) => (b.score < a.score ? b : a)).domain : null;
   return { overall: null, domains, weakest };
@@ -25,6 +25,14 @@ const mixIn = (over: Partial<MixInput> = {}): MixInput => ({
 const planIn = (over: Partial<PlanInput> = {}): PlanInput => ({ day: '2026-12-14', ...mixIn(), ...over });
 const DAYS = Array.from({ length: 30 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
 const ses = (...modes: string[]) => modes.map((mode) => ({ mode }));
+
+/** v19: Spiele wiederholen sich in einem Bereich erst, wenn er keine neuen mehr hat (Fokus hat nur die Tafel). */
+function assertFreshGames(rounds: readonly { domain: (typeof DOMAINS)[number]; game: GameId }[], msg: string): void {
+  for (const d of new Set(rounds.map((r) => r.domain))) {
+    const games = rounds.filter((r) => r.domain === d).map((r) => r.game);
+    assert.equal(new Set(games).size, Math.min(games.length, workoutGamesOf(d).length), `${msg}: ${d} ${games.join(',')}`);
+  }
+}
 
 /* ---------- Schwerpunkt ---------- */
 
@@ -45,7 +53,8 @@ test('Geltender Schwerpunkt: Wahl vor Ableitung; Workout-Modus und Bereiche', ()
   assert.equal(workoutModeOf('math'), 'math');
   assert.equal(workoutModeOf('brain'), 'brain');
   assert.deepEqual(workoutDomains('math'), ['rechnen']);
-  assert.deepEqual([...workoutDomains('brain')], [...DOMAINS]);
+  assert.deepEqual([...workoutDomains('brain')], [...ACTIVE_DOMAINS]);
+  assert.ok(!workoutDomains('brain').includes('sprache') && !workoutDomains('brain').includes('reaktion'), 'v19 ausgemustert');
   assert.equal(isMathFirst('training'), true);
   assert.equal(isMathFirst('brain'), false);
 });
@@ -101,10 +110,9 @@ test('Gehirnjogging: N Runden, jeder Bereich vor dem zweiten Durchgang, Spiele v
       assert.equal(plan.rounds.length, n);
       assert.equal(plan.base, n);
       const domains = plan.rounds.map((r) => r.domain);
-      const firstPass = domains.slice(0, Math.min(n, DOMAINS.length));
+      const firstPass = domains.slice(0, Math.min(n, ACTIVE_DOMAINS.length));
       assert.equal(new Set(firstPass).size, firstPass.length, `${day} ${n}: erster Durchgang ohne Doppel`);
-      const games = plan.rounds.map((r) => r.game);
-      assert.equal(new Set(games).size, games.length, `${day} ${n}: jedes Spiel höchstens einmal`);
+      assertFreshGames(plan.rounds, `${day} ${n}`);
       for (let i = 1; i < domains.length; i++) assert.notEqual(domains[i], domains[i - 1], `${day} ${n}: ${domains.join(',')}`);
       for (const r of plan.rounds) assert.equal(domainOf(r.game), r.domain);
     }
@@ -120,7 +128,7 @@ test('Rechen-Workout: nur Rechnen, verschiedene Rechenspiele, erst dann Wiederho
       assert.equal(plan.rounds.length, n);
       assert.ok(plan.rounds.every((r) => r.domain === 'rechnen'));
       const games = plan.rounds.map((r) => r.game);
-      assert.equal(new Set(games).size, Math.min(n, 6), `${day} ${n}: ${games.join(',')}`);
+      assert.equal(new Set(games).size, Math.min(n, workoutGamesOf('rechnen').length), `${day} ${n}: ${games.join(',')}`);
       for (let i = 1; i < games.length; i++) assert.notEqual(games[i], games[i - 1], 'kein Spiel zweimal hintereinander');
       assert.ok(!games.includes('parallel' as GameId), 'Parallel hat keine Leiter');
     }
@@ -166,8 +174,7 @@ test('Länger: Runden kommen dazu, die gespielten bleiben; kürzer: nur ungespie
   assert.equal(longer.plan.rounds.length, 6);
   assert.deepEqual(longer.plan.rounds.slice(0, 3), plan.rounds, 'geplante Runden bleiben');
   assert.deepEqual(longer.results, run.results);
-  const games = longer.plan.rounds.map((r) => r.game);
-  assert.equal(new Set(games).size, 6, 'neue Runden mit anderen Spielen');
+  assertFreshGames(longer.plan.rounds, 'neue Runden mit anderen Spielen');
   run = recordRound(run, { game: plan.rounds[1]!.game, from: 1, to: 1, correct: 5, n: 6 });
   const shorter = resizeRun(run, 1, mixIn());
   assert.equal(shorter.plan.base, 2, 'nie unter die gespielten Runden');

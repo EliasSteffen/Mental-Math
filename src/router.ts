@@ -16,7 +16,7 @@ import { renderWorkout } from './views/workout.ts'; // v16
 import { renderSprint } from './views/sprint.ts'; // v16
 import { renderDrill } from './views/drill/index.ts'; // v16 B2: Denkspiele
 import { isDrillGame } from './core/drill.ts'; // v16 B2
-import { isActiveDomain, isDomainId, type DomainId } from './core/domains.ts'; // v16
+import { isActiveDomain, isDomainId, isRetiredGame, type DomainId } from './core/domains.ts'; // v16
 import { isFocusGame } from './core/focus.ts'; // v16
 import type { DrillGame, FocusGame } from './types.ts';
 import { renderCustom } from './views/custom.ts';
@@ -246,11 +246,12 @@ function parseRoute(): Route {
   if (p0 === 'chain') return { name: 'chain' };
   if (p0 === 'case') return { name: 'case', id: p1 !== undefined && (p1 === 'random' || caseById(p1) !== null) ? p1 : null }; // v9 C
   if (p0 === 'parallel') return { name: 'parallel' };
-  if (p0 === 'fokus') { const g = query.get('spiel'); return { name: 'focus', game: isFocusGame(g) ? g : null }; }
+  // v19: Von den Fokus-Spielen bleibt nur die Tafel; alte Adressen (#/fokus, ?spiel=rings …) starten sie
+  if (p0 === 'fokus') { const g = query.get('spiel'); return { name: 'focus', game: isFocusGame(g) && !isRetiredGame(g) ? g : 'grid' }; }
   if (p0 === 'spiele') return p1 && isDomainId(p1) && isActiveDomain(p1) ? { name: 'domain', domain: p1 } : { name: 'games' }; // v16
   if (p0 === 'workout') return { name: 'workout' }; // v16
   if (p0 === 'sprint') return { name: 'sprint' }; // v16
-  if (p0 === 'spiel') return isDrillGame(p1) ? { name: 'drill', game: p1 } : { name: 'games' }; // v16 B2
+  if (p0 === 'spiel') return isDrillGame(p1) && !isRetiredGame(p1) ? { name: 'drill', game: p1 } : { name: 'games' }; // v16 B2, v19 ohne ausgemusterte
   if (p0 === 'custom') return { name: 'custom' };
   if (p0 === 'wettbewerbe') return { name: 'compete', query, groups: p1 === 'gruppen' };
   if (p0 === 'einstufung') return { name: 'placement' };

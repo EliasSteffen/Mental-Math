@@ -3,7 +3,7 @@
 // keine mehr), und woher die Werte kommen. Einen Vergleich mit anderen („besser als N %“) gibt es erst, wenn der Server ihn liefert (Paket P2).
 // v18 (docs/PLAN-v18-schwerpunkt.md §4): Mit Schwerpunkt Training oder Rechenspiele steht oben das Rechenprofil (Säulen
 // der Aufgabentypen), das Gehirnprofil öffnet eine Zeile darunter als Sheet – bei Gehirnjogging umgekehrt.
-import { DOMAINS, isActiveDomain } from '../core/domains.ts';
+import { SOON_DOMAINS } from '../core/domains.ts';
 import type { BrainProfile, DomainScore } from '../core/brain-profile.ts';
 import { isMathFirst, type Emphasis } from '../core/emphasis.ts';
 import { masteryMap, type MasteryMap } from '../core/mastery-map.ts';
@@ -38,7 +38,7 @@ function domainRow(d: DomainScore): HTMLElement {
 }
 
 export function brainCard(profile: BrainProfile = currentProfile()): HTMLElement {
-  const soon = DOMAINS.filter((d) => !isActiveDomain(d));
+  const soon = SOON_DOMAINS;
   return card([
     h('div', { class: 'bp-head' },
       h('h2', { class: 'fk-title' }, t('brain.profileTitle')),

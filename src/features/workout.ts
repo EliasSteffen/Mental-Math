@@ -9,7 +9,7 @@ import { lastPlayed } from '../core/domains.ts';
 import { emphasisOf, workoutModeOf, type WorkoutMode } from '../core/emphasis.ts';
 import { brainProfile, categoryScores, type BrainProfile } from '../core/brain-profile.ts';
 import {
-  appendMixRound, canMix, nextMixRound, parseRun, planWorkout, resizeRun, startRun, type MixInput, type WorkoutPlan, type WorkoutRun,
+  appendMixRound, canMix, nextMixRound, parseRun, planWorkout, replaceRetiredRounds, resizeRun, startRun, type MixInput, type WorkoutPlan, type WorkoutRun,
 } from '../core/workout.ts';
 
 /** Geräte-lokal (nicht synchronisiert): Ein Lauf gehört zu diesem Gerät und diesem Tag. */
@@ -78,7 +78,9 @@ export function todayRun(now: number = Date.now()): WorkoutRun {
   const saved = loadRun(now);
   const mode = currentWorkoutMode();
   if (saved && saved.plan.mode === mode) {
-    const resized = resizeRun(saved, getSettings().dailyGoalRounds, mixInput());
+    // v19: Runden mit ausgemusterten Spielen (Lauf von vor dem Update) neu wählen, dann die Länge anpassen
+    const input = mixInput();
+    const resized = resizeRun(replaceRetiredRounds(saved, input), getSettings().dailyGoalRounds, input);
     if (resized !== saved) saveRun(resized);
     return resized;
   }

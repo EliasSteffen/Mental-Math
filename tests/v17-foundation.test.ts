@@ -127,8 +127,8 @@ test('Startlevel Rechnen: zwei unter dem Level des Rechenwerts, mindestens 1; oh
   assert.equal(levelFromScore(levelScore(13)), 13);
 });
 
-test('Profil: Gedächtnis zählt die Spannen-Spiele und Schon gesehen? mit', () => {
-  assert.deepEqual([...MEMORY_DRILLS], ['digits', 'lights', 'pattern', 'seen']);
+test('Profil: Gedächtnis zählt die Spannen-Spiele (v19 ohne Schon gesehen?)', () => {
+  assert.deepEqual([...MEMORY_DRILLS], ['digits', 'lights', 'pattern']);
   const p = brainProfile({
     attempts: [], enabledCategories: null, focusLevels: {}, focusChimp: { best: 0, rounds: 0 },
     gameLevels: { digits: { level: 20, top: 20, rounds: 2 } },

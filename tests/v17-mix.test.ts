@@ -9,7 +9,7 @@ import {
 
 type Scores = Partial<Record<(typeof DOMAINS)[number], number | null>>;
 function profileOf(scores: Scores) {
-  const domains = DOMAINS.map((d) => ({ domain: d, score: scores[d] ?? null, n: 1 }));
+  const domains = ACTIVE_DOMAINS.map((d) => ({ domain: d, score: scores[d] ?? null, n: 1 }));
   const scored = domains.filter((d) => d.score !== null) as { domain: (typeof DOMAINS)[number]; score: number }[];
   const weakest = scored.length >= 2 ? scored.reduce((a, b) => (b.score < a.score ? b : a)).domain : null;
   return { overall: null, domains, weakest };
@@ -38,13 +38,15 @@ function mix(run: WorkoutRun, n: number, input: MixInput = mixIn()): WorkoutRun 
   return r;
 }
 
-test('Mischen: nie zweimal derselbe Bereich hintereinander, alle sechs reihum', () => {
+test('Mischen: nie zweimal derselbe Bereich hintereinander, alle Bereiche reihum', () => {
   for (const day of ['2026-12-07', '2026-12-08', '2026-01-15']) {
     const run = mix(doneRun({ day }), 24);
     const ds = run.plan.rounds.map((r) => r.domain);
     for (let i = 1; i < ds.length; i++) assert.notEqual(ds[i], ds[i - 1], `Runde ${i + 1} (${day})`);
-    // jedes Fenster aus sechs Extra-Runden deckt alle Bereiche ab (ohne schwächsten-Sonderfall)
-    for (let i = run.plan.base; i + 6 <= ds.length; i += 6) assert.equal(new Set(ds.slice(i, i + 6)).size, ACTIVE_DOMAINS.length, `Fenster ab ${i}`);
+    // jedes Fenster aus so vielen Extra-Runden, wie es Bereiche gibt, deckt alle ab (ohne schwächsten-Sonderfall)
+    const w = ACTIVE_DOMAINS.length;
+    for (let i = run.plan.base; i + w <= ds.length; i += w) assert.equal(new Set(ds.slice(i, i + w)).size, w, `Fenster ab ${i}`);
+    assert.ok(ds.every((d) => ACTIVE_DOMAINS.includes(d)), 'nur aktive Bereiche (v19)');
   }
 });
 
@@ -57,15 +59,15 @@ test('Mischen: Bereich mit der längsten Pause kommt dran', () => {
 });
 
 test('Mischen: jede dritte Extra-Runde der schwächste Bereich, wenn er nicht gerade dran war', () => {
-  const profile = profileOf({ rechnen: 80, gedaechtnis: 80, fokus: 80, logik: 80, sprache: 80, reaktion: 40 });
+  const profile = profileOf({ rechnen: 80, gedaechtnis: 80, fokus: 80, logik: 40 });
   const input = mixIn({ profile });
   const run = mix(doneRun({ profile }), 12, input);
   const extras = run.plan.rounds.slice(run.plan.base);
   extras.forEach((r, i) => {
     const prev = run.plan.rounds[run.plan.base + i - 1]!;
-    if ((i + 1) % 3 === 0 && prev.domain !== 'reaktion') assert.equal(r.domain, 'reaktion', `Extra-Runde ${i + 1}`);
+    if ((i + 1) % 3 === 0 && prev.domain !== 'logik') assert.equal(r.domain, 'logik', `Extra-Runde ${i + 1}`);
   });
-  assert.ok(extras.filter((r) => r.domain === 'reaktion').length >= 4, 'der schwächste kommt öfter');
+  assert.ok(extras.filter((r) => r.domain === 'logik').length >= 4, 'der schwächste kommt öfter');
   for (let i = 1; i < run.plan.rounds.length; i++) assert.notEqual(run.plan.rounds[i]!.domain, run.plan.rounds[i - 1]!.domain);
 });
 

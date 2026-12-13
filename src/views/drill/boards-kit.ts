@@ -8,7 +8,7 @@ import { parseAnswer } from '../../core/numbers.ts';
 import { getSettings } from '../../data/storage.ts';
 import { h } from '../../ui/dom.ts';
 import { button } from '../../ui/kit.ts';
-import { numpad, useKeypad } from '../../ui/keypad.ts';
+import { numpad, useKeypad, type NumpadKeys } from '../../ui/keypad.ts';
 import { t } from '../../i18n/index.ts';
 
 export interface DrillCtx {
@@ -78,6 +78,8 @@ export interface NumberEntryOptions {
   skip?: boolean;
   /** Lösung als Text für „Richtig: …“ (Standard: die Zahl) */
   reveal?: (answer: number) => string;
+  /** v19: Tasten des Tastenfelds nach der Art der Antwort (Standard: ganze Zahlen ≥ 0, ui/keypad.ts) */
+  keys?: NumpadKeys;
 }
 
 export interface NumberEntry {
@@ -97,7 +99,7 @@ export function numberEntry(ctx: DrillCtx, opts: NumberEntryOptions = {}): Numbe
   const kp = useKeypad(s.keypad);
   let answer = 0;
   const input = h('input', {
-    type: 'text', class: 'train-input num', inputmode: kp ? 'none' : 'numeric', autocomplete: 'off', enterkeyhint: 'done',
+    type: 'text', class: 'train-input num', inputmode: kp ? 'none' : (opts.keys ?? 'whole') === 'whole' ? 'numeric' : 'decimal', autocomplete: 'off', enterkeyhint: 'done',
     'aria-label': t('common.answer'), spellcheck: 'false', autocapitalize: 'off', placeholder: ' ',
   });
   const field = h('div', { class: `train-field num drill-field${kp ? ' is-kp' : ''}` }, input, h('span', { class: 'train-caret', 'aria-hidden': 'true' }));
@@ -121,7 +123,7 @@ export function numberEntry(ctx: DrillCtx, opts: NumberEntryOptions = {}): Numbe
   const top = h('div', { class: 'play-dock-top' }, skip);
   let dockEl: HTMLElement;
   if (kp) {
-    dockEl = h('div', { class: 'drill-entry' }, top, numpad({ input, onSubmit: submit, layout: s.numpadLayout }).el);
+    dockEl = h('div', { class: 'drill-entry' }, top, numpad({ input, onSubmit: submit, layout: s.numpadLayout, keys: opts.keys ?? 'whole' }).el);
   } else {
     const check = button({ label: t('common.check'), kind: 'primary', full: true, onClick: submit });
     const sync = (): void => { check.disabled = input.value.trim() === ''; };

@@ -74,7 +74,6 @@
   .dom-score-value.is-none { font-family:var(--font); font-size:var(--text-lg); letter-spacing:0; }
   .dom-score-max { font-size:var(--text-md); color:var(--muted); }
   .dom-score-card .progress { height:8px; }
-  .dom-score-soon { font-size:var(--text-xs); color:var(--muted); }
   .dom-play { margin-top:var(--space-2); }
 
   /* ---------- Workout im Fokus-Modus ---------- */

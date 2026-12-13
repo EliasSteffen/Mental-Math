@@ -84,7 +84,8 @@ export function playSprint(o: { level: number; cat: CategoryId; onDone(r: Sprint
   app.classList.add('is-sprint');
   const handle = playRace({
     root: app, cfg, tasks, name: getProfile().displayName || t('brain.sprintTitle'),
-    title: `${sprintTitle(o.cat)} · ${t('common.levelN', { n: spec.level })}`,
+    // v19: ohne Level (stand abgeschnitten neben Punkten und Uhr); das Level zeigen Start und Ergebnis
+    title: sprintTitle(o.cat),
     onDone: (out) => o.onDone(recordSprint(spec, o.cat, out, cfg.durationS * 1000)),
     onExit: o.onExit,
   });
@@ -151,8 +152,8 @@ export function renderSprint(): void {
         h('header', { class: 'play-result-head' },
           h('p', { class: 'play-result-sub' }, `${t('brain.domain.rechnen')} · ${t('common.levelN', { n: spec.level })} · 60 s`),
           title,
-          h('p', { class: 'play-result-meta' }, t('brain.sprintIntro'))),
-        insight({ icon: 'target', tone: 'accent', title: t('brain.sprintTitle'), text: sprintGoalText(spec) }),
+          h('p', { class: 'play-result-meta' }, t('brain.sprintIntro')),
+          h('p', { class: 'play-goal' }, sprintGoalText(spec))),
         list([row({ label: t('brain.sprintCategory'), value: catName(cat), onClick: pickCategory, chevron: true, attrs: { 'aria-haspopup': 'dialog' } })])),
       playDock(start),
     ]);

@@ -2,6 +2,8 @@
 
 Stand: 2026-12-07 (Merken: Verschwinden, Schimpanse) · Route `#/fokus` · Einstieg (v16): Spiele → Fokus bzw. Gedächtnis (`#/fokus?spiel=<id>` startet ein Spiel direkt) und das Workout auf Heute
 
+> **v19:** Ringe, Flug, Verschwinden und der Schimpansen-Test sind ausgeblendet; `#/fokus` startet direkt die Tafel. Begründung: [PLAN-v19-aufgaben.md](PLAN-v19-aufgaben.md). Der Rest dieser Seite beschreibt den Stand davor.
+
 Fünf Spielarten in zwei Gruppen: Die Zahlen 1 … N liegen zufällig verteilt, man tippt sie in aufsteigender Reihenfolge an.
 - **Suchen** (auf Zeit): Tafel, Ringe, Flug.
 - **Merken**: Verschwinden (die Beschriftungen verschwinden nach einem ersten Blick der Reihe nach, nur die Knöpfe bleiben) und der Schimpansen-Test (nach der 1 ist alles verdeckt).

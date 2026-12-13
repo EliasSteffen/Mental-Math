@@ -12,7 +12,7 @@
 import type { CategoryId, FocusProgress } from '../types.ts';
 import { CATEGORIES, mixCategories } from './catalog.ts';
 import { mulberry32, seedFromString } from './daily.ts';
-import { GAMES, gamesOf, isDomainId, workoutGamesOf, type DomainId, type GameId } from './domains.ts';
+import { GAMES, gamesOf, isActiveDomain, isDomainId, isRetiredGame, workoutGamesOf, type DomainId, type GameId } from './domains.ts';
 import { isWorkoutMode, workoutDomains, type WorkoutMode } from './emphasis.ts';
 import type { BrainProfile } from './brain-profile.ts';
 
@@ -336,6 +336,24 @@ export function resizeRun(run: WorkoutRun, rounds: number, input: MixInput): Wor
     out = { ...out, plan: { ...out.plan, rounds: [...out.plan.rounds, next] } };
   }
   return { ...out, plan: { ...out.plan, base: want } };
+}
+
+/**
+ * v19 (docs/PLAN-v19-aufgaben.md): Ein Lauf von vor dem Update kann noch ungespielte Runden mit ausgemusterten Spielen
+ * oder Bereichen enthalten. Die fallen weg und werden wie beim Weiter mischen neu gewählt; gespielte Runden bleiben, eine
+ * angehängte, ungespielte Extra-Runde entfällt. Ohne solche Runden bleibt der Lauf unverändert (gleiches Objekt).
+ */
+export function replaceRetiredRounds(run: WorkoutRun, input: MixInput): WorkoutRun {
+  const played = run.results.length;
+  const stale = (r: WorkoutRound): boolean => isRetiredGame(r.game) || !isActiveDomain(r.domain);
+  if (!run.plan.rounds.slice(played).some(stale)) return run;
+  const want = Math.max(run.plan.base, played);
+  let out: WorkoutRun = { ...run, plan: { ...run.plan, rounds: run.plan.rounds.slice(0, played) } };
+  while (out.plan.rounds.length < want) {
+    const next = nextMixRound(out, input);
+    out = { ...out, plan: { ...out.plan, rounds: [...out.plan.rounds, next] } };
+  }
+  return out;
 }
 
 /** Level eines Spiels aus dem gespeicherten Fortschritt (neu = 1). */

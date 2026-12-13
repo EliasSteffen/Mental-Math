@@ -141,6 +141,8 @@
   }
   .play-result-title:focus, .play-result-title:focus-visible { outline:none; }
   .play-result-meta { font-size:var(--text-md); color:var(--muted); }
+  /* v19: Ziel des Levels als schlichte Zeile unter der Anleitung (vorher eine Karte mit Symbol) */
+  .play-goal { margin-top:var(--space-2); font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--text); }
 
   /* ---------- iPad: Spielmodi in Tablet-Größe, Parallel-Karten nutzen die Breite ---------- */
   @media (min-width: 720px) and (min-height: 641px) {

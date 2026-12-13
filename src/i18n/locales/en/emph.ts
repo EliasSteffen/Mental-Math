@@ -11,7 +11,7 @@ export const emph = {
   math: 'Arithmetic with variety',
   mathSub: 'A workout of math games: Sprint, Chain, Estimate and more.',
   brain: 'Keep your whole brain fit',
-  brainSub: 'A workout of math, memory, focus, logic, language and reaction.',
+  brainSub: 'A workout of math, memory, focus and logic.',
   // Profile → Training
   setting: 'Use the app for',
   trainingShort: 'Training',
@@ -33,7 +33,7 @@ export const emph = {
   mathReasonCase: 'Sprint with business and exhibits, plus estimating – matching your case interview goal.',
   // Games
   moreBrain: 'More for your brain',
-  moreBrainSub: 'Memory, focus, logic, language and reaction – play any of them on its own.',
+  moreBrainSub: 'Memory, focus and logic – play any of them on its own.',
   // Profile
   mathProfile: 'Math profile',
   mathProfileEmpty: 'After your first rounds you see here how confident you are in each category.',

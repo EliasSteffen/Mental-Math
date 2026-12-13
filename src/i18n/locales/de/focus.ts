@@ -14,7 +14,7 @@ export const focus = {
   gameFly: 'Flug',
   gameVanish: 'Verschwinden',
   gameChimp: 'Schimpanse',
-  gameGridSub: 'Die Zahlen liegen fest.',
+  gameGridSub: 'Zahlen der Reihe nach finden',
   gameRingsSub: 'Ringe drehen sich gegeneinander.',
   gameFlySub: 'Die Zahlen schwirren durcheinander.',
   gameVanishSub: 'Die Zahlen verschwinden der Reihe nach.',
