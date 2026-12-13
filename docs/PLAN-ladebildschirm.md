@@ -10,18 +10,19 @@ Stand: 2026-12-13 · Basis: `develop` nach 2.7.0 · Ziel: nächste Version (nur 
   Öffnen.
 - **Neue Version im App Store → im Ladebildschirm fragen**, einmal je Version: „Aktualisieren“ öffnet den Store,
   „Später“ öffnet die App.
-- **Geprüft wird bei jedem Öffnen der App:** beim Kaltstart und bei jeder Rückkehr in den Vordergrund, nie mitten in
-  einer Runde.
+- **Geprüft wird beim Öffnen der App:** beim Kaltstart und bei der Rückkehr nach einer **längeren Pause**, nie mitten
+  in einer Runde. Wer nach 15 s zurückkommt, merkt nichts (Nachtrag des PO).
+- **Es soll sich schnell anfühlen.** Die Prüfung hat eine knappe Frist, und ohne Update sieht man von ihr nichts.
 - Updates werden **nur noch dort** geprüft, nicht mehr nebenbei in der laufenden App.
 
 ## 0. Kurzfassung
 
 ```
-App öffnen
+App öffnen (Kaltstart, oder Rückkehr nach ≥ 30 min im Hintergrund)
   │
   ├─ offline (navigator.onLine = false) ─────────────────────────────► App öffnet sofort
   │
-  └─ prüfen, höchstens 2 s  (iOS: signiertes Manifest + App-Store-Abfrage · Website: sw.js)
+  └─ prüfen, höchstens 1,5 s  (iOS: signiertes Manifest + App-Store-Abfrage · Website: sw.js)
         ├─ nichts Neues, Zeit abgelaufen oder Fehler ────────────────► App öffnet
         ├─ Update da ──► laden mit Fortschritt ──► Neustart in die neue Version
         │                  └─ ab 6 s „Überspringen“ ──► App öffnet, Download läuft still weiter
@@ -30,11 +31,12 @@ App öffnen
 
 - **Kaltstart:** Der Ladebildschirm steht da, bis die App gezeichnet ist. Logo und Name erscheinen erst nach 400 ms,
   schnelle Starts sehen also aus wie heute (nur die Hintergrundfarbe).
-- **Rückkehr in die App:** Die Prüfung läuft unsichtbar. Der Ladebildschirm erscheint nur, wenn ein Update gefunden
-  wurde oder die App-Store-Frage fällig ist.
+- **Rückkehr nach ≥ 30 min:** Die Prüfung läuft unsichtbar. Der Ladebildschirm erscheint nur, wenn ein Update
+  gefunden wurde oder die App-Store-Frage fällig ist.
+- **Rückkehr nach kürzerer Pause:** keine Prüfung, nichts passiert.
 - **Keine nativen Änderungen.** Der iOS-Startbildschirm (`LaunchScreen.storyboard`) zeigt nur die Farbe
   `LaunchBackground`. Der Ladebildschirm übernimmt sie und schließt nahtlos an. Das Feature geht als Live-Update.
-- **Preis:** Ein Kaltstart mit Netz wartet auf die Prüfung, meist 0,1–0,5 s, höchstens 2 s. Heute zeichnet die App
+- **Preis:** Ein Kaltstart mit Netz wartet auf die Prüfung, meist 0,1–0,5 s, höchstens 1,5 s. Heute zeichnet die App
   sofort und prüft 3 s später. `initStorage()` läuft parallel und verdeckt einen Teil davon.
 
 ## 1. Heute: drei Wege, alle als Banner unten
@@ -70,16 +72,21 @@ Neue Reihenfolge in `src/app.ts`:
 
 ### 2.2 Rückkehr in die App
 
-Die Plattform meldet „App geöffnet“: in iOS das Capacitor-Ereignis `resume`, auf der Website `visibilitychange` →
-`visible`. Danach gilt:
+Die Plattform meldet, wann die App in den Hintergrund geht und wann sie zurückkommt: in iOS die Capacitor-Ereignisse
+`pause` und `resume`, auf der Website `visibilitychange` (`hidden` bzw. `visible`). Die Zeit dazwischen ist die Pause.
 
-- **Keine Prüfung**, wenn eine Runde läuft (`isRoundRunning`), ein Dialog oder Sheet offen ist (`dialog[open]`), ein
-  Textfeld den Fokus hat oder die letzte Prüfung weniger als 60 s her ist. Die 60 s fangen doppelte Ereignisse und
-  kurzes Hin- und Herwechseln ab.
-- Die Prüfung läuft **unsichtbar**, sonst mit denselben Regeln wie beim Start.
+- **Pause unter 30 min** (`RESUME_CHECK_AFTER_MS`): Es passiert nichts, keine Prüfung, kein Netz, kein
+  Ladebildschirm. Wer nach 15 s oder 10 min zurückkommt, ist sofort wieder da.
+- **Pause ab 30 min:** Die Prüfung läuft **unsichtbar**, sonst mit denselben Regeln wie beim Start.
+- **Keine Prüfung**, wenn eine Runde läuft (`isRoundRunning`), ein Dialog oder Sheet offen ist (`dialog[open]`) oder
+  ein Textfeld den Fokus hat. Sie entfällt dann, bis die App das nächste Mal nach langer Pause geöffnet wird.
 - Nur wenn sie etwas findet, blendet der Ladebildschirm über der laufenden App ein (Fortschritt bzw. App-Store-Frage).
   Offline oder ohne Neues sieht man nichts.
 - Beginnt vor ihrem Ende eine Runde, wird das Ergebnis verworfen.
+- Hat iOS die App im Hintergrund beendet oder lädt die Website neu, ist es ein Kaltstart (§2.1), und es wird immer
+  geprüft.
+- Wer die App lange im Vordergrund offen hat (z. B. ein Browser-Tab am Desktop), bekommt ein Update erst beim
+  nächsten Öffnen.
 
 ### 2.3 Route mitnehmen
 
@@ -93,16 +100,15 @@ Zeitstempel). Der nächste Start setzt ihn vor dem ersten Zeichnen, wenn er höc
 | Schritt | Grenze | Warum |
 |---|---|---|
 | Logo und Name einblenden | nach 400 ms | schnelle Starts sehen aus wie heute |
-| Zeile „Suche nach Updates …“ | nach 1 s | Die Wartezeit wird erst erklärt, wenn es eine gibt |
 | offline (`navigator.onLine === false`) | sofort weiter, kein Netzversuch | |
-| Prüfung (Manifest bzw. `sw.js`, App Store parallel) | **höchstens 2 s**, danach „nichts Neues“ | „schnell checken“: Kein Start wartet wegen der Prüfung länger als 2 s |
+| Prüfung (Manifest bzw. `sw.js`, App Store parallel) | **höchstens 1,5 s**, danach „nichts Neues“ | „schnell checken“: Kein Start wartet wegen der Prüfung länger als 1,5 s. Ohne Update gibt es keinen Text, nur das Logo. |
 | Download | keine Grenze, mit Fortschritt; **„Überspringen“ ab 6 s** | |
 | nach dem Laden | Neustart in die neue Version | |
 
 Einen eigenen Netz-Test gibt es nicht: Die Prüfung ist der Netz-Test. Auf `navigator.onLine` ist nur ein „sicher
 offline“ Verlass. Ein WLAN ohne Internet oder ein Captive Portal endet im Timeout oder an einer ungültigen Signatur,
 also bei „nichts Neues“. Ein Netzwerk-Plugin wäre nativer Code und bräuchte einen Store-Release. Antworten nach Ablauf
-der 2 s werden verworfen, das nächste Öffnen prüft neu.
+der Frist werden verworfen, das nächste Öffnen prüft neu.
 
 **Entscheidung** (reine Funktion in `core/launch-check.ts`), in dieser Reihenfolge:
 
@@ -119,19 +125,18 @@ Version, entfällt sie ganz (`isNewer` vergleicht mit der laufenden Web-Version)
 
 ## 4. Aussehen
 
-Ein Bildschirm mit fünf Zuständen. Der Hintergrund folgt der Systemfarbe wie `LaunchBackground` (hell `#F6F4EF`,
+Ein Bildschirm mit vier Zuständen. Der Hintergrund folgt der Systemfarbe wie `LaunchBackground` (hell `#F6F4EF`,
 dunkel `#141619`), denn das gewählte Theme steht vor dem Laden der Daten noch nicht fest.
 
 | Zustand | Inhalt |
 |---|---|
 | Start | nur der Hintergrund; nach 400 ms Logo (`favicon.svg`) und „Calchead“ |
-| Prüfen (> 1 s) | darunter klein: „Suche nach Updates …“ |
 | Laden | „Update {version} wird geladen“, Balken mit Prozent (wie heute im Banner). Ab 6 s Textknopf „Überspringen“ mit der Unterzeile „Lädt im Hintergrund weiter und gilt beim nächsten Öffnen.“ |
 | Anwenden | „Update wird gestartet …“, bis der Neustart greift |
 | App Store | „Neue Version im App Store“, darunter „Calchead {version} bringt Neuerungen, die nur über den App Store kommen.“, Knöpfe **Aktualisieren** (primär) und **Später** |
 
-- **Sprache:** aus den Einstellungen, sobald `initStorage()` fertig ist. Bis die ersten Texte nach 1 s erscheinen, ist
-  das fast immer so. Vorher gilt die Gerätesprache.
+- **Sprache:** aus den Einstellungen, sobald `initStorage()` fertig ist. Texte gibt es erst beim Laden oder bei der
+  Frage, bis dahin ist das fast immer so. Vorher gilt die Gerätesprache.
 - **Barrierefreiheit:** `role="status"` mit `aria-live="polite"` für die Textzeile, `role="progressbar"` mit Werten,
   bei der Frage Fokus auf „Aktualisieren“. Bei Reduced Motion keine Überblendungen.
 - **Safe Area:** Inhalt mittig, Knöpfe unten mit `env(safe-area-inset-bottom)`.
@@ -142,7 +147,7 @@ dunkel `#141619`), denn das gewählte Theme steht vor dem Laden der Daten noch n
 
 - **Erstbesuch** (kein `navigator.serviceWorker.controller`): keine Prüfung. Der Service Worker installiert sich wie
   heute still.
-- **Prüfen:** `reg.update()` gegen die 2 s. Ist danach `reg.installing` gesetzt, gibt es ein Update.
+- **Prüfen:** `reg.update()` gegen die Frist von 1,5 s. Ist danach `reg.installing` gesetzt, gibt es ein Update.
 - **Laden:** Der Service Worker meldet den Fortschritt beim Precache an alle Seiten
   (`postMessage({ type: 'PRECACHE_PROGRESS', done, total })`), und der Ladebildschirm zeigt ihn an. Geladen wird die
   ganze App (≈ 1,6 MB, ≈ 180 Dateien), denn der Service Worker kennt kein Delta.
@@ -157,7 +162,7 @@ dunkel `#141619`), denn das gewählte Theme steht vor dem Laden der Daten noch n
 ### 5.2 iOS: Live-Update
 
 - **Prüfen:** `check()` in `platform/live-update.ts` wird aufgeteilt. `probe()` holt das Manifest per CapacitorHttp
-  (`connectTimeout`/`readTimeout` 2 s) und prüft Signatur, Version und `minNative` wie heute. Zurück kommt das passende
+  (`connectTimeout`/`readTimeout` 1,5 s) und prüft Signatur, Version und `minNative` wie heute. Zurück kommt das passende
   Bundle oder nichts. Optional mit `If-None-Match`, dann kostet eine Rückkehr ohne Neues nur ein 304.
 - **Laden:** `download()` wie heute: Delta aus dem laufenden Bundle, SHA-256 je Datei, `index.html` zuletzt. Den
   Fortschritt zeigt der Ladebildschirm statt des Banners.
@@ -182,7 +187,7 @@ Beide nativen Schutzmechanismen hängen an `ready()`. Sie bleiben ohne Änderung
 
 ### 5.4 iOS: App Store
 
-- Die Abfrage (`fetchStoreVersion`, itunes.apple.com) läuft im selben 2-s-Fenster parallel zum Manifest.
+- Die Abfrage (`fetchStoreVersion`, itunes.apple.com) läuft in derselben Frist parallel zum Manifest.
 - Sie bleibt **höchstens alle 24 h** (§11 L2). Neu: Als geprüft gilt sie erst mit einer Antwort. Heute setzt
   `lastStoreCheck` schon vor der Abfrage, ein Timeout kostet so einen ganzen Tag.
 - Die Frage kommt einmal je Version (`updateNotifiedVersion`, wie heute). Dafür braucht sie die Einstellungen und
@@ -198,7 +203,7 @@ Beide nativen Schutzmechanismen hängen an `ready()`. Sie bleiben ohne Änderung
 | Not-Aus `LIVE_UPDATE=off` / `reset` | unverändert. `reset` startet ins eingebaute Bundle neu, der Ladebildschirm zeigt dabei „Update wird gestartet …“. |
 | Screenshot-Tests (`mm-fixture`), Store-Video (`mm-record`) | Ladebildschirm sofort weg, keine Prüfung, auch nicht bei Rückkehr |
 | Einladungslink beim Start | `launchRoute()` läuft wie heute parallel; bei einem Update wird die Route mitgenommen (§2.3) |
-| Desktop-Browser, Tab-Wechsel | gilt als Öffnen (mit der 60-s-Sperre), sichtbar nur bei einem Update |
+| Desktop-Browser, Tab-Wechsel | gilt als Pause: Prüfung erst, wenn der Tab ≥ 30 min verdeckt war; sichtbar nur bei einem Update |
 
 ## 7. Was wegfällt
 
@@ -219,7 +224,7 @@ Beide nativen Schutzmechanismen hängen an `ready()`. Sie bleiben ohne Änderung
 
 | Datei | Änderung |
 |---|---|
-| `src/core/launch-check.ts` (neu) | reine Logik: Entscheidung (§3), Zeitplan (400 ms / 1 s / 2 s / 6 s), Sperren bei Rückkehr (§2.2), Route merken und zurückholen |
+| `src/core/launch-check.ts` (neu) | reine Logik: Entscheidung (§3), Zeitplan (400 ms / 1,5 s / 6 s), Pause und Sperren bei Rückkehr (§2.2), Route merken und zurückholen |
 | `src/ui/launch-screen.ts` (neu) | DOM des Ladebildschirms: Zustände, Fortschritt, Überspringen, App-Store-Frage, Ausblenden |
 | `src/features/launch.ts` (neu) | Verdrahtung von Start und Rückkehr, App-Store-Frage, Nutzungsstatistik |
 | `public/index.html` | statisches Markup `#launch` außerhalb von `#app` |
@@ -243,9 +248,9 @@ Beide nativen Schutzmechanismen hängen an `ready()`. Sie bleiben ohne Änderung
 ## 9. Tests
 
 - **`tests/launch-check.test.ts` (neu):** die Entscheidungstabelle (Probelauf, Fixture, offline, fertig bereit,
-  Update, Store-Frage einmal je Version, Live-Update vor Store); der Zeitplan mit falscher Uhr (Logo nach 400 ms, Text
-  nach 1 s, Timeout nach 2 s, Überspringen ab 6 s, späte Antwort verworfen); die Sperren bei Rückkehr (Runde, Dialog,
-  Textfeld, 60 s); das Mitnehmen der Route (≤ 60 s).
+  Update, Store-Frage einmal je Version, Live-Update vor Store); der Zeitplan mit falscher Uhr (Logo nach 400 ms, Frist
+  1,5 s, Überspringen ab 6 s, späte Antwort verworfen); die Rückkehr (Pause unter und ab 30 min, Runde, Dialog,
+  Textfeld); das Mitnehmen der Route (≤ 60 s).
 - **`tests/pwa-update.test.ts`:** Hinweis-Fälle raus, Tab-Logik bleibt.
 - **`tests/live-update-notice.test.ts`:** entfällt. Die Fälle zu `updatedTo` ziehen nach `tests/live-update.test.ts`,
   dazu `probe` mit Timeout und „Überspringen → vorgemerkt“.
@@ -254,7 +259,8 @@ Beide nativen Schutzmechanismen hängen an `ready()`. Sie bleiben ohne Änderung
 - **`tests/visual`:** Referenzen für „Laden 42 %“ und die App-Store-Frage (375 × 667, hell und dunkel) über eine
   Fixture. Alle übrigen Bilder entstehen ohne Ladebildschirm und bleiben gleich.
 - **Von Hand auf dem iPhone** (TestFlight, Beta-Kanal): Kaltstart offline, Kaltstart ohne Update, Kaltstart mit
-  Update (schnelles Netz; langsames Netz mit Überspringen), Rückkehr mit Update, Rückkehr während einer Runde,
+  Update (schnelles Netz; langsames Netz mit Überspringen), Rückkehr nach 15 s (nichts passiert), Rückkehr nach
+  ≥ 30 min mit Update, Rückkehr während einer Runde,
   Einladungslink mit Update.
 
 ## 10. Auslieferung
@@ -271,4 +277,5 @@ Beide nativen Schutzmechanismen hängen an `ready()`. Sie bleiben ohne Änderung
 |---|---|---|---|
 | L1 | Toast „Aktualisiert auf {version} – Was ist neu?“ nach einem Live-Update | **weglassen**: „Was ist neu?“ folgt den normalen Regeln (große Versionen öffnen es von selbst, sonst ein Punkt am Profil), wie auf der Website | Er ist ebenfalls ein Pop-up unten. |
 | L2 | App-Store-Abfrage | **höchstens alle 24 h**, die Live-Update-Prüfung dagegen bei jedem Öffnen | Store-Versionen sind selten, die Frage kommt ohnehin nur einmal je Version, und Apples Abfrage-Schnittstelle ist gedrosselt. |
-| L3 | Prüf-Budget | **2 s** | Bei schlechtem Netz wartet ein Start sonst spürbar länger. |
+| L3 | Ab welcher Pause eine Rückkehr prüft | **30 min** im Hintergrund | Kurze Wechsel (Nachricht lesen, Taschenrechner) bleiben ohne Wirkung. Längere Pausen sind meist ein neuer Anlauf zum Üben, und iOS hält Apps oft tagelang im Hintergrund. |
+| L4 | Frist der Prüfung | **1,5 s** | Fühlt sich schnell an. Bei schlechtem Netz kommt das Update eben beim nächsten Öffnen. |
