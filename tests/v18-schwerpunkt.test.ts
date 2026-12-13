@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMAINS, domainOf, type GameId } from '../src/core/domains.ts';
-import { derivedEmphasis, emphasisOf, isMathFirst, workoutDomains, workoutModeOf } from '../src/core/emphasis.ts';
+import { derivedEmphasis, emphasisAskStep, emphasisOf, isMathFirst, workoutDomains, workoutModeOf, type EmphasisAskInput } from '../src/core/emphasis.ts';
 import {
   MAX_WORKOUT_ROUNDS, WORKOUT_ROUNDS, appendMixRound, clampRounds, nextMixRound, nextSprintCategory, parseRun, planWorkout,
   recordRound, resizeRun, startRun, type MixInput, type PlanInput, type WorkoutRun,
@@ -212,4 +212,24 @@ test('Workout-Karte: bis drei Runden alle, darüber die nächsten zwei, am Ende 
 test('Sheet „Mehr“ (Training): das Rechen-Workout steht vorn, die Fokus-Spiele sind raus', () => {
   assert.equal(modeRows({ placementRow: false })[0], 'workout');
   assert.ok(!(modeRows({ placementRow: true }) as string[]).includes('focus'));
+});
+
+test('Start-Frage: nur ohne Wahl, auf einer ruhigen Tab-Startseite, nach dem ersten Abgleich; Neulinge fragt die Begrüßung', () => {
+  const calm: EmphasisAskInput = { hasChoice: false, welcomePending: false, quiet: false, tabStart: true, overlay: false, syncPending: false };
+  assert.equal(emphasisAskStep(calm), 'show');
+  assert.equal(emphasisAskStep({ ...calm, hasChoice: true }), 'drop', 'gewählt (auch per Sync): nie mehr');
+  assert.equal(emphasisAskStep({ ...calm, welcomePending: true }), 'wait', 'Neuling: Die Begrüßung fragt');
+  assert.equal(emphasisAskStep({ ...calm, quiet: true }), 'wait', 'Rundgang, Aufnahme, Screenshot');
+  assert.equal(emphasisAskStep({ ...calm, tabStart: false }), 'wait', 'in einer Runde oder über einer Einladung');
+  assert.equal(emphasisAskStep({ ...calm, overlay: true }), 'retry', 'nie über einem anderen Dialog');
+  assert.equal(emphasisAskStep({ ...calm, syncPending: true }), 'retry', 'mit Konto erst den Abgleich abwarten');
+  assert.equal(emphasisAskStep({ ...calm, hasChoice: true, overlay: true }), 'drop');
+});
+
+test('Start-Frage: Tipp-IDs der Antworten sind im Katalog der Nutzungsstatistik', async () => {
+  const { TAP_IDS } = await import('../src/core/nutzung.ts');
+  for (const id of ['emph.training', 'emph.math', 'emph.brain', 'emph.close', 'today.training', 'today.length', 'sheet.workout']) {
+    assert.ok((TAP_IDS as readonly string[]).includes(id), id);
+  }
+  assert.ok((TAP_IDS as readonly string[]).includes('sheet.focus'), 'alte Id bleibt (ältere Bundles senden sie noch)');
 });

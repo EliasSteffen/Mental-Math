@@ -101,5 +101,6 @@ export function applyFixture(content: string, now: number = Date.now()): Fixture
   setDemoAccount(account);
   setDemoChallenge(demoChallengeResponder(now));
   if (spec.ask) document.documentElement.dataset['mmAskConsent'] = '1'; // ui/usage-consent.ts
+  if (spec.emphasis === null) document.documentElement.dataset['mmAskEmphasis'] = '1'; // v18: ui/emphasis-ask.ts
   return spec;
 }

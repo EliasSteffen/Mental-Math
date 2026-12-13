@@ -45,3 +45,30 @@ export function derivedEmphasis(sessions: readonly Pick<Session, 'mode'>[]): Emp
 export function emphasisOf(choice: EmphasisChoice | null | undefined, sessions: readonly Pick<Session, 'mode'>[]): Emphasis {
   return choice && isEmphasis(choice.mode) ? choice.mode : derivedEmphasis(sessions);
 }
+
+// ---------- v18: Start-Frage (ui/emphasis-ask.ts) ----------
+
+export interface EmphasisAskInput {
+  /** Schwerpunkt schon gewählt (auf diesem oder per Sync von einem anderen Gerät) */
+  hasChoice: boolean;
+  /** Neuling vor der Begrüßung: Den fragt die Begrüßung selbst (app.ts), vor dem Rundgang */
+  welcomePending: boolean;
+  /** Rundgang, Demo-Daten, Store-Aufnahme oder Screenshot-Test: nicht fragen */
+  quiet: boolean;
+  /** Tab-Startseite (nie mitten in einer Runde oder über einer Einladung) */
+  tabStart: boolean;
+  /** Dialog, Sheet, Toast oder Hinweis liegt darüber */
+  overlay: boolean;
+  /** Mit Konto: Der erste Abgleich dieses Starts steht noch aus (höchstens ein paar Sekunden) */
+  syncPending: boolean;
+}
+
+/**
+ * Bestandsnutzer (router.ts nach jedem Zeichnen): 'show' jetzt fragen, 'retry' kurz darauf erneut prüfen, 'wait' beim
+ * nächsten Zeichnen einer Seite, 'drop' nie mehr (gewählt).
+ */
+export function emphasisAskStep(i: EmphasisAskInput): 'show' | 'retry' | 'wait' | 'drop' {
+  if (i.hasChoice) return 'drop';
+  if (i.quiet || i.welcomePending || !i.tabStart) return 'wait';
+  return i.overlay || i.syncPending ? 'retry' : 'show';
+}

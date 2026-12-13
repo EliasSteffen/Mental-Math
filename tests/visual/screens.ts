@@ -34,6 +34,8 @@ export const SCREENS: readonly Screen[] = [
   { id: 'heute-training-neu', hash: '#/', fixture: 'neu emph=training', home: true },
   { id: 'heute-rechnen', hash: '#/', fixture: 'aktiv emph=math', home: true },
   { id: 'heute-lang', hash: '#/', fixture: 'aktiv goal=7', home: true }, // sieben Runden: Karte zeigt zwei und „+5 weitere“
+  // v18: Start-Frage für Bestandsnutzer (wartet mit Konto bis zu 2,5 s auf den Abgleich, dann 1,6 s nach dem Zeichnen)
+  { id: 'schwerpunkt', hash: '#/', fixture: 'aktiv emph=none', drive: async (p) => { await p.waitForSelector('dialog.modal[open] .emph-ask', { timeout: 15_000 }); await p.waitForTimeout(500); } },
   // v13 M: Einwilligungsfrage (ui/usage-consent.ts) – erscheint 1,2 s nach dem Zeichnen, dann Einblenden abwarten
   { id: 'einwilligung', hash: '#/', fixture: 'neu frage', drive: async (p) => { await p.waitForSelector('dialog.modal[open] .consent'); await p.waitForTimeout(500); } },
   { id: 'training', hash: TRAIN, fixture: 'aktiv', drive: async (p) => { await p.waitForSelector('.train-q'); } },
