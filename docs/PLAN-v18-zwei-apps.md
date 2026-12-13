@@ -2,6 +2,10 @@
 
 Stand: 2026-12-13 · Basis: `develop` nach 2.6.1 · Ziel: **Calchead 2.7.0** und **Focus 1.0** im selben Release-Zug
 
+> **Zurückgestellt (PO, 2026-12-13).** Zuerst kommt die Wahl in einer App: [PLAN-v18-schwerpunkt.md](PLAN-v18-schwerpunkt.md).
+> Dieser Plan gilt, wenn die Nutzungsdaten einen Split tragen (siehe „Wann doch teilen?“).
+> Seitdem gilt: Die Liga bleibt aus. Die Empfehlung E2 („Liga wieder an“) ist damit erledigt.
+
 Wunsch des Product Owners (2026-12-13): Die App wird geteilt. **Calchead** bekommt den ursprünglichen Fokus aufs
 Kopfrechnen zurück. Eine neue App **Focus** enthält alle anderen Bereiche aus v16/v17: Gedächtnis, Fokus, Logik,
 Sprache und Reaktion. Der Aufwand soll möglichst klein bleiben, das Ergebnis trotzdem sauber.
