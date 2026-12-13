@@ -1,0 +1,45 @@
+// Namespace 'emph' (English) – v18 emphasis (docs/PLAN-v18-schwerpunkt.md): start question, Profile → Training, Today
+export const emph = {
+  // Start question (onboarding and first start with 2.7.0)
+  question: 'What do you want to use Calchead for?',
+  questionText: 'This decides what you see first on Today.',
+  questionUpdate: 'Calchead now does both: plain arithmetic like before, or a workout for your whole brain. What suits you?',
+  questionLater: 'You can change this any time under Profile → Training.',
+  usedSoFar: 'What you used so far',
+  training: 'Just calculate',
+  trainingSub: 'As you know it: tasks matched to your level, categories and mini cases.',
+  math: 'Arithmetic with variety',
+  mathSub: 'A workout of math games: Sprint, Chain, Estimate and more.',
+  brain: 'Keep your whole brain fit',
+  brainSub: 'A workout of math, memory, focus, logic, language and reaction.',
+  // Profile → Training
+  setting: 'Use the app for',
+  trainingShort: 'Training',
+  mathShort: 'Math games',
+  brainShort: 'Brain training',
+  amount: 'Rounds and tasks',
+  length: 'Length',
+  lengthHelp: 'This many rounds make up your workout, about a minute each. It is also your daily goal – one round keeps your streak.',
+  // Today
+  lengthChange: 'Change length',
+  moreRounds: '+{n} more rounds',
+  moreRoundsOne: '+1 more round',
+  trainingLink: 'Just calculate',
+  workoutRow: 'Math workout',
+  workoutRowSub: '{n} math games · about {min} min',
+  workoutRowSubOne: '1 math game · about {min} min',
+  mathReasonNew: 'Different math games every day – so you find out what suits you.',
+  mathReason: 'The math games with the longest break.',
+  mathReasonCase: 'Sprint with business and exhibits, plus estimating – matching your case interview goal.',
+  // Games
+  moreBrain: 'More for your brain',
+  moreBrainSub: 'Memory, focus, logic, language and reaction – play any of them on its own.',
+  // Profile
+  mathProfile: 'Math profile',
+  mathProfileEmpty: 'After your first rounds you see here how confident you are in each category.',
+  mathProfileExplain: 'Each column is a category, each cell a task type. Filled means: you solve it reliably and fast enough.',
+  brainProfileRow: 'Brain profile',
+  brainProfileRowSub: 'Score per area from 0 to 100',
+  mathProfileRow: 'Math profile',
+  mathProfileRowSub: '{solid} of {total} task types solid',
+} as const;

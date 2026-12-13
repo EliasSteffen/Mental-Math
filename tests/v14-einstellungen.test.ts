@@ -50,11 +50,16 @@ test('Router: schreibt alte Bereiche in der Adresszeile um und zeigt „Erweiter
 });
 
 test('Training und Darstellung zeigen zusammen mit Erinnerungen höchstens 12 Einstellungen', () => {
-  assert.deepEqual(labels('trainingGroup'), ['difficulty', 'dailyGoal', 'roundLength']);
+  // v18: Schwerpunkt (eine Auswahl aus drei Zeilen) und Tagesziel bzw. Länge des Workouts als eigene Bausteine
+  assert.match(body(settingsSrc, 'trainingGroup'), /emphasisGroup\(/);
+  assert.match(body(settingsSrc, 'goalStepper'), /'emph\.length' : 'settings\.dailyGoal'/);
+  assert.deepEqual(labels('trainingGroup'), ['difficulty', 'roundLength']);
   assert.equal(labels('categoriesRow')[0], 'categories', 'eine Zeile, die Auswahl liegt im Sheet');
   assert.deepEqual(labels('appearanceGroup'), ['theme', 'language', 'haptics', 'sound']);
-  const visible = labels('trainingGroup').length + 1 + labels('appearanceGroup').length + 1; // + Kategorien, + Erinnerungen
-  assert.equal(visible, 9);
+  // + Schwerpunkt, + Tagesziel, + Kategorien, + Erinnerungen
+  const visible = 2 + labels('trainingGroup').length + 1 + labels('appearanceGroup').length + 1;
+  assert.equal(visible, 10);
+  assert.ok(visible <= 12);
   assert.doesNotMatch(body(settingsSrc, 'trainingGroup'), /#\/einstufung/);
 });
 

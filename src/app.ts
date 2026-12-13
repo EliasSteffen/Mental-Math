@@ -1,4 +1,4 @@
-import { go, startRouter } from './router.ts';
+import { go, rerender, startRouter } from './router.ts';
 import { initTheme } from './ui/theme.ts';
 import { startActivityTracker } from './features/activity.ts';
 import { appReady, bootPlatform, isNative, launchRoute, startPlatform } from './platform/index.ts';
@@ -15,6 +15,8 @@ import { shouldShowOnboarding } from './features/onboarding.ts';
 import { markNavHintSeen } from './core/nav-hint.ts';
 import { deferWelcome, showWelcome } from './ui/onboarding.ts';
 import { askUsageConsent } from './ui/usage-consent.ts'; // v13 M
+import { askEmphasis } from './ui/emphasis-ask.ts'; // v18
+import { isMathFirst } from './core/emphasis.ts'; // v18
 import { appOfferReplacesWelcome, isInviteRoute } from './core/deep-link.ts'; // v13 F
 import { isAppleMobile, readAppOffer } from './core/app-offer.ts'; // v13 F
 import { openAccountOnProfile } from './views/settings.ts';
@@ -113,10 +115,12 @@ if (recording) {
 } else if (firstRun) {
   // Neuinstallation: Begrüßung mit Rundgang, am Ende das Angebot des Einstufungstests
   // v13 M: Neulinge zuerst nach der Einwilligung fragen (vor allem anderen, sonst fehlen die ersten Schritte), dann begrüßen
-  const welcome = (): void => askUsageConsent(() => {
+  // v18: dazwischen die Frage nach dem Schwerpunkt; den Einstufungstest bietet das Ende nur Training und Rechenspielen an
+  const welcome = (): void => askUsageConsent(() => askEmphasis((mode) => {
+    if (mode !== null) rerender({ keepScroll: true });
     track('onb', { s: 'welcome' });
-    showWelcome(openAccountOnProfile, () => go('#/einstufung'));
-  });
+    showWelcome(openAccountOnProfile, mode === null || isMathFirst(mode) ? () => go('#/einstufung') : undefined);
+  }));
   // v13 F: Nach einer Einladung erst auf der nächsten Tab-Startseite (ui/onboarding.ts). Website auf iPhone/iPad: dort
   // stattdessen das App-Angebot, wenn es in diesem Start schon kam oder jetzt fällig ist (die App bringt ihre eigene
   // Einführung mit); sonst doch die Begrüßung und, wie beim Erststart, in diesem Start kein App-Angebot mehr.

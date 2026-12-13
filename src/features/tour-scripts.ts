@@ -24,7 +24,7 @@ const TODAY: TourChapter = {
   id: 'today', title: 'tour.chToday',
   steps: [
     go('#/'),
-    say('tour.todayHero', '.wo-card', 3400), // v16: Workout des Tages
+    say('tour.todayHero', '.today-card', 3400), // v18: Workout oder nächster Schritt, je nach Schwerpunkt
     say('tour.todayStatus', '.fk-status', 2400),
     say('tour.todayTiles', '.today-rows', 2800),
   ],
@@ -169,7 +169,7 @@ const STORE: TourChapter = {
   id: 'store', title: 'tour.chStart', tasks: ['mult.2x1', 'mult.square'],
   steps: [
     go('#/'),
-    say('tour.store1', '.wo-card', 2800),
+    say('tour.store1', '.today-card', 2800),
     go(TRAIN),
     say('tour.store2', '.train-q', 1800),
     answer(),

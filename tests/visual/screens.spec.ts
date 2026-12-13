@@ -10,7 +10,11 @@ interface Shot { screen: Screen; theme: string; lang: Lang; large: boolean }
 const ALL_THEMES = ['paper', 'night', 'oled', 'aurora', 'neon', 'sunset', 'sand', 'ocean'];
 const EN = ['heute-aktiv', 'training', 'ergebnis', 'lernen-detail'];
 const LARGE = ['heute-aktiv', 'training', 'ergebnis'];
-const SMALL_PHONE = ['heute-neu', 'heute-aktiv', 'heute-comeback', 'training', 'feedback', 'ergebnis', 'wettkampf-angemeldet', 'profil'];
+// v18: Heute je Schwerpunkt und mit langem Workout muss auch hier ohne Scrollen passen; die Start-Frage ohne Abschneiden
+const SMALL_PHONE = [
+  'heute-neu', 'heute-aktiv', 'heute-comeback', 'heute-training', 'heute-training-neu', 'heute-rechnen', 'heute-lang', 'schwerpunkt',
+  'training', 'feedback', 'ergebnis', 'wettkampf-angemeldet', 'profil',
+];
 
 /** Aufnahmen des Projekts: Plan §3.3 (Themes, Sprachen, große Schrift, iPad/Desktop nur Papier). */
 function matrix(project: string): Shot[] {

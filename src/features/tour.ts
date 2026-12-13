@@ -3,7 +3,8 @@
 // Regeln: echte Daten bleiben unberührt (data/storage.ts), keine Verlaufseinträge (replaceRoute), während des Rundgangs
 // löst nur die Rundgang-Oberfläche etwas aus (Klick-Sperre); am Ende zuerst die Seite räumen, dann zu den echten Daten zurück.
 import { stepApplies, SAY_MS, type TourChapter, type TourId, type TourStep, type TourText } from '../core/tour.ts';
-import { enterDemoData, exitDemoData, getSettings } from '../data/storage.ts';
+import { enterDemoData, exitDemoData, getSessions, getSettings } from '../data/storage.ts';
+import { emphasisOf } from '../core/emphasis.ts';
 import { t } from '../i18n/index.ts';
 import { render, replaceRoute, runCleanup } from '../router.ts';
 import { isModalOpen } from '../ui/modal.ts';
@@ -319,6 +320,8 @@ export function startTour(id: TourId, o: StartTourOptions = {}): void {
   const shownTheme = document.documentElement.getAttribute('data-theme') as ThemeSetting | null;
   const keep: DemoKeep = {
     lang: real.lang, theme: o.record ? 'paper' : shownTheme ?? real.theme, keypadSide: real.keypadSide, numpadLayout: real.numpadLayout,
+    // v18: eigener Schwerpunkt; das Store-Video zeigt immer das Gehirn-Workout
+    emphasis: { mode: o.record ? 'brain' : emphasisOf(real.emphasis, getSessions()), ts: 0 },
   };
   const savedRetry = sessionStorage.getItem(RETRY_KEY);
 

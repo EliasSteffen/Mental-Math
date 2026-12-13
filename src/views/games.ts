@@ -1,6 +1,8 @@
 // Tab „Spiele“ (v16, docs/PLAN-v16-gehirn-workout.md §1/§2, #/spiele): Ziel Case Interview oben, dann je aktivem Bereich
 // seine Spiele mit Level, „Mit Freunden“ (Duell, Rennen, Daily & Ranglisten – früher Tab Wettkampf) und „Bald dabei“
 // (seit den Denkspielen leer, dann ohne Abschnitt).
+// v18 (docs/PLAN-v18-schwerpunkt.md §4): Mit Schwerpunkt Training oder Rechenspiele folgen auf Rechnen „Mit Freunden“
+// und dann „Mehr fürs Gehirn“ mit den übrigen Bereichen.
 // Ein Bereich hat eine eigene Seite (#/spiele/<bereich>) mit Wert, allen Spielen und einem ehrlichen Satz zur Wirkung.
 import type { Settings } from '../types.ts';
 import { activeCategories } from '../core/catalog.ts';
@@ -8,7 +10,8 @@ import { categoryStats } from '../core/scoring.ts';
 import { ACTIVE_DOMAINS, DOMAINS, gamesOf, isActiveDomain, lastPlayed, type DomainId, type GameInfo } from '../core/domains.ts';
 import { scoreOf, type BrainProfile } from '../core/brain-profile.ts';
 import { gamesByStaleness } from '../core/workout.ts';
-import { currentProfile } from '../features/workout.ts';
+import { isMathFirst } from '../core/emphasis.ts';
+import { currentEmphasis, currentProfile } from '../features/workout.ts';
 import { getAttempts, getSessions, getSettings, setSettings } from '../data/storage.ts';
 import { app, appendChildren, h } from '../ui/dom.ts';
 import { backLink, button, card, icon, insight, largeTitle, list, masteryMark, masteryOf, row, switchRow } from '../ui/kit.ts';
@@ -120,14 +123,24 @@ function soonSection(): HTMLElement | null {
 
 /* ---------- Seiten ---------- */
 
+/** v18: Überschrift über den übrigen Bereichen, wenn Rechnen im Vordergrund steht. */
+function moreBrainHead(): HTMLElement {
+  return h('div', { class: 'games-more' },
+    h('h2', { class: 'group-title' }, t('emph.moreBrain')),
+    h('p', { class: 'games-more-sub' }, t('emph.moreBrainSub')));
+}
+
 export function renderGames(): void {
   const s = getSettings();
   const profile = currentProfile();
+  const section = (d: DomainId): HTMLElement => domainSection(d, profile, s);
+  const domains = isMathFirst(currentEmphasis())
+    ? [section('rechnen'), friendsSection(), moreBrainHead(), ...ACTIVE_DOMAINS.filter((d) => d !== 'rechnen').map(section)]
+    : [...ACTIVE_DOMAINS.map(section), friendsSection()];
   appendChildren(app, [
     largeTitle(t('brain.gamesTitle'), t('brain.gamesSub')),
     caseCard(s),
-    ...ACTIVE_DOMAINS.map((d) => domainSection(d, profile, s)),
-    friendsSection(),
+    ...domains,
     soonSection(),
   ]);
 }
