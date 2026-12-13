@@ -2,6 +2,8 @@
    (.focus mit Kopf, Bühne, Dock), Sheets.
    Layout-Stufen (dieselben Werte in src/ui/viewport.ts): ab 720 px Seitenleiste und mehrspaltige Seiten (iPad hochkant,
    auch mini), ab 1024 px breite Seitenleiste und Training mit Seitenpanel. Darunter bleibt alles Telefon-Layout.
+   Höhe: Tab-Seiten und Ergebnis werden auf niedrigen Telefonen kompakter, über die Klassen h-low, h-lower und h-lowest
+   auf <html> (src/ui/fit-height.ts: nutzbare Höhe ohne Safe Area), nicht über @media (max-height).
    `#app` bekommt die Klasse `screen` bzw. `focus` von shell.ts (setShell), `data-view` vom Router. */
 @layer layout {
   /* ---------- Tab-Seite ---------- */

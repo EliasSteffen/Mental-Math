@@ -25,23 +25,25 @@
     .screen.is-today:not(.has-comeback) > .today-rows { grid-column:2; grid-row:2; }
   }
 
-  /* ---------- Niedrige Telefone (375 × 667, Safari mit Leisten): stufenweise kompakter ---------- */
-  @media (max-width: 719px) and (max-height: 800px) {
-    .screen.is-today { gap:var(--space-3); padding-top:max(44px, calc(env(safe-area-inset-top, 0px) + 8px)); }
-    .screen.is-today .today-card { padding:16px; }
-    .screen.is-today .today-card > .fk-chart { margin-top:var(--space-3); gap:6px; }
-    .screen.is-today .today-card > .fk-go { margin-top:var(--space-3); }
-    .screen.is-today .today-rows > .row { min-height:54px; }
+  /* ---------- Niedrige Telefone (375 × 667, Safari mit Leisten, iPhones mit Notch in der App): stufenweise kompakter.
+     Die Stufen h-low (≤ 840 px), h-lower (≤ 780 px) und h-lowest (≤ 620 px) setzt src/ui/fit-height.ts nach der
+     nutzbaren Höhe, also ohne Statusleiste und Home-Indicator – @media (max-height) kennt die Safe Area nicht. ---------- */
+  @media (max-width: 719px) {
+    html.h-low .screen.is-today { gap:var(--space-3); padding-top:max(44px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+    html.h-low .screen.is-today .today-card { padding:16px; }
+    html.h-low .screen.is-today .today-card > .fk-chart { margin-top:var(--space-3); gap:6px; }
+    html.h-low .screen.is-today .today-card > .fk-go { margin-top:var(--space-3); }
+    html.h-low .screen.is-today .today-rows > .row { min-height:54px; }
   }
-  @media (max-width: 719px) and (max-height: 720px) {
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .mc-legend { display:none; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .mc-columns { max-height:68px; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .fk-title { font-size:22px; }
-    .screen.is-today .today-head { gap:6px; }
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-rows .row-sub { display:none; }
-    .screen.is-today .today-rows > .row { min-height:48px; }
+  @media (max-width: 719px) {
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .mc-legend { display:none; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .mc-columns { max-height:68px; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .fk-title { font-size:22px; }
+    html.h-lower .screen.is-today .today-head { gap:6px; }
+    html.h-lower:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-rows .row-sub { display:none; }
+    html.h-lower .screen.is-today .today-rows > .row { min-height:48px; }
   }
-  @media (max-width: 719px) and (max-height: 620px) {
-    html:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-reason { display:none; }
+  @media (max-width: 719px) {
+    html.h-lowest:not(.is-large-text) .screen.is-today:not(.has-comeback) .today-reason { display:none; }
   }
 }
