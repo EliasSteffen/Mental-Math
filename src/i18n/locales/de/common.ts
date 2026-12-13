@@ -72,21 +72,17 @@ export const common = {
   streakOne: '{n} Tag Serie',
   streakMany: '{n} Tage Serie',
   xpGain: '{n} XP',
-  // App-Update (platform/web.ts)
-  updateReady: 'Neue Version verfügbar',
-  updateReload: 'Jetzt aktualisieren',
-  updateReadySub: 'Ein Tipp lädt sie – deine Daten bleiben.',
-  // Live-Update der iOS-App (platform/live-update.ts, features/whats-new.ts)
-  liveUpdateLoading: 'Update {version} wird geladen',
-  liveUpdateLoadingSub: 'Im Hintergrund – du kannst weiterüben.',
-  liveUpdateReady: 'Update {version} bereit',
-  liveUpdateReadySub: 'Kurzer Neustart der App, deine Daten bleiben.',
-  liveUpdateApply: 'Jetzt aktualisieren',
-  liveUpdateDone: 'Aktualisiert auf {version}',
-  liveUpdateWhatsNew: 'Was ist neu?',
-  // App-Update aus dem App Store (features/app-store.ts)
-  storeUpdate: 'Update verfügbar',
-  storeUpdateAction: 'Aktualisieren',
+  // Ladebildschirm beim Öffnen (ui/launch-screen.ts, docs/PLAN-ladebildschirm.md)
+  launchLoading: 'Update wird geladen',
+  launchLoadingVersion: 'Update {version} wird geladen',
+  launchLoadingSub: 'Deine Daten bleiben, wie sie sind.',
+  launchSkip: 'Überspringen',
+  launchSkipSub: 'Lädt im Hintergrund weiter und gilt beim nächsten Öffnen.',
+  launchApplying: 'Update wird gestartet …',
+  launchStoreTitle: 'Neue Version im App Store',
+  launchStoreText: 'Calchead {version} bringt Neuerungen, die nur über den App Store kommen.',
+  launchStoreUpdate: 'Aktualisieren',
+  launchStoreLater: 'Später',
   // Website auf iPhone und iPad: Hinweis auf die iOS-App (features/app-offer.ts)
   appOfferTitle: 'Calchead gibt’s als App',
   appOfferLead: 'Im App Store für iPhone und iPad – alles, was du hier hast, und dazu:',

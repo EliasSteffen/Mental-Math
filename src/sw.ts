@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // Service Worker. Precache-Liste kommt aus /precache.json ({ version, files }), das scripts/precache.ts beim Build erzeugt.
 // Dasselbe Skript setzt die Version auch hier ein: so ändert sich sw.js mit jedem Deploy, der Browser installiert die neue
-// Version im Hintergrund, und sie wartet, bis die Seite sie anfordert (Hinweis „Neu laden“, platform/web.ts).
+// Version im Hintergrund, und sie wartet, bis die Seite sie anfordert (Ladebildschirm beim Öffnen, platform/web.ts).
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
 interface PrecacheManifest { version: string; files: string[] }
@@ -44,6 +44,20 @@ function settleWithin<T>(p: Promise<T>, ms: number): Promise<T | null> {
   });
 }
 
+/** Fortschritt in diesen Schritten melden (Anteil der Dateien), dazu immer die letzte Datei. */
+const PROGRESS_STEPS = 20;
+
+/**
+ * Fortschritt des Precache an alle Seiten melden, auch an noch nicht kontrollierte: Der Ladebildschirm zeigt ihn beim
+ * Laden einer neuen Version (platform/web.ts). Ohne Seiten oder ohne Clients-API still.
+ */
+async function reportProgress(done: number, total: number): Promise<void> {
+  try {
+    const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of windows) w.postMessage({ type: 'PRECACHE_PROGRESS', done, total });
+  } catch { /* keine Seiten erreichbar */ }
+}
+
 /** Datei frisch vom Server (HTTP-Cache wird revalidiert) in den Cache laden, mit einem zweiten Versuch. */
 async function addFresh(cache: Cache, path: string): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
@@ -75,7 +89,17 @@ async function precache(): Promise<void> {
   const existed = await caches.has(CACHE_NAME);
   const cache = await caches.open(CACHE_NAME);
   const files = [...new Set(['/', ...m.files])];
-  const results = await Promise.allSettled(files.map((f) => addFresh(cache, f)));
+  const total = files.length;
+  let done = 0;
+  let step = 0;
+  const progress = (): void => {
+    done += 1;
+    const next = Math.floor((done * PROGRESS_STEPS) / total);
+    if (next === step && done < total) return;
+    step = next;
+    void reportProgress(done, total);
+  };
+  const results = await Promise.allSettled(files.map((f) => addFresh(cache, f).finally(progress)));
   const failed = results.filter((r) => r.status === 'rejected').length;
   if (failed === 0) return;
   if (!existed) await caches.delete(CACHE_NAME);
@@ -100,7 +124,7 @@ sw.addEventListener('activate', (event) => {
   })());
 });
 
-// Die Seite fordert die wartende Version an („Neu laden“ im Update-Hinweis)
+// Die Seite fordert die wartende Version an (Ladebildschirm beim Öffnen: webApplyUpdate in platform/web.ts)
 sw.addEventListener('message', (event) => {
   const data: unknown = event.data;
   if (typeof data === 'object' && data !== null && (data as { type?: unknown }).type === 'SKIP_WAITING') {

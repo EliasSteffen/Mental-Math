@@ -1,7 +1,7 @@
 import { go, rerender, startRouter } from './router.ts';
 import { initTheme } from './ui/theme.ts';
 import { startActivityTracker } from './features/activity.ts';
-import { appReady, bootPlatform, isNative, launchRoute, startPlatform } from './platform/index.ts';
+import { appReady, bootPlatform, isNative, isTrialLaunch, launchRoute, startPlatform } from './platform/index.ts';
 import { getAttempts, getSessions, getSettings, initStorage, onChange } from './data/storage.ts';
 import { setPlacement } from './core/adaptive.ts';
 import { detectLang, setLang } from './i18n/index.ts';
@@ -22,7 +22,7 @@ import { isAppleMobile, readAppOffer } from './core/app-offer.ts'; // v13 F
 import { openAccountOnProfile } from './views/settings.ts';
 import { startPush } from './platform/reminders.ts';
 import { registerReminderNudge } from './features/reminder-nudge.ts'; // v13 E
-import { startAppUpdateCheck } from './features/app-store.ts';
+import { launchCheck, launchDone, restoreLaunchRoute } from './features/launch.ts'; // Ladebildschirm, Updates beim Öffnen
 import { armAppOffer } from './features/app-offer.ts';
 import { watchKeyboardInset } from './ui/keyboard-inset.ts';
 import { watchTextScale } from './ui/text-scale.ts';
@@ -45,11 +45,19 @@ startErrorReports();
 // nicht binnen 5 s neu, geht es mit dem laufenden Bundle weiter.
 if (await bootPlatform() === 'reload') await new Promise((r) => setTimeout(r, 5_000));
 
+// Ladebildschirm (docs/PLAN-ladebildschirm.md): Route von vor einem Neustart in die neue Version zurückholen; das
+// laufende Bundle bestätigen, bevor die Prüfung womöglich lange lädt (im Probelauf erst nach dem ersten Bild, §5.3)
+restoreLaunchRoute();
+if (!isTrialLaunch()) appReady();
+
 // v13 F: App per Einladungslink gestartet (Universal Link)? Läuft neben dem Laden der Daten, in der App höchstens 300 ms
 const launchedAt = Date.now();
 const launch = launchRoute();
 
-await initStorage();
+// Daten laden und nach Updates fragen laufen parallel; gezeichnet wird erst, wenn die Prüfung entschieden hat
+const storage = initStorage();
+await launchCheck(storage);
+await storage;
 startErrorReportsReady(); // v13 F: wartende Berichte und Startfehler des Wächters (public/js/boot-guard.js)
 
 // Screenshot-Tests (tests/visual): benannter Datenstand nur im Speicher, ohne Onboarding und Hinweise. Ohne Meta-Tag unverändert.
@@ -102,10 +110,10 @@ safely('quest-hooks', registerQuestHooks); // v10 Q: Tagesquests und Wochentruhe
 safely('comeback-hooks', registerComebackHooks); // v10 C: Comeback und Serie reparieren (vor startProgressRewards)
 safely('rewards', startProgressRewards); // v9 J: Liga, Orden, Karten still nachholen (Bestandsnutzer: einmal Hinweis)
 safely('league', () => startLeagueSync()); // v9 K: Liga-Wertung melden, Champion-Status holen (nur mit Konto, im Hintergrund)
-safely('app-store', startAppUpdateCheck); // nur iOS: neue Version im App Store
 // nur Website auf iPhone/iPad: Hinweis auf die iOS-App (v13 F: nach einer Einladung darf er statt der Begrüßung kommen)
 safely('app-offer', () => { armAppOffer({ firstRun: firstRun && !inviteStart }); });
-appReady(); // nur iOS: Oberfläche läuft – bestätigt ein Live-Update, sucht nach neuen
+appReady(); // nur iOS, im Probelauf: Oberfläche läuft – bestätigt das neue Bundle (sonst schon vor der Prüfung)
+safely('launch', launchDone); // Ladebildschirm ausblenden; ab jetzt prüft nur die Rückkehr nach langer Pause
 
 // Erst jetzt: Die Schritte oben müssen noch auf den echten Daten laufen (der Rundgang stellt auf Demo-Daten um)
 const recording = document.querySelector<HTMLMetaElement>('meta[name="mm-record"]')?.content;

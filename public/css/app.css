@@ -29,4 +29,5 @@
 @import "views/drill-calc.css"; /* v17 */
 @import "views/drill-check.css"; /* v17 */
 @import "views/drill-target.css"; /* v17 */
+@import "views/launch.css"; /* Ladebildschirm beim Öffnen */
 @import "exhibit.css";

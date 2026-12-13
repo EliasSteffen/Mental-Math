@@ -1,0 +1,71 @@
+/* Ladebildschirm beim Öffnen (index.html #launch, src/ui/launch-screen.ts, docs/PLAN-ladebildschirm.md §4).
+   Steht ab dem ersten Bild in der Systemfarbe wie der Startbildschirm von iOS (LaunchBackground); Logo und Name erst
+   nach 400 ms, schnelle Starts sehen also aus wie bisher. Bei einer Rückkehr (is-over) blendet er über der App ein. */
+@layer views {
+  .launch {
+    position:fixed; inset:0; z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-6);
+    padding:
+      calc(env(safe-area-inset-top, 0px) + var(--space-6)) var(--gutter)
+      calc(env(safe-area-inset-bottom, 0px) + var(--space-6));
+    background:var(--bg); color:var(--text);
+  }
+  .launch[hidden] { display:none; }
+  /* Ohne JavaScript startet die App nie: dann gleich der Hinweis aus <noscript> */
+  @media (scripting: none) { .launch { display:none; } }
+
+  .launch-brand {
+    display:flex; flex-direction:column; align-items:center; gap:var(--space-3);
+    animation:launch-in 240ms var(--ease-out) 400ms both;
+  }
+  .launch.is-busy .launch-brand, .launch.is-over .launch-brand { animation-delay:0s; }
+  .launch-logo { display:block; width:72px; height:72px; border-radius:16px; }
+  .launch-name { font-size:var(--text-lg); font-weight:var(--weight-semibold); letter-spacing:-.01em; }
+
+  .launch.is-over { animation:fade-in 150ms linear both; }
+  .launch.is-leaving { animation:fade-out 150ms var(--ease-out) forwards; pointer-events:none; }
+
+  .launch-panel {
+    display:grid; gap:var(--space-2); width:min(100%, 360px);
+    text-align:center; animation:fade-in var(--dur-state) linear both;
+  }
+  .launch-panel:empty { display:none; }
+  .launch-title { margin:0; font-size:var(--text-md); font-weight:var(--weight-semibold); line-height:1.3; }
+  .launch-sub { margin:0; font-size:var(--text-sm); line-height:1.4; color:var(--muted); }
+
+  /* Fortschritt: deutlicher Balken mit Prozent */
+  .launch-progress-row { display:flex; align-items:center; gap:var(--space-3); margin-top:var(--space-2); }
+  .launch-progress {
+    position:relative; display:block; flex:1 1 auto; height:8px; border-radius:999px; overflow:hidden;
+    background:color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .launch-progress-fill {
+    position:absolute; inset:0; border-radius:inherit; background:var(--accent);
+    transform-origin:left center; transform:scaleX(var(--progress, 0));
+    transition:transform var(--dur-state, 200ms) var(--ease-out);
+  }
+  .launch-progress-fill::after {
+    content:''; position:absolute; inset:0 auto 0 -60%; width:60%;
+    background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--on-accent) 45%, transparent), transparent);
+    animation:sheen 1.6s ease-in-out infinite;
+  }
+  .launch-count { flex:none; min-width:4ch; font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--accent-text); text-align:end; }
+
+  .launch-skip { display:grid; justify-items:center; gap:var(--space-1); min-height:var(--hit-min); margin-top:var(--space-2); }
+  .launch-skip:empty { visibility:hidden; }
+  .launch-skip-btn { min-height:var(--hit-min); color:var(--accent-text); }
+
+  .launch-actions { display:grid; gap:var(--space-2); margin-top:var(--space-4); }
+  .launch-actions > .btn.primary { min-height:var(--hit-primary); }
+
+  @keyframes launch-in { from { opacity:0; transform:scale(.96); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .launch-brand { animation:launch-show 1ms linear 400ms both; }
+    .launch.is-busy .launch-brand, .launch.is-over .launch-brand { animation:none; }
+    .launch.is-over, .launch.is-leaving, .launch-panel { animation:none; }
+    .launch-progress-fill { transition:none; }
+    .launch-progress-fill::after { display:none; }
+  }
+  @keyframes launch-show { from { opacity:0; } }
+}

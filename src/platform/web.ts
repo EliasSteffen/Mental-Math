@@ -1,65 +1,111 @@
 // Website/PWA: Browser-APIs der Plattform-Schicht (Service Worker, Vibration, Download, Web Share).
-import { UPDATE_CHECK_INTERVAL_MS, createThrottle, createUpdateFlow } from '../features/pwa-update.ts';
+import type { Probe } from '../core/launch-check.ts';
+import { createReloadFlow, type ReloadFlow } from '../features/pwa-update.ts';
+
+/** Kommt nach SKIP_WAITING kein controllerchange (z. B. schon in einem anderen Tab aktiviert), trotzdem neu laden (ms). */
+const APPLY_FALLBACK_MS = 4_000;
+
+/** Service Worker nur unter https oder localhost. */
+function swAllowed(): boolean {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
+  const { protocol, hostname } = location;
+  return protocol === 'https:' || hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+}
+
+let reloads: ReloadFlow | null = null;
+
+/** Einmal verdrahtet: Aktiviert ein Tab die neue Version, laden die übrigen neu (features/pwa-update.ts). */
+function watchReloads(): ReloadFlow {
+  if (reloads) return reloads;
+  const container = navigator.serviceWorker;
+  const flow = createReloadFlow({ hash: () => location.hash, reload: () => { location.reload(); } }, container.controller !== null);
+  container.addEventListener('controllerchange', () => flow.controllerChanged());
+  window.addEventListener('hashchange', () => flow.routeChanged());
+  reloads = flow;
+  return flow;
+}
 
 /**
- * Registriert den Service Worker (nur https oder localhost) und bietet neue Versionen an; Fehler werden verschluckt.
- * Ein Update wartet im SW, bis der Nutzer „Neu laden“ wählt (nie mitten in einer Runde) – Ablauf in features/pwa-update.ts.
+ * Registriert den Service Worker (nur https oder localhost); Fehler werden verschluckt. Nach neuen Versionen sucht nur
+ * der Ladebildschirm beim Öffnen (webProbeUpdate); eine neue Version wartet im SW, bis er sie anwendet.
  */
 export function registerSW(): void {
   try {
-    if (!('serviceWorker' in navigator)) return;
-    const { protocol, hostname } = location;
-    const ok = protocol === 'https:' || hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
-    if (!ok) return;
-    const p = (): void => { navigator.serviceWorker.register('/sw.js').then(async (reg) => {
-      // lazy: Toast und i18n brauchen das DOM (diese Datei wird auch in Node-Tests geladen)
-      const [{ t }, { updateBanner }] = await Promise.all([import('../i18n/index.ts'), import('../ui/toast.ts')]);
-      watchUpdates(reg, t, updateBanner);
-    }).catch(() => {}); };
+    if (!swAllowed()) return;
+    watchReloads();
+    const p = (): void => { navigator.serviceWorker.register('/sw.js').catch(() => {}); };
     if (document.readyState === 'complete') p();
     else window.addEventListener('load', p, { once: true });
   } catch { /* ignorieren */ }
 }
 
-type Translate = typeof import('../i18n/index.ts').t;
-type Banner = typeof import('../ui/toast.ts').updateBanner;
+/** Wartet schon eine fertig installierte neue Version (z. B. nach „Überspringen“)? */
+export async function webUpdateStaged(): Promise<boolean> {
+  try {
+    if (!swAllowed() || !navigator.serviceWorker.controller) return false;
+    const reg = await navigator.serviceWorker.getRegistration();
+    return Boolean(reg?.waiting) && !reg?.installing;
+  } catch {
+    return false;
+  }
+}
 
-function watchUpdates(reg: ServiceWorkerRegistration, t: Translate, banner: Banner): void {
+/**
+ * Nach einer neuen Version fragen (sw.js neu laden). Erstbesuch ohne Service Worker: nichts zu prüfen. Die Frist setzt
+ * der Ladebildschirm (core/launch-check.ts); wirft nie.
+ */
+export async function webProbeUpdate(): Promise<Probe> {
+  const none: Probe = { kind: 'none' };
+  try {
+    if (!swAllowed() || !navigator.serviceWorker.controller) return none;
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return none;
+    if (!reg.installing && !reg.waiting) await reg.update();
+    const worker = reg.installing;
+    if (!worker) return reg.waiting ? { kind: 'staged' } : none;
+    return { kind: 'offer', offer: { version: null, download: (onProgress) => installed(worker, onProgress) } };
+  } catch {
+    return none; // offline, sw.js nicht erreichbar
+  }
+}
+
+/** Wartet, bis die neue Version installiert ist (Precache vollständig); meldet den Fortschritt des Service Workers. */
+function installed(worker: ServiceWorker, onProgress: (done: number, total: number) => void): Promise<void> {
   const container = navigator.serviceWorker;
-  let closeHint: (() => void) | null = null;
-  const flow = createUpdateFlow({
-    hash: () => location.hash,
-    showHint: (onReload) => {
-      closeHint = banner({
-        icon: 'sparkles', title: t('common.updateReady'), sub: t('common.updateReadySub'),
-        action: { label: t('common.updateReload'), onClick: onReload },
-      }).close;
-    },
-    hideHint: () => { closeHint?.(); closeHint = null; },
-    activate: () => {
-      const w = reg.waiting;
-      if (!w) return false;
-      w.postMessage({ type: 'SKIP_WAITING' });
-      return true;
-    },
-    reload: () => { location.reload(); },
-  }, container.controller !== null);
-
-  const onInstalled = (): void => { if (reg.waiting) flow.waiting(); };
-  const track = (w: ServiceWorker): void => {
-    w.addEventListener('statechange', () => { if (w.state === 'installed') onInstalled(); });
-  };
-  onInstalled(); // wartet schon (z. B. in einem anderen Tab installiert)
-  if (reg.installing) track(reg.installing); // Installation lief schon vor der Registrierung hier
-  reg.addEventListener('updatefound', () => { if (reg.installing) track(reg.installing); });
-  container.addEventListener('controllerchange', () => flow.controllerChanged());
-  window.addEventListener('hashchange', () => flow.routeChanged());
-
-  // Installierte PWA kehrt oft ohne Navigation zurück: beim Sichtbarwerden gedrosselt nach einer neuen Version fragen
-  const due = createThrottle(UPDATE_CHECK_INTERVAL_MS, () => Date.now());
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && due()) reg.update().catch(() => {});
+  return new Promise<void>((resolve, reject) => {
+    const onMessage = (e: MessageEvent): void => {
+      const d = e.data as { type?: unknown; done?: unknown; total?: unknown } | null;
+      if (d?.type === 'PRECACHE_PROGRESS' && typeof d.done === 'number' && typeof d.total === 'number') onProgress(d.done, d.total);
+    };
+    const settle = (): void => {
+      if (worker.state === 'parsed' || worker.state === 'installing') return;
+      container.removeEventListener('message', onMessage);
+      worker.removeEventListener('statechange', settle);
+      if (worker.state === 'redundant') reject(new Error('Installation der neuen Version fehlgeschlagen'));
+      else resolve();
+    };
+    container.addEventListener('message', onMessage);
+    container.startMessages();
+    worker.addEventListener('statechange', settle);
+    settle();
   });
+}
+
+/** Wartende Version aktivieren und neu laden; false = es wartet keine (mehr). */
+export async function webApplyUpdate(): Promise<boolean> {
+  try {
+    if (!swAllowed() || !navigator.serviceWorker.controller) return false;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const waiting = reg?.waiting;
+    if (!waiting) return false;
+    const flow = watchReloads();
+    flow.request();
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+    setTimeout(() => { flow.reloadNow(); }, APPLY_FALLBACK_MS);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Kurze Vibration, wenn das Gerät sie kann. Ohne vorherige Nutzergeste (z. B. Parallel-Stream direkt nach dem Laden)

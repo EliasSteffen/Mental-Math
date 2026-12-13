@@ -168,19 +168,28 @@ Umschlag mit dem Manifest als Text. Die Signatur gilt für genau diese Bytes, ma
 Start ──► bootLiveUpdate()  (vor initStorage, nur iOS, nur wenn etwas ansteht)
             ├─ Probelauf vorgemerkt, läuft aber nicht → fehlgeschlagen: Bundle auf die schwarze Liste
             ├─ reset angefordert → LiveUpdate.reset() → eingebautes Bundle (Reload)
-            └─ Bundle vorgemerkt und passend → LiveUpdate.trial(id) → Reload ins neue Bundle (nicht gespeichert)
-                                                    └─ nativer Wächter: 10 s
-App läuft ──► appReady()  (nach dem ersten Bild)
+            ├─ Bundle vorgemerkt und passend → LiveUpdate.trial(id) → Reload ins neue Bundle (nicht gespeichert)
+            │                                       └─ nativer Wächter: 10 s
+            └─ kein Probelauf → appReady() sofort (Wächter aus, Startzähler 0), noch vor der Prüfung
+Ladebildschirm ──► launchCheck()  (features/launch.ts, docs/PLAN-ladebildschirm.md; vor dem ersten Zeichnen)
+            ├─ etwas vorgemerkt → applyLiveUpdate() → Probelauf ins neue Bundle
+            ├─ offline → App öffnet sofort
+            └─ probeLiveUpdate(1,5 s): Manifest holen (CapacitorHttp), Signatur, Schema, Kanal, createdAt prüfen;
+               neuer als das laufende? minNative ≤ native Version? nicht auf der schwarzen Liste?
+                  └─ ja → laden mit Fortschritt: je Datei erst im laufenden Bundle suchen (gleicher Hash = kopieren),
+                     sonst herunterladen, SHA-256 prüfen → .tmp-<id>/ → umbenennen in <id>/ → „vorgemerkt“
+                     → sofort Probelauf. Nach 6 s „Überspringen“: dann lädt es still weiter, gilt beim nächsten Öffnen
+App läuft ──► appReady()  (im Probelauf erst nach dem ersten Bild)
             └─ LiveUpdate.ready() → Wächter aus, Startzähler 0; läuft ein geladenes Bundle, wird es Startbundle
-3 s nach jedem Start, bei Rückkehr höchstens alle 30 min ──► check()
-            ├─ Manifest holen (CapacitorHttp), Signatur, Schema, Kanal, createdAt prüfen
-            ├─ entscheiden: neuer als das laufende? minNative ≤ native Version? nicht auf der schwarzen Liste?
-            └─ laden: je Datei erst im laufenden Bundle suchen (gleicher Hash = kopieren), sonst herunterladen,
-               SHA-256 prüfen → .tmp-<id>/ → umbenennen in <id>/ → „vorgemerkt“ (gilt ab dem nächsten Start)
+Rückkehr nach ≥ 30 min im Hintergrund ──► dieselbe Prüfung unsichtbar; der Ladebildschirm erscheint nur bei einem Fund,
+            nie während einer Runde, eines offenen Dialogs oder einer Eingabe
 ```
 
-- **Im Hintergrund laden, beim nächsten Start anwenden:** Laden stört nie eine laufende Runde. Umgeschaltet wird nur
-  beim Kaltstart, bevor die Oberfläche gezeichnet ist.
+- **Beim Öffnen laden und gleich anwenden:** Der Ladebildschirm prüft höchstens 1,5 s. Findet er nichts oder ist das
+  Netz langsam, öffnet die App ohne Wartezeit; ein später gefundenes Update kommt beim nächsten Öffnen. Findet er ein
+  Update, lädt er es mit Fortschrittsbalken und startet in die neue Version, bevor eine Runde beginnen kann. Laden
+  stört also nie eine laufende Runde. Umgeschaltet wird beim Öffnen vor dem ersten Zeichnen, bei der Rückkehr nur
+  außerhalb einer Runde, eines Dialogs und einer Eingabe.
 - **Probelauf statt sofort speichern:** `trial` lädt das neue Bundle, ohne es zu speichern. Erst `ready()` aus dem
   neuen Bundle macht es zum Startbundle. Stürzt die App im Probelauf ab oder wird beendet, startet sie wieder mit dem
   vorherigen Bundle. Das alte JS sieht dann den offenen Probelauf und setzt das Bundle auf die schwarze Liste.
@@ -221,9 +230,10 @@ Downgrade, und kein unnötiges Update, wenn Store-Binary und Website dieselbe Ve
 Version mit anderem Inhalt, solange das Manifest neuer ist als das zuletzt gesehene.
 
 **Zusammenspiel mit vorhandenen Funktionen:** „Was ist neu?“ zeigt auch Live-Update-Versionen; gewollt, so werden neue
-Modi angekündigt. Der Store-Hinweis (`features/app-update.ts`) vergleicht die Store-Version mit der laufenden
-Web-Version. Er meldet sich also nur, wenn der Store wirklich mehr bietet: eine höhere Version, die per Live-Update
-nicht ankam, weil sie native Änderungen hat.
+Modi angekündigt. Die Store-Frage im Ladebildschirm (`features/launch.ts`, Regeln in `features/app-update.ts`,
+höchstens alle 24 h, einmal je Version) vergleicht die Store-Version mit der laufenden Web-Version. Sie kommt also nur,
+wenn der Store wirklich mehr bietet: eine höhere Version, die per Live-Update nicht ankam, weil sie native Änderungen
+hat.
 
 ### 3.4 Kanäle
 
@@ -294,7 +304,8 @@ TestFlight-Build existiert. Für Live-Updates bleibt es **unverändert** und ist
 |---|---|
 | `src/core/live-update.ts` | reine Logik: Manifest prüfen, Signatur, Versions- und Kompatibilitätsregeln, Start- und Prüfschritte (Zustandsmaschine) |
 | `src/platform/live-update.ts` | Verdrahtung in der App: Plugin, Dateisystem, Download, Zustand in `localStorage` |
-| `src/platform/native.ts`, `src/platform/index.ts`, `src/app.ts` | `bootPlatform()` vor dem Laden, `appReady()` nach dem ersten Bild |
+| `src/platform/native.ts`, `src/platform/index.ts`, `src/app.ts` | `bootPlatform()` vor dem Laden, `appReady()` vor der Prüfung (im Probelauf nach dem ersten Bild) |
+| `src/core/launch-check.ts`, `src/features/launch.ts`, `src/ui/launch-screen.ts` | Ladebildschirm: Prüfung beim Öffnen und nach langer Pause, Fortschritt, Überspringen, Store-Frage |
 | `src/views/settings.ts`, `src/i18n/locales/*/settings.ts` | Schalter *Beta-Updates* unter Profil → Über (nur TestFlight) |
 | `ios/App/App/LiveUpdatePlugin.swift`, `MainViewController.swift` | Umschalten, Wächter, Startschutz, Reset |
 | `ios/native-version.json`, `scripts/native-fingerprint.ts` | `minNative` und Fingerprint der nativen Teile |

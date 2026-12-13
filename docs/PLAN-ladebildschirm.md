@@ -268,12 +268,15 @@ Beide nativen Schutzmechanismen hängen an `ready()`. Sie bleiben ohne Änderung
 - Nur Web-Code: Der Fingerprint in `ios/native-version.json` bleibt gleich, das Feature kommt per Live-Update.
 - Diese Version selbst kommt noch über den alten Weg, mit einem letzten Banner unten. Ab dem nächsten Update gilt der
   Ladebildschirm.
-- **Nutzungsstatistik** (nur mit Einwilligung, `track`): Ergebnis je Öffnen (`offline`, `none`, `timeout`, `updated`,
-  `skipped`, `store`) und die Zeit bis zum ersten Bild. Daran lässt sich ablesen, ob der Start wirklich kurz bleibt.
+- **Nutzungsstatistik: nicht umgesetzt.** Der Ereignis-Katalog (`core/nutzung.ts`) ist geschlossen und in der
+  Datenschutzerklärung aufgezählt. Ein neues Ereignis (Ergebnis je Öffnen, Zeit bis zum ersten Bild) bräuchte also auch
+  einen neuen Absatz dort. Das wäre ein eigener, kleiner Schritt, falls sich der Start im Alltag langsam anfühlt.
+- **Release Notes:** Kommen mit der nächsten Version (2.8.0, die `version.yml` beim Push auf `develop` setzt) in
+  `src/releases.ts`, etwa: „Updates laden jetzt beim Öffnen in einem kurzen Ladebildschirm statt als Hinweis unten.“
 
-## 11. Offene Punkte (Vorschlag, vom PO zu bestätigen)
+## 11. Weitere Entscheidungen (so umgesetzt, Änderung jederzeit möglich)
 
-| # | Frage | Vorschlag | Warum |
+| # | Frage | Umgesetzt | Warum |
 |---|---|---|---|
 | L1 | Toast „Aktualisiert auf {version} – Was ist neu?“ nach einem Live-Update | **weglassen**: „Was ist neu?“ folgt den normalen Regeln (große Versionen öffnen es von selbst, sonst ein Punkt am Profil), wie auf der Website | Er ist ebenfalls ein Pop-up unten. |
 | L2 | App-Store-Abfrage | **höchstens alle 24 h**, die Live-Update-Prüfung dagegen bei jedem Öffnen | Store-Versionen sind selten, die Frage kommt ohnehin nur einmal je Version, und Apples Abfrage-Schnittstelle ist gedrosselt. |
