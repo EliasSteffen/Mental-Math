@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
+## [2.8.0] - 2026-12-14
+
+### Neues kommt beim Öffnen
+
+- Updates kommen jetzt beim Öffnen: Ein kurzer Ladebildschirm lädt das Neue und startet gleich die neue Version. Keine Hinweise mehr unten im Bildschirm, die zum Neuladen auffordern.
+- Ohne Internet oder ohne Update öffnet die App wie gewohnt sofort. Dauert ein Update länger, kannst du es überspringen – es gilt dann beim nächsten Öffnen.
+
 ## [2.7.0] - 2026-12-13
 
 ### Du bestimmst, wofür du Calchead nutzt
