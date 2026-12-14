@@ -5,6 +5,15 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
+    // Ladebildschirm beim Öffnen (docs/PLAN-ladebildschirm.md), nur Web-Code: kommt als Live-Update, minNative bleibt
+    version: '2.8.0', date: '2026-12-14',
+    title: { de: 'Neues kommt beim Öffnen', en: 'Updates arrive when you open the app' },
+    highlights: [
+      { de: 'Updates kommen jetzt beim Öffnen: Ein kurzer Ladebildschirm lädt das Neue und startet gleich die neue Version. Keine Hinweise mehr unten im Bildschirm, die zum Neuladen auffordern.', en: 'Updates now arrive when you open the app: a short loading screen fetches what’s new and starts the new version right away. No more notices at the bottom of the screen asking you to reload.' },
+      { de: 'Ohne Internet oder ohne Update öffnet die App wie gewohnt sofort. Dauert ein Update länger, kannst du es überspringen – es gilt dann beim nächsten Öffnen.', en: 'Without internet or without an update, the app opens right away as usual. If an update takes longer, you can skip it – it then applies the next time you open the app.' },
+    ],
+  },
+  {
     // v18 Schwerpunkt (docs/PLAN-v18-schwerpunkt.md), nur als Live-Update (keine nativen Änderungen, minNative bleibt
     // 2.6.0). Ohne highlight: Die Start-Frage erklärt das Neue selbst, „Was ist neu?“ öffnet sich nicht von allein
     version: '2.7.0', date: '2026-12-13',

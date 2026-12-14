@@ -22,9 +22,10 @@ model {
         technology 'src/app.ts'
         summary 'Bootet die App in fester Reihenfolge; ein Fehler in einem Schritt stoppt die anderen nicht.'
         description '''
-          1. Fehlerberichte an, 2. Live-Update anwenden (nur iOS), 3. Daten laden, 4. Theme, Sprache, Plattform,
-          5. Router zeichnet, 6. Hintergrunddienste (Konto, Sync, Push, Liga, Hinweise),
-          7. beim ersten Start Einwilligung, Begrüßung und Rundgang.
+          1. Fehlerberichte an, 2. vorgemerktes Live-Update anwenden (nur iOS), 3. Daten laden und daneben im
+          Ladebildschirm auf Updates prüfen, 4. Theme, Sprache, Plattform, 5. Router zeichnet,
+          6. Hintergrunddienste (Konto, Sync, Push, Liga, Hinweise), 7. beim ersten Start Einwilligung, Begrüßung
+          und Rundgang.
         '''
         icon bootstrap:lightning-charge
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/app.ts 'src/app.ts'
@@ -153,6 +154,19 @@ model {
         icon bootstrap:puzzle
         link https://github.com/EliasSteffen/Mental-Math/tree/develop/src/features 'src/features'
 
+        ladebildschirm = component 'Ladebildschirm & Updates' {
+          technology 'features/launch.ts, ui/launch-screen.ts, core/launch-check.ts'
+          summary 'Prüft beim Öffnen und nach ≥ 30 min Pause höchstens 1,5 s auf ein Update (Website, Live-Update) und eine neue App-Store-Version; lädt es mit Fortschritt und startet neu.'
+          description '''
+            Die einzige Stelle, an der Updates geprüft werden. Offline oder ohne Fund öffnet die App sofort. Nach 6 s
+            lässt sich ein Download überspringen; er gilt dann beim nächsten Öffnen. Kurze Wechsel in den Hintergrund
+            und laufende Runden lösen nichts aus.
+          '''
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/features/launch.ts 'features/launch.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/core/launch-check.ts 'core/launch-check.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/ui/launch-screen.ts 'ui/launch-screen.ts'
+          link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-ladebildschirm.md 'Plan Ladebildschirm'
+        }
         konto = component 'Konto' {
           technology 'features/account.ts'
           summary 'Anmeldung per Passkey, Sitzung wiederherstellen, Konto-Hinweise.'
@@ -255,7 +269,9 @@ model {
   // ---------- Start ----------
 
   calchead.web.start -> calchead.web.daten 'initStorage(): Daten laden'
-  calchead.web.start -> calchead.web.plattform 'Live-Update anwenden, Plattform und Erinnerungen starten'
+  calchead.web.start -> calchead.web.plattform 'vorgemerktes Live-Update anwenden, Plattform und Erinnerungen starten'
+  calchead.web.start -> calchead.web.features.ladebildschirm 'vor dem ersten Zeichnen auf Updates prüfen'
+  calchead.web.features.ladebildschirm -> calchead.web.plattform 'Update prüfen, laden, anwenden; App-Store-Version'
   calchead.web.start -> calchead.web.router 'startRouter()'
   calchead.web.start -> calchead.web.features.konto 'Sitzung wiederherstellen'
   calchead.web.start -> calchead.web.features.sync 'startSync()'

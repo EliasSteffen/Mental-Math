@@ -1,8 +1,7 @@
-// Update-Hinweis der iOS-App ohne DOM (testbar): wann im App Store nach einer neuen Version gefragt und wann darauf
-// hingewiesen wird. features/app-store.ts verdrahtet ihn mit Start, resume, Toast und Router. Die Website meldet neue
-// Versionen über den Service Worker (pwa-update.ts).
+// Neue Version der iOS-App im App Store, ohne DOM (testbar): wann der App Store gefragt wird und wann der Ladebildschirm
+// nach ihr fragt (einmal je Version). features/launch.ts verdrahtet das mit dem Ladebildschirm
+// (docs/PLAN-ladebildschirm.md §5.4). Neue Web-Stände kommen per Live-Update bzw. Service Worker.
 import { compareVersions } from '../releases.ts';
-import { isRoundRunning } from './pwa-update.ts';
 
 const HOUR_MS = 3_600_000;
 /** Höchstens eine Store-Abfrage je Zeitraum (ms). */
@@ -10,7 +9,7 @@ export const STORE_CHECK_INTERVAL_MS = 24 * HOUR_MS;
 
 const VERSION_RE = /^\d+(?:\.\d+){0,2}$/;
 
-/** Store fragen: noch nie oder vor ≥ 24 h (zurückgestellte Uhr zählt auch als fällig). */
+/** Store fragen: noch nie oder vor ≥ 24 h (zurückgestellte Uhr zählt auch als fällig). Als gefragt gilt nur eine Antwort. */
 export function shouldCheck(now: number, lastCheck: number): boolean {
   return !(lastCheck > 0) || now < lastCheck || now - lastCheck >= STORE_CHECK_INTERVAL_MS;
 }
@@ -22,7 +21,7 @@ export function isNewer(store: string, current: string): boolean {
 
 export interface NotifyInput { store: string; current: string; notifiedVersion: string }
 
-/** Hinweis zeigen: Store-Version neuer und noch nicht gemeldet – einmal je Version (v14, docs/PLAN-v14-abschluss.md §4 P3). */
+/** Fragen: Store-Version neuer und noch nicht gefragt – einmal je Version (v14, docs/PLAN-v14-abschluss.md §4 P3). */
 export function shouldNotify(s: NotifyInput): boolean {
   return isNewer(s.store, s.current) && s.store !== s.notifiedVersion;
 }
@@ -37,81 +36,4 @@ export function storeVersionOf(data: unknown): string | null {
   if (!Array.isArray(results)) return null;
   const v = (results[0] as { version?: unknown } | null | undefined)?.version;
   return typeof v === 'string' && VERSION_RE.test(v.trim()) ? v.trim() : null;
-}
-
-/** Geräte-lokaler Stand (Einstellungen). */
-export interface StoreUpdateState { lastStoreCheck: number; updateNotifiedVersion: string; updateNotifiedAt: number }
-
-export interface StoreUpdateDeps {
-  now(): number;
-  hash(): string;
-  /** laufende Version (BUILD_INFO.version) */
-  current: string;
-  load(): StoreUpdateState;
-  save(p: Partial<StoreUpdateState>): void;
-  /** Version im App Store oder null; wirft nie. */
-  fetchVersion(): Promise<string | null>;
-  /** Hinweis mit Aktion „Aktualisieren“ zeigen; liefert die Funktion zum Schließen. */
-  showHint(onUpdate: () => void): () => void;
-  openStore(): void;
-}
-
-export interface StoreUpdateFlow {
-  /** App-Start bzw. resume: gedrosselt im Store nachfragen. */
-  check(): Promise<void>;
-  /** Hash hat sich geändert. */
-  routeChanged(): void;
-}
-
-/** Nie während einer Runde: die Abfrage wird danach nachgeholt, ein offener Hinweis bis dahin ausgeblendet. */
-export function createStoreUpdateFlow(deps: StoreUpdateDeps): StoreUpdateFlow {
-  let deferred = false; // Abfrage fiel in eine Runde
-  let found: string | null = null; // neue Version, noch nicht geprüft, ob sie gemeldet wird
-  let pending = false; // Hinweis gilt (sichtbar oder für eine Runde ausgeblendet), bis „Aktualisieren“ gewählt wird
-  let close: (() => void) | null = null;
-
-  const busy = (): boolean => isRoundRunning(deps.hash());
-  const onUpdate = (): void => {
-    pending = false;
-    close = null;
-    deps.openStore();
-  };
-  const render = (): void => {
-    if (busy()) {
-      if (close) { close(); close = null; }
-      return;
-    }
-    if (found !== null) {
-      const store = found;
-      found = null;
-      const s = deps.load();
-      const now = deps.now();
-      if (!pending && shouldNotify({ store, current: deps.current, notifiedVersion: s.updateNotifiedVersion })) {
-        deps.save({ updateNotifiedVersion: store, updateNotifiedAt: now });
-        pending = true;
-      }
-    }
-    if (pending && !close) close = deps.showHint(onUpdate);
-  };
-  const check = async (): Promise<void> => {
-    if (busy()) { deferred = true; return; }
-    const now = deps.now();
-    if (!shouldCheck(now, deps.load().lastStoreCheck)) return;
-    deps.save({ lastStoreCheck: now }); // vor der Abfrage: Start und resume fragen nicht doppelt
-    const store = await deps.fetchVersion();
-    if (store === null) return;
-    found = store;
-    render();
-  };
-
-  return {
-    check,
-    routeChanged() {
-      if (deferred && !busy()) {
-        deferred = false;
-        void check();
-      }
-      render();
-    },
-  };
 }

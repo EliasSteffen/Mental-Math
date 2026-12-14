@@ -3,14 +3,12 @@ import type { Release, ReleaseNote } from '../types.ts';
 import { getLang, locale, t } from '../i18n/index.ts';
 import { BUILD_INFO } from '../generated/build-info.ts';
 import { RELEASES, releasesSince } from '../releases.ts';
-import { getSettings, setSettings } from '../data/storage.ts';
+import { getSettings } from '../data/storage.ts';
 import { markNewsSeen, newsAction } from './news.ts'; // v14 Abschluss P2
 import { clearNewsDots } from '../ui/news-dot.ts';
 import { h } from '../ui/dom.ts';
 import { markNavHintSeen } from '../core/nav-hint.ts';
 import { openModal } from '../ui/modal.ts';
-import { toast } from '../ui/toast.ts';
-import { liveUpdatedTo } from '../platform/index.ts';
 
 const MAX_SHOWN = 3;
 
@@ -60,17 +58,8 @@ function openWhatsNew(seen: string, onClose?: () => void): void {
 
 export function maybeShowWhatsNew(): void {
   const seen: string = getSettings().lastSeenVersion;
-  // iOS-App, erster Start nach einem Live-Update: kurze Bestätigung statt Modal, „Was ist neu?“ auf Wunsch
-  const live = liveUpdatedTo();
-  if (live !== null) {
-    setSettings({ lastSeenVersion: BUILD_INFO.version });
-    toast(t('common.liveUpdateDone', { version: live }), {
-      kind: 'success', durationMs: 8000,
-      action: { label: t('common.liveUpdateWhatsNew'), onClick: () => openWhatsNew(seen) },
-    });
-    return;
-  }
-  // v14: von selbst nur bei großen Versionen; bei kleinen bleibt die Version ungemerkt und ein Punkt zeigt die Neuigkeit
+  // v14: von selbst nur bei großen Versionen; bei kleinen bleibt die Version ungemerkt und ein Punkt zeigt die Neuigkeit.
+  // Gilt auch nach einem Live-Update der iOS-App (ohne eigenen Hinweis, docs/PLAN-ladebildschirm.md §11 L1).
   const action = newsAction();
   if (action === 'remember') markNewsSeen();
   else if (action === 'modal') openWhatsNew(seen, markNewsSeen);

@@ -178,6 +178,23 @@ test('install: Update wartet ohne skipWaiting; erst SKIP_WAITING aktiviert', asy
   assert.equal(sw.skipped, 1);
 });
 
+test('install: meldet den Fortschritt an alle Seiten, auch unkontrollierte (Ladebildschirm)', async () => {
+  const sw = await loadSW({ version: 'abc123', active: true });
+  const posted: unknown[] = [];
+  const queries: unknown[] = [];
+  (g.self as { clients: Record<string, unknown> }).clients.matchAll = async (q: unknown) => {
+    queries.push(q);
+    return [{ postMessage: (m: unknown) => { posted.push(m); } }];
+  };
+  route = server('abc123');
+  await lifecycle(sw, 'install');
+  await new Promise((r) => setImmediate(r));
+  const total = FILES.length + 1; // dazu „/“
+  assert.deepEqual(posted.at(-1), { type: 'PRECACHE_PROGRESS', done: total, total });
+  assert.ok(posted.length >= 1 && posted.length <= total);
+  assert.deepEqual(queries[0], { type: 'window', includeUncontrolled: true });
+});
+
 test('install: ein Retry je Datei', async () => {
   const sw = await loadSW({ version: 'abc123', active: true });
   let tries = 0;

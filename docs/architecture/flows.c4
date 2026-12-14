@@ -18,6 +18,9 @@ views "Abläufe" {
     calchead.web.daten -> calchead.offlineSync.repository 'Repository öffnen'
     calchead.offlineSync.repository -> calchead.offlineSync.adapters 'Adapter wählen'
     calchead.offlineSync.adapters -> calchead.lokal 'Daten laden (IndexedDB, sonst localStorage)'
+    calchead.web.start -> calchead.web.features.ladebildschirm 'daneben: auf Updates prüfen (höchstens 1,5 s)' {
+      notes 'Offline oder ohne Fund öffnet die App sofort. Ein gefundenes Update lädt mit Fortschritt und startet neu.'
+    }
     calchead.web.start -> calchead.web.router 'startRouter()'
     calchead.web.router -> calchead.web.seiten.heute 'erste Seite zeichnen'
     parallel {
@@ -299,17 +302,20 @@ views "Abläufe" {
   dynamic view ablauf-live-update {
     title 'Live-Update der iOS-App'
     description '''
-      Neue Web-Stände ohne Store-Release. Das Manifest ist signiert; ein neues Bundle muss sich beim nächsten Start
-      melden, sonst schaltet die App auf das vorige zurück.
+      Neue Web-Stände ohne Store-Release. Das Manifest ist signiert. Geprüft wird nur im Ladebildschirm beim Öffnen
+      und nach langer Pause; ein neues Bundle muss sich melden, sonst schaltet die App auf das vorige zurück.
     '''
 
     lieferung.ci.deploy -> calchead.ota 'Manifest signieren und veröffentlichen'
-    calchead.web.plattform.nativ -> calchead.ota 'Manifest holen (gedrosselt)'
+    calchead.web.features.ladebildschirm -> calchead.web.plattform.nativ 'beim Öffnen: probeUpdate()'
+    calchead.web.plattform.nativ -> calchead.ota 'Manifest holen (höchstens 1,5 s)'
     calchead.web.plattform.nativ -> calchead.core.liveupdate 'Signatur, Version, minNative prüfen'
     calchead.web.plattform.nativ -> calchead.ota 'Bundle-Dateien laden'
     calchead.web.plattform.nativ -> calchead.ios.plugins 'unter Library/NoCloud speichern'
     calchead.web.plattform.nativ -> calchead.ios.liveUpdate 'Bundle vormerken'
-    calchead.web.start -> calchead.web.plattform.nativ 'nächster Start: bootPlatform()'
+    calchead.web.features.ladebildschirm -> calchead.web.plattform.nativ 'gleich anwenden: applyUpdate()' {
+      notes 'Übersprungen: Der Download läuft still weiter, und bootPlatform() schaltet beim nächsten Start um.'
+    }
     calchead.web.plattform.nativ -> calchead.ios.liveUpdate 'umschalten'
     calchead.ios.liveUpdate -> calchead.ios.shell 'WebView lädt das neue Bundle (Probelauf)'
     calchead.web.start -> calchead.web.plattform.nativ 'appReady(): Bundle bestätigen' {
