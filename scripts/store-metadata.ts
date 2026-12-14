@@ -100,8 +100,8 @@ export const AGE_RATING_LEVEL_KEYS: readonly string[] = [
 ];
 /** Ja/Nein-Fragen – Pflicht */
 export const AGE_RATING_BOOL_KEYS: readonly string[] = [
-  'advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls',
-  'unrestrictedWebAccess', 'userGeneratedContent',
+  'advertising', 'ageAssurance', 'datingAndRelationships', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat',
+  'parentalControls', 'sharedLocation', 'unrestrictedWebAccess', 'userGeneratedContent',
 ];
 /** Weitere Felder, die download_metadata mitbringen kann (optional) */
 const AGE_RATING_OPTIONAL: Readonly<Record<string, (v: unknown) => boolean>> = {
