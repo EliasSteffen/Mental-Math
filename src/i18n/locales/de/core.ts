@@ -194,7 +194,7 @@ export const core = {
   'hint.places.many': 'auf {n} Nachkommastellen',
   'hint.round_int': 'auf ganze Zahl runden',
   'hint.tol3': '±3 % ok',
-  'hint.tol2': '±2 % ok',
+  'hint.pp': '±{tol} Prozentpunkte ok',
   'hint.tol5': '±5 % ok',
   'hint.signed': 'mit Vorzeichen, z. B. −4',
   'hint.estimate': 'Schätzung, ±8 % ok',

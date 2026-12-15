@@ -109,6 +109,7 @@ export const sol = {
   'frac.ofMul': 'Dann mal Zähler: {u} × {n} = {res}',
   'gr.base': 'Grobwert ohne Zinseszins: {n} × {r} % = {b} %',
   'gr.add1': 'Zuschlag 1: {c2} Jahres-Paare, jedes bringt {r} % × {r} % = {q} % → {c2} × {q} = {t2} %',
+  'gr.add1.one': 'Zuschlag 1: 1 Jahres-Paar bringt {r} % × {r} % = {q} %',
   'gr.add2': 'Zuschlag 2: {c3} × ({r} %)³ = {c3} × {r3} = {t3} %',
   'gr.sum': 'Zusammen: {sum} ≈ {total} %',
   'gr.r72': '72er-Regel: Verdopplungszeit ≈ 72 ÷ Wachstumsrate in %',

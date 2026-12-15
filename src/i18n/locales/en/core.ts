@@ -196,7 +196,7 @@ export const core: Record<keyof typeof De, string> = {
   'hint.places.many': 'to {n} decimal places',
   'hint.round_int': 'round to a whole number',
   'hint.tol3': '±3% is fine',
-  'hint.tol2': '±2% is fine',
+  'hint.pp': '±{tol} percentage points is fine',
   'hint.tol5': '±5% is fine',
   'hint.signed': 'with sign, e.g. −4',
   'hint.estimate': 'Estimate, ±8% is fine',

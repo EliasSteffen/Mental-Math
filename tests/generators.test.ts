@@ -127,3 +127,23 @@ test('generateForMode: levelFor und review', () => {
     assert.ok(SUBTYPES[generateForMode('review', {}).subtype]);
   }
 });
+
+test('growth.compound: Hinweis nennt genau die gewertete Toleranz in Prozentpunkten', () => {
+  for (let i = 0; i < 500; i++) {
+    for (const level of [1, 2, 3] as Level[]) {
+      const t = generate('growth.compound', Math.random, { level });
+      const tol = t.tolerance.abs;
+      assert.equal(t.tolerance.rel, 0);
+      assert.ok(tol >= 0.5);
+      assert.ok(t.hint.includes(fmt(tol, 1)), t.hint);
+      assert.ok(evaluate(t, t.expected + tol * 0.99, 1000).correct);
+      assert.ok(evaluate(t, t.expected - tol * 0.99, 1000).correct);
+      assert.ok(!evaluate(t, t.expected + tol * 1.01 + 0.01, 1000).correct);
+    }
+  }
+  // 8 % über 2 Jahre = 16,64 %: der Grobwert 16 ohne Zinseszins liegt außerhalb von ±0,5 Punkten
+  const t = generate('growth.compound', Math.random, { level: 2 });
+  const fixed = { ...t, expected: 16.64, tolerance: { abs: 0.5, rel: 0 } };
+  assert.ok(!evaluate(fixed, 16, 1000).correct);
+  assert.ok(evaluate(fixed, 16.5, 1000).correct);
+});

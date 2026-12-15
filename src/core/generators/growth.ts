@@ -10,13 +10,16 @@ export const growthGen: Record<string, Gen> = {
   'growth.compound': (rng: Rng, L: Level): Task => {
     const r = pick(lv(L, [1, 2, 3, 4, 5, 6, 8, 10], [2, 3, 4, 5, 6, 8, 10, 15, 20], [3, 6, 7, 8, 12, 15, 25]), rng);
     const n = randInt(L === 3 ? 3 : 2, L === 1 ? 3 : r >= 15 ? 3 : L === 3 ? 6 : 5, rng);
+    const expected = ((1 + r / 100) ** n - 1) * 100;
+    // Toleranz in Prozentpunkten, damit der Hinweis genau das sagt, was gewertet wird („±2 %“ las sich bei einer
+    // Antwort in % wie ±2 Punkte): mindestens 0,5, bei großen Ergebnissen 2 % davon, auf 0,1 abgerundet.
+    const tol = Math.max(0.5, Math.floor(expected * 0.2) / 10);
     return task('growth.compound', { params: { r, n },
       prompt: t('core.p.compound', { r: fmt(r), n }),
       unit: '%',
-      hint: t('core.hint.tol2'),
-      expected: ((1 + r / 100) ** n - 1) * 100,
-      abs: 0.5,
-      rel: 0.02,
+      hint: t('core.hint.pp', { tol: fmt(tol, 1) }),
+      expected,
+      abs: tol,
     });
   },
   'growth.rule72': (rng: Rng, L: Level): Task => {
