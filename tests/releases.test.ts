@@ -23,7 +23,7 @@ test('Releases: absteigend sortiert, erste ≤ package.json', () => {
   }
   const pkg = JSON.parse(read('../package.json')) as { version: string };
   // version.yml setzt die Version beim ersten Push nach einem Release; die Release Notes dazu folgen bis zum
-  // Pull Request auf release (release-gate.yml prüft sie dort mit scripts/store-metadata.ts)
+  // Pull Request auf release (release-gate.yml prüft sie dort)
   assert.ok(compareVersions(RELEASES[0]!.version, pkg.version) <= 0, `${RELEASES[0]!.version} > package.json ${pkg.version}`);
 });
 

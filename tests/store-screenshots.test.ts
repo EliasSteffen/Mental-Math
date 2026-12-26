@@ -1,12 +1,12 @@
 // App-Store-Screenshots: Aufnahme (scripts/record-preview.ts --shots), Gestaltung (scripts/store-screenshots.ts) und
-// Upload mit fastlane deliver (fastlane/Fastfile, .github/workflows/app-store.yml).
+// Upload mit fastlane deliver (Release-Pipeline, .github/workflows/app-store.yml).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEVICES, headInjection, parseSays, shotDonePath } from '../scripts/record-preview.ts';
 import { IPHONE, MAX_PER_DEVICE, outputName, SCREENSHOTS_DIR, SLIDES, slideHtml } from '../scripts/store-screenshots.ts';
-import { localeFolders, METADATA_DIR, notesLang } from '../scripts/store-metadata.ts';
+import { localeFolders, METADATA_DIR, notesLang } from '../scripts/store-locales.ts';
 import { TOURS } from '../src/features/tour-scripts.ts';
 
 const read = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -100,24 +100,8 @@ test('fastlane/screenshots: jede Sprache der Store-Texte hat alle Screenshots', 
   }
 });
 
-test('Upload: fastlane ersetzt Screenshots nur auf Wunsch, CI wünscht es bei Änderungen seit der letzten erfolgreichen Einreichung', () => {
-  const fastfile = read('fastlane/Fastfile');
-  assert.match(fastfile, /shots = options\[:screenshots\]\.to_s == 'true'/);
-  assert.match(fastfile, /skip_screenshots: !shots,/);
-  assert.match(fastfile, /overwrite_screenshots: shots,/);
-  assert.match(fastfile, /screenshots_path: screenshots_dir,/);
-  const wf = read('.github/workflows/app-store.yml');
-  // Basis ist die letzte erfolgreiche Einreichung (scripts/app-review.ts lastSubmission), nicht release: Ein gescheiterter
-  // Lauf (2.5.0) lud nie Screenshots hoch, der nächste muss sie nachholen
-  assert.match(wf, /BASE=\$\(node scripts\/app-review\.ts shots-base\)/);
-  assert.match(wf, /if \[ -z "\$BASE" \]; then\n\s+changed=true/);
-  assert.match(wf, /git diff --quiet "\$BASE" HEAD -- fastlane\/screenshots/);
-  assert.match(wf, /actions: read/);
-  assert.match(wf, /SHOTS: \$\{\{ steps\.shots\.outputs\.changed == 'true' \}\}/);
-  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:true auto_release:false screenshots:"\$SHOTS"/);
-  // Per Hand (nur Store-Texte): Screenshots auf Wunsch
-  assert.match(wf, /screenshots:\n\s+description: .+\n\s+type: boolean\n\s+default: false/);
-  assert.match(wf, /bundle exec fastlane release build:"\$BUILD" submit:false screenshots:"\$SHOTS"/);
+test('Upload: per Hand auf Wunsch (bei der Einreichung entscheidet die Pipeline)', () => {
+  assert.match(read('.github/workflows/app-store.yml'), /screenshots:\n\s+description: .+\n\s+type: boolean\n\s+default: false/);
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
   assert.equal(pkg.scripts['store:screenshots'], 'node scripts/store-screenshots.ts');
 });

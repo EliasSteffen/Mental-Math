@@ -263,7 +263,7 @@ Ein fehlerhaftes Bundle, das `ready()` meldet und erst später Probleme macht, b
 
 ### 3.6 Zusammenspiel mit dem Release-Gate
 
-Das Gate (`release-gate.yml`, `scripts/release-gate.ts`) lässt Produktion nur live gehen, wenn derselbe Git-Tree als
+Das Gate (`release-gate.yml`, Release-Pipeline) lässt Produktion nur live gehen, wenn derselbe Git-Tree als
 TestFlight-Build existiert. Für Live-Updates bleibt es **unverändert** und ist sogar nützlich:
 
 - Das Manifest entsteht im selben Deploy-Job **nach** dem Gate. Jedes Live-Update ist also als TestFlight-Build mit

@@ -467,7 +467,7 @@ export interface Release {
   /** Große Version: „Was ist neu?“ öffnet sich nach dem Update von selbst. Ohne: nur ein Punkt am Profil (v14, core/whats-new.ts) */
   highlight?: true;
   /** Letzte Version, die im App Store erschienen ist, falls dazwischen Versionen nie dort ankamen: „Neu in dieser
-   *  Version“ (scripts/store-metadata.ts) fasst dann alle Versionen danach zusammen */
+   *  Version“ (Release-Pipeline) fasst dann alle Versionen danach zusammen */
   storeSince?: string;
   /** false: fehlt in dieser Zusammenfassung (nur Store- oder Technikänderungen); „Was ist neu?“ zeigt die Version weiter */
   storeNotes?: false;

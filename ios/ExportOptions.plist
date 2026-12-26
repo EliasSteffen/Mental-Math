@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Signierter Export (.ipa) für App Store Connect, von .github/workflows/ios.yml genutzt; __TEAM_ID__ ersetzt der Workflow.
-     Hochgeladen wird danach mit scripts/asc-upload.ts (App Store Connect API), nicht von Xcode. -->
+<!-- Signierter Export (.ipa) für App Store Connect, von scripts/local-release.ts genutzt, das __TEAM_ID__ ersetzt und
+     direkt hochlädt. CI nimmt die Datei der Release-Pipeline. -->
 <plist version="1.0">
 <dict>
 	<key>method</key>
