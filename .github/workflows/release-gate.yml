@@ -1,50 +1,15 @@
-# Release-Gate: Die Website geht nur live, wenn genau dieser Code (gleicher Git-Tree) schon als iOS-Build in TestFlight
-# liegt – hochgeladen von ios.yml auf develop/hotfix/* oder per Run workflow. Siehe scripts/release-gate.ts.
-# - in Pull Requests auf release als Prüfung: in den Branch-Regeln von release als erforderlich eintragen
-#   („Release-Gate / iOS-Build desselben Codes“), dann lässt sich ein Release erst mit fertigem iOS-Build mergen
-# - vor jedem Produktions-Deploy: deploy.yml ruft diesen Workflow auf
-# Läuft der passende iOS-Build noch, wartet das Gate bis zu 45 Minuten auf ihn.
+# Pflicht-Check für Pull Requests auf release: Genau dieser Code liegt schon als Build in TestFlight
 name: Release-Gate
 
 on:
   pull_request:
     branches: [release]
-  workflow_call:
-    outputs:
-      build:
-        description: Build-Nummer des TestFlight-Builds desselben Codes (app-store.yml reicht ihn ein)
-        value: ${{ jobs.ios-build.outputs.build }}
 
 permissions:
   contents: read
   actions: read
 
-# github.workflow ist bei workflow_call der Name des Aufrufers: Deploy und App Store rufen das Gate beim selben Push auf
-# und dürfen sich nicht gegenseitig abbrechen
-concurrency:
-  group: release-gate-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  ios-build:
-    name: iOS-Build desselben Codes
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    outputs:
-      build: ${{ steps.gate.outputs.build }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
-      # Release-PR: Die Version setzt version.yml, „Neu in dieser Version“ dazu schreibt man selbst in src/releases.ts.
-      # Fehlen sie (oder sind Store-Texte zu lang), scheitert sonst erst die Einreichung bei Apple (app-store.yml).
-      - name: Release Notes und Store-Texte
-        if: github.event_name == 'pull_request'
-        run: node scripts/store-metadata.ts
-      - id: gate
-        run: node scripts/release-gate.ts
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GATE_SHA: ${{ github.sha }}
-          GATE_TIMEOUT_MIN: '45'
+  gate:
+    name: Release-Gate
+    uses: EliasSteffen/App-Store-App-Release-Template/.github/workflows/release-gate.yml@cc661107d91554ca1b9df5fe502eacdd50668d0b

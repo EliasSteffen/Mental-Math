@@ -400,8 +400,8 @@ test('Workflows: Schlüssel in jedem Build, Manifest beim Deploy von release und
   const ios = readFileSync(new URL('../.github/workflows/ios.yml', import.meta.url), 'utf8');
   // Fehlen die Schlüssel in einem Build, nimmt dieses Bundle nach dem Update keine weiteren Updates an
   for (const [name, text] of [['deploy.yml', deploy], ['ios.yml', ios]] as const) {
-    assert.match(text, /PUBLIC_LIVE_UPDATE_KEYS: \$\{\{ vars\.LIVE_UPDATE_PUBLIC_KEYS \}\}/, `${name}: Produktionsschlüssel`);
-    assert.match(text, /PUBLIC_LIVE_UPDATE_BETA_KEYS: \$\{\{ vars\.LIVE_UPDATE_BETA_PUBLIC_KEYS \}\}/, `${name}: Beta-Schlüssel`);
+    assert.match(text, /PUBLIC_LIVE_UPDATE_KEYS(?:: |=)\$\{\{ vars\.LIVE_UPDATE_PUBLIC_KEYS \}\}/, `${name}: Produktionsschlüssel`);
+    assert.match(text, /PUBLIC_LIVE_UPDATE_BETA_KEYS(?:: |=)\$\{\{ vars\.LIVE_UPDATE_BETA_PUBLIC_KEYS \}\}/, `${name}: Beta-Schlüssel`);
   }
   assert.match(deploy, /node scripts\/live-update\.ts publish --channel/);
   assert.match(deploy, /LIVE_UPDATE_SIGNING_KEY: \$\{\{ secrets\.LIVE_UPDATE_SIGNING_KEY \}\}/);

@@ -23,8 +23,9 @@ model {
 
     ci = container 'GitHub Actions' {
       technology 'GitHub Actions'
-      summary 'Prüft, baut und veröffentlicht – je Ziel ein Workflow.'
+      summary 'Prüft, baut und veröffentlicht – je Ziel ein Workflow. iOS, Gate, Version und App Store rufen die gemeinsame Release-Pipeline auf.'
       icon tech:github-actions
+      link https://github.com/EliasSteffen/App-Store-App-Release-Template 'Release-Pipeline'
 
       deploy = workflow 'Deploy' {
         technology 'deploy.yml'
@@ -47,7 +48,7 @@ model {
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/version.yml 'version.yml'
       }
       appstore = workflow 'App Store' {
-        technology 'app-store.yml, scripts/app-review.ts'
+        technology 'app-store.yml (Release-Pipeline)'
         summary 'Reicht den Release-PR noch vor dem Merge bei Apple ein; Stand am PR als Prüfung „Apple-Prüfung“.'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/app-store.yml 'app-store.yml'
       }
@@ -55,7 +56,6 @@ model {
         technology 'app-review-poll.yml (stündlich)'
         summary 'Läuft nur, solange ein Release-PR bei Apple liegt. Nach der Freigabe: PR mergen, Deploy starten, Version freigeben.'
         link https://github.com/EliasSteffen/Mental-Math/blob/develop/.github/workflows/app-review-poll.yml 'app-review-poll.yml'
-        link https://github.com/EliasSteffen/Mental-Math/blob/develop/scripts/app-review.ts 'scripts/app-review.ts'
       }
       promo = workflow 'App Store Werbetext' {
         technology 'store-promo.yml'
@@ -77,7 +77,7 @@ model {
 
     skripte = container 'Build-Skripte' {
       technology 'scripts/*.ts (node, tsc, esbuild)'
-      summary 'build-info → tsc → copy-static → pages → bundle → precache; dazu Release- und Store-Skripte.'
+      summary 'build-info → tsc → copy-static → pages → bundle → precache; dazu Live-Update und Store-Screenshots.'
       description '''
         `npm run build` erzeugt `dist/`: Konfiguration und Version (`build-info.ts`), Typprüfung und Übersetzung (`tsc`),
         statische Dateien samt `apple-app-site-association` (`copy-static.ts`), öffentliche Seiten
@@ -97,7 +97,7 @@ model {
 
     fastlane = container 'fastlane' {
       technology 'fastlane deliver (Ruby)'
-      summary 'Store-Texte, Screenshots und Einreichung bei App Store Connect.'
+      summary 'Store-Texte, Screenshots und Einreichung bei App Store Connect; das Fastfile liegt in der Release-Pipeline.'
       icon tech:fastlane
       link https://github.com/EliasSteffen/Mental-Math/tree/develop/fastlane 'fastlane/'
     }
