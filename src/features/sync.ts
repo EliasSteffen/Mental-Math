@@ -154,7 +154,7 @@ async function applyAccount(st: AccountState): Promise<void> {
 }
 
 let rerenderTimer: ReturnType<typeof setTimeout> | null = null;
-const RUNNING = ['#/train', '#/parallel', '#/chain', '#/custom'];
+const RUNNING = ['#/train', '#/parallel', '#/chain', '#/custom', '#/fokus'];
 /** Erneute Prüfung, solange eine Runde läuft oder ein Sheet/Dialog offen ist (ms). */
 const RETRY_MS = 500;
 

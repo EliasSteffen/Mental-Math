@@ -1,14 +1,14 @@
-// „Was ist neu?“ – Modal nach einem Versionsupdate und vollständiger Changelog.
+// „Was ist neu?“ – Modal nach einem Update auf eine große Version (v14: sonst ein Punkt am Profil) und vollständiger Changelog.
 import type { Release, ReleaseNote } from '../types.ts';
 import { getLang, locale, t } from '../i18n/index.ts';
 import { BUILD_INFO } from '../generated/build-info.ts';
 import { RELEASES, releasesSince } from '../releases.ts';
-import { getAttempts, getSettings, setSettings } from '../data/storage.ts';
+import { getSettings } from '../data/storage.ts';
+import { markNewsSeen, newsAction } from './news.ts'; // v14 Abschluss P2
+import { clearNewsDots } from '../ui/news-dot.ts';
 import { h } from '../ui/dom.ts';
 import { markNavHintSeen } from '../core/nav-hint.ts';
 import { openModal } from '../ui/modal.ts';
-import { toast } from '../ui/toast.ts';
-import { liveUpdatedTo } from '../platform/index.ts';
 
 const MAX_SHOWN = 3;
 
@@ -58,27 +58,17 @@ function openWhatsNew(seen: string, onClose?: () => void): void {
 
 export function maybeShowWhatsNew(): void {
   const seen: string = getSettings().lastSeenVersion;
-  // iOS-App, erster Start nach einem Live-Update: kurze Bestätigung statt Modal, „Was ist neu?“ auf Wunsch
-  const live = liveUpdatedTo();
-  if (live !== null) {
-    setSettings({ lastSeenVersion: BUILD_INFO.version });
-    toast(t('common.liveUpdateDone', { version: live }), {
-      kind: 'success', durationMs: 8000,
-      action: { label: t('common.liveUpdateWhatsNew'), onClick: () => openWhatsNew(seen) },
-    });
-    return;
-  }
-  if (seen === BUILD_INFO.version) return;
-  if (seen === '' && getAttempts().length === 0) {
-    setSettings({ lastSeenVersion: BUILD_INFO.version });
-    return;
-  }
-  const remember = (): void => { setSettings({ lastSeenVersion: BUILD_INFO.version }); };
-  if (releasesSince(seen).length === 0) { remember(); return; }
-  openWhatsNew(seen, remember);
+  // v14: von selbst nur bei großen Versionen; bei kleinen bleibt die Version ungemerkt und ein Punkt zeigt die Neuigkeit.
+  // Gilt auch nach einem Live-Update der iOS-App (ohne eigenen Hinweis, docs/PLAN-ladebildschirm.md §11 L1).
+  const action = newsAction();
+  if (action === 'remember') markNewsSeen();
+  else if (action === 'modal') openWhatsNew(seen, markNewsSeen);
 }
 
+/** Ganzer Verlauf (Profil → Hilfe & Info → „Was ist neu?“); gilt als gelesen und nimmt die Punkte weg. */
 export function openChangelog(): void {
+  markNewsSeen();
+  clearNewsDots();
   openModal({
     title: t('release.history'),
     body: h('div', { class: 'releases' }, ...RELEASES.map(releaseBlock)),

@@ -1,0 +1,149 @@
+// Vokabular des Modells: Element-Arten, Beziehungsarten, Tags und Knoten der Verteilung.
+// Änderungen hier lösen einen kompletten Neuaufbau aus – deshalb in einer eigenen Datei.
+
+specification {
+  // Markenfarbe aus docs/MARKE.md (Strich im Logo)
+  color calchead #7C3AED
+
+  element person {
+    notation 'Person'
+    style {
+      shape person
+      color green
+    }
+  }
+
+  element system {
+    notation 'Unser System'
+    style {
+      color calchead
+    }
+  }
+
+  element extern {
+    notation 'Externes System'
+    style {
+      color gray
+    }
+  }
+
+  element webapp {
+    notation 'Web-Anwendung'
+    style {
+      shape browser
+      color calchead
+    }
+  }
+
+  element mobileapp {
+    notation 'Mobile App'
+    style {
+      shape mobile
+      color calchead
+    }
+  }
+
+  element container {
+    notation 'Container'
+    style {
+      color calchead
+    }
+  }
+
+  element worker {
+    notation 'Cloudflare Worker (Durable Object)'
+    style {
+      color calchead
+      icon tech:cloudflare
+    }
+  }
+
+  element library {
+    notation 'Eigenes Paket (npm-Workspace)'
+    style {
+      shape component
+      color indigo
+    }
+  }
+
+  element component {
+    notation 'Baustein'
+    style {
+      color primary
+    }
+  }
+
+  element datastore {
+    notation 'Datenspeicher'
+    style {
+      shape storage
+      color slate
+    }
+  }
+
+  element artifact {
+    notation 'Artefakt / Datei'
+    style {
+      shape document
+      color amber
+    }
+  }
+
+  element workflow {
+    notation 'GitHub-Workflow'
+    style {
+      color amber
+      icon tech:github-actions
+    }
+  }
+
+  // Netzwerkaufruf (fetch, PostgREST, Binding-Aufruf). Ohne Art: Aufruf bzw. Import im selben Prozess.
+  relationship http {
+    technology 'HTTPS'
+    color sky
+  }
+
+  // Dauerhafte Verbindung
+  relationship ws {
+    technology 'WebSocket'
+    color sky
+    line dashed
+  }
+
+  // Zeitgesteuert oder ereignisgetrieben (Cron, Push, Git-Ereignisse)
+  relationship async {
+    color amber
+    line dashed
+  }
+
+  tag geteilt   // läuft im Browser, in Pages Functions, Workern und Tests
+  tag lazy      // wird erst bei Bedarf nachgeladen
+  tag nurApp    // nur in der iOS-App
+  tag nurWeb    // nur auf der Website bzw. als PWA
+  tag optional  // schaltet sich ohne Konfiguration ab (KI, Konto, Live-Rennen …)
+
+  deploymentNode umgebung {
+    notation 'Umgebung'
+    style {
+      color gray
+    }
+  }
+  deploymentNode geraet {
+    notation 'Endgerät'
+    style {
+      color green
+    }
+  }
+  deploymentNode anbieter {
+    notation 'Cloud-Anbieter'
+    style {
+      color slate
+    }
+  }
+  deploymentNode dienst {
+    notation 'Dienst / Laufzeit'
+    style {
+      color blue
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-07T07:37:23Z"},
+  "title": "Calchead – Gehirn-Workout: UX-Entwürfe",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Heute", "is_interactive": true},
+    "Workout-Uebergang.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "Workout · zwischen zwei Spielen", "is_interactive": true},
+    "Workout-Spiel.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "Workout · Rechenspiel Prozent-Sprint", "is_interactive": true},
+    "Workout-Fertig.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 960, "title": "Workout geschafft", "is_interactive": true},
+    "Spiele.dc.html": {"x": 0, "y": 1340, "w": 390, "h": 1760, "title": "Spiele (Bibliothek)", "is_interactive": true},
+    "Bereich-Fokus.dc.html": {"x": 470, "y": 1340, "w": 390, "h": 1220, "title": "Bereich Fokus", "is_interactive": true},
+    "Lernen.dc.html": {"x": 940, "y": 1340, "w": 390, "h": 1300, "title": "Lernen", "is_interactive": true},
+    "Profil.dc.html": {"x": 1410, "y": 1340, "w": 390, "h": 1480, "title": "Profil · Gehirnprofil", "is_interactive": true},
+    "Bereiche.dc.html": {"x": 0, "y": 3480, "w": 1280, "h": 820, "title": "Bereiche, Farben, Symbole"}
+  },
+  "order": ["Main.dc.html", "Workout-Uebergang.dc.html", "Workout-Spiel.dc.html", "Workout-Fertig.dc.html", "Spiele.dc.html", "Bereich-Fokus.dc.html", "Lernen.dc.html", "Profil.dc.html", "Bereiche.dc.html"],
+  "notes": {
+    "t1": {"x": 0, "y": -300, "text": "1 · Das tägliche Workout", "kind": "title1", "maxW": 1800},
+    "t2": {"x": 0, "y": 1060, "text": "2 · Spiele, Lernen, Profil", "kind": "title1", "maxW": 1800},
+    "t3": {"x": 0, "y": 3220, "text": "3 · Bereiche & Farben", "kind": "title1", "maxW": 1280},
+    "s1": {"x": -500, "y": 0, "w": 420, "size": "m", "text": "Was du festgelegt hast\n\n• Für Erwachsene, die den Kopf fit halten wollen (Gehirnjogging)\n• Kern: ein tägliches Workout, ca. 5 Minuten, ein Tipp startet es\n• Die App mischt Rechnen, Fokus und Gedächtnis nach deinem Profil\n• Rechnen wird zu Spielen mit Level 1–20, wie Fokus heute\n• Fortschritt: Gehirnprofil und Vergleich mit anderen\n• Case Interview bleibt prominent\n• Tabs: Heute · Spiele · Lernen · Profil\n• Ruhiger Look, eine Farbe je Bereich\n• Motivation: Serie & Tagesziel, Freunde (Duell, Rennen)\n• Später dazu: Logik, Sprache, Reaktion"},
+    "s2": {"x": -500, "y": 620, "w": 420, "size": "m", "fill": "gray", "text": "Was leiser wird oder wegfällt\n\n• Liga, Saison und Daily-Rangliste: der Vergleich wandert ins Profil (Perzentil je Bereich)\n• XP, Level-Punkte und Shop: nicht mehr sichtbar\n• Der Tab Wettkampf entfällt: Duell und Raketen-Rennen stehen unter Spiele → Mit Freunden und auf Heute, wenn eine Einladung offen ist\n• Die 13 Rechen-Kategorien bleiben unter Spiele → Rechnen → Frei üben"}
+  },
+  "designSystems": []
+}

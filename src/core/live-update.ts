@@ -36,8 +36,6 @@ const MB = 1024 * 1024;
 export const LIMITS = { maxFiles: 2000, maxFileBytes: 10 * MB, maxTotalBytes: 40 * MB } as const;
 /** So lange hat ein neues Bundle Zeit, sich mit ready() zu melden, sonst lädt die App wieder das vorherige (nativ). */
 export const READY_TIMEOUT_MS = 10_000;
-/** Höchstens eine Manifest-Abfrage je Zeitraum. */
-export const CHECK_INTERVAL_MS = 30 * 60_000;
 /** Schwarze Liste: so viele fehlgeschlagene Bundles merken. */
 const MAX_BAD = 20;
 
@@ -231,10 +229,6 @@ export function betaAllowed(testFlight: boolean, unlocked: boolean): boolean {
   return testFlight || unlocked;
 }
 
-export function dueForCheck(now: number, lastCheck: number): boolean {
-  return !(lastCheck > 0) || now < lastCheck || now - lastCheck >= CHECK_INTERVAL_MS;
-}
-
 /* ---------- Zustand ---------- */
 
 export interface PendingBundle { id: string; version: string; minNative: string; channel: LiveChannel; createdAt: string }
@@ -247,6 +241,7 @@ export interface LiveState {
   trial: PendingBundle | null;
   /** fehlgeschlagene Bundle-IDs (schwarze Liste), neueste zuletzt */
   bad: string[];
+  /** letzte Manifest-Abfrage (nur zur Anzeige unter Profil → Über) */
   lastCheck: number;
   /** neuestes gesehenes Manifest je Kanal (createdAt) */
   seen: Partial<Record<LiveChannel, string>>;
@@ -377,6 +372,11 @@ export function downloadedStep(state: LiveState, b: LiveBundle, channel: LiveCha
   const s = clone(state);
   s.pending = { id: b.id, version: b.version, minNative: b.minNative, channel, createdAt };
   return s;
+}
+
+/** Erster Start nach dem Wechsel: Das laufende Bundle ist der offene Probelauf → dessen Version, sonst null. */
+export function updatedTo(state: LiveState, running: Running): string | null {
+  return state.trial !== null && state.trial.id === running.id ? state.trial.version : null;
 }
 
 /** Diese Bundle-Ordner bleiben beim Aufräumen. */

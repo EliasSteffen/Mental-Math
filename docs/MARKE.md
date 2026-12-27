@@ -1,6 +1,6 @@
 # Marke: Calchead
 
-Stand: 2026-12-06 (Version 2.6.0). Dieses Dokument erzählt, woher die App kommt und wofür sie steht. Name, Logo,
+Stand: 2026-12-07 (v16, Gehirn-Workout). Dieses Dokument erzählt, woher die App kommt und wofür sie steht. Name, Logo,
 Design und Store-Texte richten sich danach: Wer etwas davon ändert, prüft es zuerst gegen diese Seite.
 
 ## Die Geschichte
@@ -19,6 +19,13 @@ In den englischen Stores war er schon an eine andere App vergeben, deshalb lehnt
 englischen Sprachen ab. Auch „Calchead“ allein war schon vergeben (öffentlich ist keine App mit dem Namen zu finden, er
 ist also wohl nur reserviert). Seit 2.5.2 heißt sie im Store **Calchead: Mental Math**. Ab 2.6.0 heißt sie auch auf
 dem Home-Bildschirm, in der App und auf der Website **Calchead**. Die Marke bleibt Calchead.
+
+**Und jetzt Gehirn-Workout (v16).** Neben dem Rechnen gibt es Fokus- und Gedächtnis-Spiele; der Kern der App ist ein
+tägliches Workout von etwa fünf Minuten für Erwachsene, die den Kopf fit halten wollen
+([PLAN-v16-gehirn-workout.md](PLAN-v16-gehirn-workout.md)). Das Case-Interview bleibt sichtbar (eigene Karte, Case-Ziel).
+**Offen vor dem Store-Release 3.0.0:** Passt „Rechenkopf“ noch, wenn Gedächtnis, Logik und Sprache dazukommen? Der
+Untertitel „Tägliches Kopfrechentraining“ beschreibt die App nicht mehr ganz. Für Store-Texte gilt weiter: nur
+behaupten, was belegt ist – Training verbessert die geübten Aufgaben, nicht allgemein Intelligenz oder Alltag.
 
 ## Das Versprechen
 

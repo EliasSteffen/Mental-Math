@@ -1,0 +1,26 @@
+{
+  "bundleId": "de.eliassteffen.mentalmath",
+  "versionFile": "package.json",
+  "releaseNotes": "src/releases.ts",
+  "ios": {
+    "project": "ios/App/App.xcodeproj",
+    "scheme": "App",
+    "infoPlist": "ios/App/App/Info.plist",
+    "requiredEntitlements": [
+      "webcredentials:",
+      "applinks:"
+    ]
+  },
+  "commands": {
+    "install": "npm ci",
+    "check": "npm run typecheck && npm test",
+    "prepare": "npm run ios:sync"
+  },
+  "deployWorkflow": "deploy.yml",
+  "liveUpdate": {
+    "nativeVersionFile": "ios/native-version.json"
+  },
+  "requiredChecks": [
+    "test"
+  ]
+}

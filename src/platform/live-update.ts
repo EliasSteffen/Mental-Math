@@ -1,6 +1,7 @@
 // Live-Updates in der iOS-App (docs/PLAN-live-updates.md): verdrahtet die reine Logik (core/live-update.ts) mit dem
 // eigenen Plugin LiveUpdate (ios/App/App/LiveUpdatePlugin.swift: umschalten, Wächter, Startschutz), dem Dateisystem
 // und CapacitorHttp. Nur in der App geladen (platform/index.ts importiert dynamisch); die Website bleibt unberührt.
+// Geprüft, geladen und angewendet wird nur beim Öffnen der App, im Ladebildschirm (docs/PLAN-ladebildschirm.md).
 //
 // Bundles liegen in Library/NoCloud/ionic_built_snapshots/<id>/ – dort sucht Capacitor einen gespeicherten
 // serverBasePath beim Start. Zustand (vorgemerkt, Probelauf, schwarze Liste) in localStorage: gilt für alle Bundles,
@@ -8,23 +9,19 @@
 import { BUILD_INFO } from '../generated/build-info.ts';
 import { PUBLIC_CONFIG } from '../generated/public-config.ts';
 import {
-  READY_TIMEOUT_MS, betaAllowed, bootStep, channelFor, checkStep, downloadedStep, dueForCheck, fromBase64, keepIds, parseState,
-  readManifest, readyStep, sha256Hex, toBase64,
+  READY_TIMEOUT_MS, betaAllowed, bootStep, channelFor, checkStep, downloadedStep, fromBase64, keepIds, parseState,
+  readManifest, readyStep, sha256Hex, toBase64, updatedTo,
   type LiveBundle, type LiveChannel, type LiveFile, type LiveState, type Running,
 } from '../core/live-update.ts';
-import { createNotice, updatedTo, type Notice } from '../core/live-update-notice.ts';
-import { isRoundRunning } from '../features/pwa-update.ts';
-import { t } from '../i18n/index.ts';
-import { updateBanner, type UpdateBanner } from '../ui/toast.ts';
-import { liveUpdatePlugin, loadNative, onNativeResume, type LiveUpdateInfo } from './native.ts';
+import type { Probe } from '../core/launch-check.ts';
+import { liveUpdatePlugin, loadNative, type LiveUpdateInfo } from './native.ts';
 
 const KEY = 'mm-live-update';
 /** relativ zu Directory.Library (Capacitor: CAPBridgeViewController.instanceDescriptor) */
 const SNAPSHOTS = 'NoCloud/ionic_built_snapshots';
 const HTTP_TIMEOUT_MS = 20_000;
-/** Erste Prüfung nach dem Start: erst die Oberfläche, dann das Netz */
-const FIRST_CHECK_DELAY_MS = 3_000;
 const PARALLEL = 4;
+const NONE: Probe = { kind: 'none' };
 
 function log(...args: unknown[]): void {
   console.info('[live-update]', ...args);
@@ -90,86 +87,82 @@ export async function bootLiveUpdate(): Promise<BootResult> {
   return applyStaged(state);
 }
 
-/* ---------- Hinweise: lädt (Fortschritt), bereit („Jetzt aktualisieren“) – nie während einer Runde ---------- */
+/* ---------- Ladebildschirm: prüfen, laden, anwenden ---------- */
 
-let notice: Notice | null = null;
-
-function getNotice(): Notice {
-  if (notice) return notice;
-  let pill: UpdateBanner | null = null;
-  let closeReady: (() => void) | null = null;
-  notice = createNotice({
-    roundRunning: () => isRoundRunning(location.hash),
-    showProgress: (v) => {
-      pill ??= updateBanner({
-        icon: 'download', progress: true,
-        title: t('common.liveUpdateLoading', { version: v.version }), sub: t('common.liveUpdateLoadingSub'),
-      });
-      pill.setProgress(v.total > 0 ? v.done / v.total : 0, `${v.percent} %`);
-    },
-    hideProgress: () => { pill?.close(); pill = null; },
-    showReady: (version, onApply) => {
-      closeReady = updateBanner({
-        icon: 'sparkles', title: t('common.liveUpdateReady', { version }), sub: t('common.liveUpdateReadySub'),
-        action: { label: t('common.liveUpdateApply'), onClick: onApply },
-      }).close;
-    },
-    hideReady: () => { closeReady?.(); closeReady = null; },
-    apply: () => { void applyStaged(load()).catch((e: unknown) => log('Anwenden fehlgeschlagen', e)); },
-  });
-  window.addEventListener('hashchange', () => notice?.routeChanged());
-  return notice;
+/** Liegt etwas fertig bereit (vorgemerktes Bundle nach „Überspringen“, Reset)? Ohne Netz. */
+export function liveUpdateStaged(): boolean {
+  const s = load();
+  return s.pending !== null || s.reset;
 }
 
-let checking = false;
+/** Vorgemerktes anwenden (Probelauf bzw. Reset); true = die WebView lädt gleich neu. */
+export async function applyLiveUpdate(): Promise<boolean> {
+  return (await applyStaged(load())).action === 'reload';
+}
 
-/** Manifest holen, prüfen und ein passendes Bundle im Hintergrund laden (gilt ab dem nächsten Start). */
-async function check(force: boolean): Promise<void> {
-  if (checking) return;
-  checking = true;
+/** Läuft ein Download (auch nach „Überspringen“)? Dann prüft niemand erneut, und das Aufräumen lässt ihn in Ruhe. */
+let downloading = false;
+
+/**
+ * Manifest holen (CapacitorHttp, Frist timeoutMs), Signatur und Regeln prüfen. Liefert ein passendes Bundle zum Laden,
+ * 'staged' bei einem verlangten Reset, sonst nichts. Wirft nie.
+ */
+export async function probeLiveUpdate(timeoutMs: number): Promise<Probe> {
+  if (downloading) return NONE;
   try {
     const now = Date.now();
-    let state = load();
-    if (!force && !dueForCheck(now, state.lastCheck)) return;
     const lu = await liveUpdatePlugin();
     const info = await lu.info();
+    const state = load();
     const channel = channelFor(info.testFlight, state.beta, state.unlocked);
     const { url, keys } = channelConfig(channel);
-    if (!url || !keys.length) return; // Not-Aus im Build: kein vertrauter Schlüssel
+    if (!url || !keys.length) return NONE; // Not-Aus im Build: kein vertrauter Schlüssel
     save({ ...state, lastCheck: now });
 
     const m = await loadNative();
     const res = await m.CapacitorHttp.get({
-      url: `${url}?t=${now}`, connectTimeout: HTTP_TIMEOUT_MS, readTimeout: HTTP_TIMEOUT_MS, responseType: 'json',
+      url: `${url}?t=${now}`, connectTimeout: timeoutMs, readTimeout: timeoutMs, responseType: 'json',
     });
-    if (res.status !== 200) { log('kein Manifest', res.status); return; }
+    if (res.status !== 200) { log('kein Manifest', res.status); return NONE; }
     const read = await readManifest(res.data, keys, channel);
-    if (!read.ok) { log('Manifest verworfen:', read.error); return; }
+    if (!read.ok) { log('Manifest verworfen:', read.error); return NONE; }
+    if (downloading) return NONE;
 
     const running = runningOf(info);
     const r = checkStep(load(), read.value, { running, nativeVersion: info.nativeVersion, channel });
     save(r.state);
-    state = r.state;
-    await cleanup(state, running);
-    if (r.action.kind !== 'download') { log(r.action.reason); return; }
+    const next = r.action.kind === 'download' ? r.action.bundle : null;
+    await cleanup(r.state, running, next?.id ?? null);
+    if (r.state.reset && running.id !== null) return { kind: 'staged' };
+    if (!next) { log(r.action.kind === 'none' ? r.action.reason : ''); return NONE; }
 
-    const bundle = r.action.bundle;
-    log('lade', bundle.version, bundle.id);
-    const n = getNotice();
-    n.loading(bundle.version, bundle.files.length);
-    try {
-      await download(bundle, url, (done, total) => n.progress(done, total));
-    } catch (e) {
-      n.failed();
-      throw e;
-    }
-    save(downloadedStep(load(), bundle, channel, read.value.createdAt));
-    n.ready(bundle.version);
-    log('bereit für den nächsten Start', bundle.version, bundle.id);
+    const createdAt = read.value.createdAt;
+    return {
+      kind: 'offer',
+      offer: { version: next.version, download: (onProgress) => fetchBundle(next, url, channel, createdAt, onProgress) },
+    };
   } catch (e) {
     log('Prüfung fehlgeschlagen', e);
+    return NONE;
+  }
+}
+
+/** Bundle laden und vormerken; gilt sofort (Ladebildschirm wendet es an) oder nach „Überspringen“ beim nächsten Öffnen. */
+async function fetchBundle(
+  bundle: LiveBundle, url: string, channel: LiveChannel, createdAt: string, onProgress: (done: number, total: number) => void,
+): Promise<void> {
+  if (downloading) throw new Error('Download läuft schon');
+  downloading = true;
+  try {
+    log('lade', bundle.version, bundle.id);
+    await download(bundle, url, onProgress);
+    save(downloadedStep(load(), bundle, channel, createdAt));
+    log('bereit', bundle.version, bundle.id);
+  } catch (e) {
+    log('Download fehlgeschlagen', e);
+    throw e;
   } finally {
-    checking = false;
+    downloading = false;
   }
 }
 
@@ -223,10 +216,11 @@ async function download(bundle: LiveBundle, manifestUrl: string, onProgress: (do
   log(`${bundle.files.length} Dateien, davon ${fetched} geladen`);
 }
 
-/** Alte Bundles und abgebrochene Downloads löschen; behalten: laufendes, vorgemerktes, im Probelauf. */
-async function cleanup(state: LiveState, running: Running): Promise<void> {
+/** Alte Bundles und abgebrochene Downloads löschen; behalten: laufendes, vorgemerktes, im Probelauf, gleich zu ladendes. */
+async function cleanup(state: LiveState, running: Running, next: string | null): Promise<void> {
   const m = await loadNative();
   const keep = keepIds(state, running);
+  if (next) keep.add(next);
   let names: string[];
   try {
     const r = await m.Filesystem.readdir({ path: SNAPSHOTS, directory: m.Directory.Library });
@@ -240,7 +234,7 @@ async function cleanup(state: LiveState, running: Running): Promise<void> {
   }
 }
 
-/** Nach dem ersten Bild: Oberfläche meldet sich (Wächter aus, Startbundle merken), dann nach Updates suchen. */
+/** Die Oberfläche meldet sich (Wächter aus, Startbundle merken). Nach Updates sucht nur der Ladebildschirm. */
 export async function liveUpdateReady(): Promise<void> {
   const lu = await liveUpdatePlugin();
   const { running } = await lu.ready();
@@ -250,11 +244,6 @@ export async function liveUpdateReady(): Promise<void> {
     save(after);
     if (before.trial && !after.trial) log('Probelauf bestanden', before.trial.version, before.trial.id);
   }
-  // Aufnahme des Store-Videos (scripts/record-preview.ts): kein neues Bundle mitten in der Aufnahme
-  if (document.querySelector('meta[name="mm-record"]')) return;
-  // Bei jedem Start prüfen (Kaltstarts sind selten, Fehlerbehebungen sollen schnell ankommen), bei Rückkehr gedrosselt
-  setTimeout(() => { void check(true); }, FIRST_CHECK_DELAY_MS);
-  onNativeResume(() => { void check(false); });
 }
 
 /** Für Profil → Über: Stand der Live-Updates. */
@@ -272,14 +261,8 @@ export function unlockLiveUpdateBeta(): void {
   save({ ...load(), unlocked: true });
 }
 
-/** Beta-Updates ein/aus (TestFlight oder freigeschaltet); prüft danach sofort. */
+/** Beta-Updates ein/aus (TestFlight oder freigeschaltet); gilt ab dem nächsten Öffnen der App. */
 export function setLiveUpdateBeta(on: boolean): void {
   // seen bleibt je Kanal; beim Wechsel zählt das nächste Manifest des neuen Kanals
   save({ ...load(), beta: on, pending: null });
-  void check(true);
-}
-
-/** Sofort prüfen (ohne Drossel) – z. B. aus Profil → Über. */
-export function checkLiveUpdateNow(): void {
-  void check(true);
 }

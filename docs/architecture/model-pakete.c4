@@ -1,0 +1,80 @@
+// Zwei eigene, framework-freie Pakete (npm-Workspaces unter packages/). Die App bindet sie über src/vendor/* ein.
+
+model {
+  extend calchead {
+
+    passkeyAuth = library 'passkey-auth' {
+      technology 'packages/passkey-auth (@simplewebauthn/server, jose, supabase-js)'
+      summary 'Benutzername + Passkey (WebAuthn), ohne E-Mail. Client, Server-Handler und Supabase-Adapter.'
+      description '''
+        Teilpfade: `passkey-auth/client`, `/server`, `/supabase`, `/shared`, `/sql/*`.
+        Gemeinsame Typen, Fehlercodes und Base64url stehen in `shared`.
+      '''
+      icon bootstrap:shield-lock
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/packages/passkey-auth 'packages/passkey-auth'
+
+      client = component 'passkey-auth/client' {
+        #lazy
+        technology 'createPasskeyAuth()'
+        summary 'WebAuthn im Browser (oder über das native Plugin), Sitzung und Access-Token im Speicher.'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/packages/passkey-auth/src/client 'src/client'
+      }
+      server = component 'passkey-auth/server' {
+        technology 'createAuthHandler(), createTokenService()'
+        summary 'Zeremonien prüfen, Access-JWT ausstellen und prüfen, Refresh-Token rotieren.'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/packages/passkey-auth/src/server 'src/server'
+      }
+      supabase = component 'passkey-auth/supabase' {
+        technology 'AuthStore, createPasskeySupabaseClient(), Konto-API'
+        summary 'Speicher des Servers und supabase-js-Client, der das Access-Token als Third-Party-JWT sendet.'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/packages/passkey-auth/src/supabase 'src/supabase'
+      }
+    }
+
+    offlineSync = library 'offline-sync' {
+      technology 'packages/offline-sync (supabase-js)'
+      summary 'Offline-first Repository mit Outbox, Merge-Regeln und Hintergrund-Sync; Supabase-Adapter.'
+      icon bootstrap:arrow-repeat
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/packages/offline-sync 'packages/offline-sync'
+
+      repository = component 'Repository' {
+        technology 'repository.ts'
+        summary 'Datensätze mit Sync-Metadaten, Outbox (höchstens MAX_PENDING), Änderungsprotokoll.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/offline-sync/src/repository.ts 'repository.ts'
+      }
+      adapters = component 'Speicher-Adapter' {
+        technology 'IndexedDB, localStorage, Memory'
+        summary 'IndexedDB mit BroadcastChannel zwischen Tabs; localStorage als Fallback, Memory für Tests.'
+        link https://github.com/EliasSteffen/Mental-Math/tree/develop/packages/offline-sync/src/adapters 'src/adapters'
+      }
+      engine = component 'SyncEngine' {
+        technology 'engine.ts, merge.ts'
+        summary 'Ein Lauf: Outbox hochladen, Änderungen seit dem Cursor holen, mit den Merge-Regeln zusammenführen.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/offline-sync/src/engine.ts 'engine.ts'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/offline-sync/src/merge.ts 'merge.ts'
+      }
+      manager = component 'SyncManager' {
+        technology 'manager.ts'
+        summary 'Plant Läufe: Start, online, sichtbar, nach Schreiben, Intervall, Backoff.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/offline-sync/src/manager.ts 'manager.ts'
+      }
+      supabase = component 'Supabase-Provider' {
+        #lazy
+        technology 'offline-sync/supabase'
+        summary 'Push (upsert) und seitenweiser Pull über PostgREST; erst nach der Anmeldung geladen.'
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/packages/offline-sync/src/supabase/provider.ts 'supabase/provider.ts'
+      }
+    }
+  }
+
+  calchead.passkeyAuth.client -[http]-> calchead.api.auth 'Zeremonien, /refresh, /logout'
+  calchead.passkeyAuth.server -> calchead.passkeyAuth.supabase 'AuthStore'
+  calchead.passkeyAuth.supabase -[http]-> calchead.db.konten 'PostgREST und RPC pa_*'
+
+  calchead.offlineSync.repository -> calchead.offlineSync.adapters 'liest und schreibt'
+  calchead.offlineSync.adapters -> calchead.lokal 'IndexedDB bzw. localStorage'
+  calchead.offlineSync.manager -> calchead.offlineSync.engine 'startet Läufe'
+  calchead.offlineSync.engine -> calchead.offlineSync.repository 'Outbox lesen, Ergebnis schreiben'
+  calchead.offlineSync.engine -> calchead.offlineSync.supabase 'push / pull'
+  calchead.offlineSync.supabase -[http]-> calchead.db.training 'upsert / select (Access-Token, RLS)'
+}

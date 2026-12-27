@@ -172,7 +172,7 @@ function testflight(): void {
     throw new Error('Archiv ohne Universal Links (applinks:) – ios/App/App/App.entitlements und „Associated Domains“ der App-ID prüfen');
   }
 
-  // Hochladen mit der Apple-ID aus Xcode (destination=upload); ExportOptions wie in CI, nur mit Upload statt Export
+  // Hochladen mit der Apple-ID aus Xcode (destination=upload); ExportOptions wie in der Pipeline, nur mit Upload statt Export
   const plist = readFileSync(join(ROOT, 'ios', 'ExportOptions.plist'), 'utf8')
     .replace('__TEAM_ID__', cfg.appleTeamId)
     .replace('<string>export</string>', '<string>upload</string>');

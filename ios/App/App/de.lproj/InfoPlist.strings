@@ -1,0 +1,4 @@
+/* Texte aus Info.plist auf Deutsch. Je Sprache ein <sprache>.lproj-Ordner: Aus ihnen liest der App Store die
+   Sprachen der App (Info → Sprachen), und iOS zeigt Name und Berechtigungsfragen in der Sprache des Geräts. */
+"CFBundleDisplayName" = "Calchead";
+"NSPhotoLibraryAddUsageDescription" = "Damit du deine Ergebniskarte in deinen Fotos sichern kannst.";

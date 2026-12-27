@@ -5,12 +5,51 @@ const DATE = '2026-10-30';
 
 export const RELEASES: Release[] = [
   {
-    version: '2.6.0', date: '2026-12-06',
-    title: { de: 'Calchead, jetzt auch auf dem Home-Bildschirm', en: 'Calchead, now on your Home Screen too' },
+    // Ladebildschirm beim Öffnen (docs/PLAN-ladebildschirm.md), nur Web-Code: kommt als Live-Update, minNative bleibt
+    version: '2.8.0', date: '2026-12-14',
+    title: { de: 'Neues kommt beim Öffnen', en: 'Updates arrive when you open the app' },
     highlights: [
-      { de: 'Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.', en: 'The app is now called Calchead everywhere: on your Home Screen, in the app and on the website. On the App Store you’ll find it as “Calchead: Mental Math”.' },
-      { de: 'Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.', en: 'Shared results, invites and challenges carry the new name. You now allow notifications in your iPhone Settings under Calchead.' },
-      { de: 'Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.', en: 'Your data, your streak and your account stay as they are.' },
+      { de: 'Updates kommen jetzt beim Öffnen: Ein kurzer Ladebildschirm lädt das Neue und startet gleich die neue Version. Keine Hinweise mehr unten im Bildschirm, die zum Neuladen auffordern.', en: 'Updates now arrive when you open the app: a short loading screen fetches what’s new and starts the new version right away. No more notices at the bottom of the screen asking you to reload.' },
+      { de: 'Ohne Internet oder ohne Update öffnet die App wie gewohnt sofort. Dauert ein Update länger, kannst du es überspringen – es gilt dann beim nächsten Öffnen.', en: 'Without internet or without an update, the app opens right away as usual. If an update takes longer, you can skip it – it then applies the next time you open the app.' },
+    ],
+  },
+  {
+    // v18 Schwerpunkt (docs/PLAN-v18-schwerpunkt.md), nur als Live-Update (keine nativen Änderungen, minNative bleibt
+    // 2.6.0). Ohne highlight: Die Start-Frage erklärt das Neue selbst, „Was ist neu?“ öffnet sich nicht von allein
+    version: '2.7.0', date: '2026-12-13',
+    title: { de: 'Du bestimmst, wofür du Calchead nutzt', en: 'You decide what Calchead is for' },
+    highlights: [
+      { de: 'Die App fragt einmal, wofür du sie nutzen möchtest: einfach rechnen wie früher, Rechenspiele mit Abwechslung oder ein Workout für den ganzen Kopf. Heute zeigt dann genau das. Ändern kannst du es jederzeit unter Profil → Training.', en: 'The app asks once what you want to use it for: plain arithmetic like before, math games with variety, or a workout for your whole brain. Today then shows exactly that. You can change it any time under Profile → Training.' },
+      { de: 'Einfach rechnen: Heute sieht wieder aus wie vor dem großen Update – dein nächster Schritt mit den Säulen deiner Aufgabentypen, „Jetzt üben“, Kategorien, Mini-Case und Mehr. Das Rechen-Workout findest du unter Mehr.', en: 'Plain arithmetic: Today looks like it did before the big update again – your next step with the columns of your task types, “Practice now”, categories, mini case and More. The math workout is under More.' },
+      { de: 'Rechenspiele: Dein Workout besteht nur aus Rechnen – Sprint, Kettenrechnen, Schätzen und mehr. Daneben startet „Einfach rechnen“ direkt eine Runde im Training.', en: 'Math games: your workout is all math – Sprint, Chain calculation, Estimation and more. Next to it, “Just calculate” starts a practice round right away.' },
+      { de: 'Wie lang dein Workout ist, stellst du selbst ein: eine bis zehn Runden unter Profil → Training. Das ist zugleich dein Tagesziel – deine Serie hält schon mit einer Runde.', en: 'You set how long your workout is: one to ten rounds under Profile → Training. That is also your daily goal – one round keeps your streak.' },
+      { de: 'Wer vor allem rechnet, sieht im Profil oben sein Rechenprofil und unter Spiele zuerst Rechnen. Gedächtnis, Fokus, Logik, Sprache und Reaktion stehen darunter unter „Mehr fürs Gehirn“.', en: 'If you mostly do math, your profile shows your math profile at the top, and Games lists Math first. Memory, Focus, Logic, Language and Reaction follow under “More for your brain”.' },
+      { de: 'Auf iPhones mit Notch oder Dynamic Island passt Heute jetzt ganz auf den Bildschirm, ohne zu scrollen – auch auf dem iPhone 13 mini.', en: 'On iPhones with a notch or Dynamic Island, Today now fits on the screen without scrolling – including the iPhone 13 mini.' },
+    ],
+  },
+  {
+    // Hotfix als Live-Update (kein App-Store-Release): Sync des Fortschritts in den Einstellungen, Spiele-Feinschliff
+    version: '2.6.1', date: '2026-12-10',
+    title: { de: 'Dein Fortschritt auf allen Geräten', en: 'Your progress on every device' },
+    highlights: [
+      { de: 'Mit Konto bleiben deine Level und Rekorde aus Spielen und Fokus jetzt auf allen Geräten erhalten. Bisher konnte ein Gerät, das gerade aktualisiert oder neu eingerichtet wurde, sie mit einem älteren Stand überschreiben. Was noch auf einem deiner Geräte liegt, kommt mit diesem Update zurück.', en: 'With an account, your levels and records from games and Focus now stay on all your devices. Until now, a device that had just been updated or set up could overwrite them with an older state. Anything still on one of your devices comes back with this update.' },
+      { de: 'Auch deine Einstellungen wie das Design bleiben, wie du sie zuletzt gewählt hast – ein anderes Gerät setzt sie nicht mehr zurück, nur weil du dort gespielt hast.', en: 'Your settings, such as the theme, also stay the way you last chose them – another device no longer resets them just because you played there.' },
+      { de: 'Zahlen merken hat ein eigenes Tastenfeld nur mit Ziffern, so groß wie im Training – ohne Komma, ± und Tausenderpunkte.', en: 'Digit span has its own keypad with digits only, as large as in practice – no comma, ± or thousands separators.' },
+      { de: 'Beim Abbrechen einer Runde heißt der Knopf zum Bleiben jetzt „Weiterspielen“, und im Schimpansen-Test verrutschen die Felder nach dem ersten Tippen nicht mehr.', en: 'When you end a round, the button to stay now says “Keep playing”, and in the Chimp test the tiles no longer shift after your first tap.' },
+    ],
+  },
+  {
+    // Große Version: Calchead-Name (v14), Fokus, Gehirn-Workout und Denkspiele (v16), Gedächtnis- und Rechenspiele,
+    // „Weiter mischen“ (v17). „Was ist neu?“ öffnet sich nach dem Update von selbst
+    version: '2.6.0', date: '2026-12-08', highlight: true,
+    title: { de: 'Calchead wird dein tägliches Gehirn-Workout', en: 'Calchead becomes your daily brain workout' },
+    highlights: [
+      { de: 'Neu auf Heute: das Workout des Tages. Drei kurze Runden aus Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion, abgestimmt auf dein Gehirnprofil – ein Tipp startet es. Danach hängt „Weiter mischen“ so viele Runden an, wie du magst.', en: 'New on Today: the daily workout. Three short rounds from Math, Memory, Focus, Logic, Language and Reaction, matched to your brain profile – one tap starts it. Afterwards, “Keep mixing” adds as many rounds as you like.' },
+      { de: 'Im neuen Tab Spiele findest du 21 kurze Spiele in sechs Bereichen, fast alle mit 20 Leveln, die sich nach jeder Runde an dich anpassen. Dein Profil zeigt dein Gehirnprofil mit einem Wert von 0 bis 100 je Bereich, und unter Lernen erklärt jede Seite, was ein Spiel trainiert.', en: 'The new Games tab has 21 short games in six areas, nearly all with 20 levels that adapt to you after every round. Your profile shows your brain profile with a score from 0 to 100 per area, and under Learn each page explains what a game trains.' },
+      { de: 'Rechnen: Sprint (60 Sekunden, so viele wie möglich), Kettenrechnen, Schätzen, Stimmt das?, Was ist größer? und Zahlenziel. Die Spiele starten passend zu dem, was du im freien Training schon kannst.', en: 'Math: Sprint (60 seconds, as many as you can), Chain calculation, Estimation, True or false?, Which is bigger? and Number target. The games start at a level that matches what you already do in free practice.' },
+      { de: 'Gedächtnis und Fokus: Zahlen merken, Leuchtfolge, Muster merken, Schon gesehen?, Verschwinden und der Schimpansen-Test – dazu Tafel, Ringe und Flug, in denen du Zahlen der Reihe nach findest.', en: 'Memory and Focus: Digit span, Light sequence, Pattern recall, Seen it?, Vanish and the Chimp test – plus Grid, Rings and Flight, where you find numbers in order.' },
+      { de: 'Logik, Sprache und Reaktion: Zahlenfolgen und Waage, Wortsalat und Gegenteil, Pfeile und Los / Stopp.', en: 'Logic, Language and Reaction: Number series and Balance, Word scramble and Opposites, Arrows and Go / Stop.' },
+      { de: 'Die App heißt jetzt überall Calchead, auch auf dem Home-Bildschirm und in den Mitteilungs-Einstellungen, und hat ein ruhigeres Design mit vier Tabs, zwischen denen du wischen kannst. Liga, XP und Shop pausieren vorerst. Deine Daten, deine Serie, dein Konto und alles Gekaufte bleiben.', en: 'The app is now called Calchead everywhere, including your Home Screen and notification settings, and has a calmer design with four tabs you can swipe between. The league, XP and the shop are paused for now. Your data, your streak, your account and everything you bought stay.' },
     ],
   },
   {

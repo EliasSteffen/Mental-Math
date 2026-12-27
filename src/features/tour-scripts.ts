@@ -12,7 +12,7 @@ const wait = (ms: number): TourStep => ({ kind: 'wait', ms });
 const TRAIN = '#/train/retry';
 const NEXT = '.sheet .btn.primary';
 const BACK = '.back-link';
-const sectionRow = (id: string): string => `a[href="#/profil/${id}"]`;
+const sectionRow = (id: string): string => `.prof-menu a[href="#/profil/${id}"]`; // v16: die Serien-Zeile führt auch nach Training
 const SECTION_BODY = '.prof-head + .group';
 
 const START: TourChapter = {
@@ -24,7 +24,7 @@ const TODAY: TourChapter = {
   id: 'today', title: 'tour.chToday',
   steps: [
     go('#/'),
-    say('tour.todayHero', '.today-card', 3200), // v14 Papier
+    say('tour.todayHero', '.today-card', 3400), // v18: Workout oder nächster Schritt, je nach Schwerpunkt
     say('tour.todayStatus', '.fk-status', 2400),
     say('tour.todayTiles', '.today-rows', 2800),
   ],
@@ -66,27 +66,32 @@ const LEARN: TourChapter = {
   ],
 };
 
-const COMPETE: TourChapter = {
-  id: 'compete', title: 'tour.chCompete',
+/** v16: Tab Spiele – Bereiche mit ihren Spielen, darunter „Mit Freunden“ (Duell, Rennen, Wettbewerbe) */
+const GAMES: TourChapter = {
+  id: 'games', title: 'tour.chGames',
   steps: [
-    tap('[data-tab="compete"]'),
+    tap('[data-tab="games"]'),
     wait(300),
-    say('tour.competeDaily', '.compete-hero', 3200),
-    say('tour.competeBoard', '.compete-rank-block', 2800), // v14 Papier
-    say('tour.competeGroups', '.compete-rows', 3000),
+    say('tour.gamesDomains', '.games-domain', 3200),
+    say('tour.gamesFriends', '.games-friends', 3000),
+    go('#/wettbewerbe'),
+    wait(300),
+    say('tour.competeDaily', '.compete-hero', 3000),
   ],
 };
 
-/** Profil: auf dem Telefon das Emblem oben rechts, auf dem iPad der Eintrag unten in der Seitenleiste */
-const EMBLEM = '.account-button';
-const SIDE_PROFILE = '.tabbar-profile';
+/** v16: Profil ist ein Tab (vorher Emblem oben rechts bzw. Eintrag in der Seitenleiste) */
+const PROFILE_TAB = '[data-tab="profile"]';
 
-/** v14: Fortschritt ist wieder ein Tab (Statistik); Erfolge liegt darunter (#/erfolge) */
+/** v16: Gehirnprofil im Tab Profil; Fortschritt (Statistik) und Erfolge sind Unterseiten davon */
 const STATS: TourChapter = {
   id: 'stats', title: 'tour.chProgress',
   steps: [
     go('#/'),
-    tap('[data-tab="progress"]'),
+    tap(PROFILE_TAB),
+    wait(300),
+    say('tour.profileBrain', '.bp-card', 3400),
+    go('#/fortschritt'),
     wait(300),
     say('tour.progressFocus', '.prog-types', 3400), // v14 Papier: Aufgabentypen als Felder
     say('tour.progressAchievements', '.prog-rows', 2800),
@@ -99,8 +104,8 @@ const ACHIEVEMENTS: TourChapter = {
     go('#/fortschritt'),
     tap('.prog-rows a[href="#/erfolge"]'),
     wait(300),
-    say('tour.achOverview', '.pcard', 3000),
-    say('tour.achShop', 'a[href="#/erfolge/shop"]', 2800),
+    say('tour.achQuests', '.ach-quests', 3000), // v16: Liga, XP und Shop sind aus (core/features.ts)
+    say('tour.achBadges', 'a[href="#/erfolge/orden"]', 2800),
   ],
 };
 
@@ -108,20 +113,15 @@ const SETTINGS: TourChapter = {
   id: 'settings', title: 'tour.chSettings',
   steps: [
     go('#/'),
-    say('tour.settingsEmblem', EMBLEM, 2800, 'phone'),
-    say('tour.settingsSide', SIDE_PROFILE, 2800, 'tablet'),
-    tap(EMBLEM, 'phone'),
-    tap(SIDE_PROFILE, 'tablet'),
+    say('tour.settingsTab', PROFILE_TAB, 2800),
+    tap(PROFILE_TAB),
     wait(400),
     say('tour.settingsMenu', 'nav .list', 2800),
     tap(sectionRow('training')),
     say('tour.settingsTraining', SECTION_BODY, 2800),
     tap(BACK, 'narrow'),
-    tap(sectionRow('runde')),
-    say('tour.settingsRound', SECTION_BODY, 2800),
-    tap(BACK, 'narrow'),
-    tap(sectionRow('eingabe')),
-    say('tour.settingsInput', SECTION_BODY, 2600),
+    tap(sectionRow('erweitert')), // v14: Während der Runde und Eingabe sind Gruppen von „Erweitert“
+    say('tour.settingsAdvanced', SECTION_BODY, 3000),
     tap(BACK, 'narrow'),
     tap(sectionRow('darstellung')),
     say('tour.settingsLook', '[data-prof="theme"]', 2200),
@@ -137,10 +137,9 @@ const V2_TABS: TourChapter = {
   steps: [
     go('#/'),
     say('tour.v2Tabs', '.tabbar', 3000),
-    go('#/erfolge'), // v14: Erfolge ist Unterseite von Fortschritt
+    go('#/erfolge'), // v16: Erfolge ist Unterseite von Profil
     wait(300),
-    say('tour.achOverview', '.pcard', 2800),
-    say('tour.achShop', 'a[href="#/erfolge/shop"]', 2400),
+    say('tour.achQuests', '.ach-quests', 2800),
   ],
 };
 
@@ -148,10 +147,8 @@ const V2_SETTINGS: TourChapter = {
   id: 'v2-settings', title: 'tour.chSettings',
   steps: [
     go('#/'),
-    say('tour.settingsEmblem', EMBLEM, 2800, 'phone'),
-    say('tour.settingsSide', SIDE_PROFILE, 2800, 'tablet'),
-    tap(EMBLEM, 'phone'),
-    tap(SIDE_PROFILE, 'tablet'),
+    say('tour.settingsTab', PROFILE_TAB, 2800),
+    tap(PROFILE_TAB),
     wait(400),
     say('tour.v2Menus', 'nav .list', 3000),
   ],
@@ -161,43 +158,48 @@ const V2_IPAD: TourChapter = {
   id: 'v2-ipad', title: 'tour.chIpad',
   steps: [
     say('tour.v2Sidebar', '.tabbar', 2800, 'tablet'),
-    go('#/profil/eingabe'),
+    go('#/profil/erweitert'), // v14: Eingabe ist eine Gruppe von „Erweitert“
     say('tour.v2Keypad', '[data-prof="keypad-side"]', 3200, 'tablet'),
   ],
 };
 
-/* ---------- App-Store-Video: Vorgabe 15–30 Sekunden ---------- */
+/* ---------- App-Store-Video: Vorgabe 15–30 Sekunden. Szenen, Texte und Aufnahme: docs/PROMO-VIDEO.md ---------- */
 
+// v18: Erst Gehirnjogging (Workout, Spiele, Profil), dann die Wahl des Schwerpunkts und Rechnen wie früher. Die
+// Start-Frage selbst ist ein modaler Dialog (Top-Layer über der Textkarte); dieselbe Wahl steht in Profil → Training.
+// Die Namen store1–store6 nutzen auch die Store-Screenshots (scripts/store-screenshots.ts, SLIDES).
 const STORE: TourChapter = {
-  id: 'store', title: 'tour.chStart', tasks: ['mult.2x1', 'mult.square'],
+  id: 'store', title: 'tour.chStart', tasks: ['mult.square'],
   steps: [
     go('#/'),
-    say('tour.store1', '.today-card', 2800),
-    go(TRAIN),
-    say('tour.store2', '.train-q', 1800),
-    answer(),
-    wait(900),
-    tap(NEXT),
-    answer(true),
-    say('tour.store3', '.sheet', 2800),
-    go('#/lernen/mult.2x1'),
-    say('tour.store4', '.learn-head', 2800),
-    go('#/wettbewerbe'),
-    wait(500),
-    say('tour.store5', '.compete-hero', 2800),
-    go('#/fortschritt'), // v14: Fortschritt mit Fokus der Woche
+    say('tour.store1', '.today-card', 2400), // 1 Heute: das tägliche Workout
+    go('#/spiele'),
     wait(300),
-    say('tour.store6', '.prog-types', 2600),
+    say('tour.store5', '.games-domain', 2200), // 2 Spiele nach Bereichen
+    go('#/profil'),
+    wait(300),
+    say('tour.store6', '.bp-card', 2000), // 3 Gehirnprofil
+    go('#/profil/training'),
+    say('tour.storeFocus', '[data-prof="emphasis"]', 2400), // 4 Schwerpunkt wählen …
+    tap('.emph-option[data-emph="training"]'), // … „Einfach rechnen“
     go('#/'),
-    say('tour.store7', undefined, 2000),
+    say('tour.storeTraining', '.today-card', 2200), // 5 Heute als Training: nächster Schritt
+    go(TRAIN),
+    say('tour.store2', '.train-q', 1800), // 6 Aufgabe
+    answer(true),
+    say('tour.store3', '.sheet', 2400), // 7 eine Null zu viel – und warum
+    go('#/lernen/mult.square'),
+    say('tour.store4', '.learn-head', 2200), // 8 der Trick dazu
+    go('#/'),
+    say('tour.store7', undefined, 1600), // 9 Name
   ],
 };
 
 export const TOURS: Readonly<Record<TourId, Tour>> = {
-  intro: { id: 'intro', chapters: [START, TODAY, TASK, MISTAKE, LEARN, STATS, ACHIEVEMENTS, COMPETE, SETTINGS] }, // v14: Reihenfolge der Tabs
+  intro: { id: 'intro', chapters: [START, TODAY, TASK, MISTAKE, GAMES, LEARN, STATS, ACHIEVEMENTS, SETTINGS] }, // v16: Reihenfolge der Tabs
   v2: { id: 'v2', chapters: [V2_TABS, V2_SETTINGS, V2_IPAD] },
   store: { id: 'store', chapters: [STORE] },
 };
 
 /** Einzeln abspielbar (Profil → Hilfe & Info) */
-export const REPLAY_CHAPTERS: readonly TourChapter[] = [TODAY, TASK, MISTAKE, LEARN, STATS, ACHIEVEMENTS, COMPETE, SETTINGS];
+export const REPLAY_CHAPTERS: readonly TourChapter[] = [TODAY, TASK, MISTAKE, GAMES, LEARN, STATS, ACHIEVEMENTS, SETTINGS];

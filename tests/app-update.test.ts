@@ -1,11 +1,9 @@
-// Update-Hinweis der iOS-App (features/app-update.ts): Drossel, Versionsvergleich, Meldepause, Ablauf um Runden herum.
+// Neue Version im App Store (features/app-update.ts): Drossel, Versionsvergleich, einmal je Version. Die Frage stellt
+// der Ladebildschirm (core/launch-check.ts, features/launch.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  RENOTIFY_MS, STORE_CHECK_INTERVAL_MS, createStoreUpdateFlow, isNewer, shouldCheck, shouldNotify, storeVersionOf,
-  type StoreUpdateDeps, type StoreUpdateState,
-} from '../src/features/app-update.ts';
+import { STORE_CHECK_INTERVAL_MS, isNewer, shouldCheck, shouldNotify, storeVersionOf } from '../src/features/app-update.ts';
 import { APP_BUNDLE_ID, APP_STORE_ID, APP_STORE_URL, fetchStoreVersion, openStorePage, requestStoreReview } from '../src/platform/index.ts';
 import { appStorePlugin } from '../src/platform/native.ts';
 import { getSettings, getSyncState, invalidateCache, resetAll, setDeviceSettings, setSettings } from '../src/data/storage.ts';
@@ -34,17 +32,14 @@ test('isNewer: SemVer-Vergleich, ungültige Angaben nie neuer', () => {
   assert.equal(isNewer('1.15.0', ''), false);
 });
 
-test('shouldNotify: neuere Version, andere als zuletzt gemeldet oder ≥ 72 h seit der Meldung', () => {
-  assert.equal(RENOTIFY_MS, 72 * H);
-  const base = { store: '1.15.0', current: '1.14.0', notifiedVersion: '', notifiedAt: 0, now: T0 };
+test('shouldNotify (v14): neuere Version, einmal je Version – dieselbe nie erneut', () => {
+  const base = { store: '1.15.0', current: '1.14.0', notifiedVersion: '' };
   assert.equal(shouldNotify(base), true);
   assert.equal(shouldNotify({ ...base, store: '1.14.0' }), false, 'nicht neuer');
-  const same = { ...base, notifiedVersion: '1.15.0', notifiedAt: T0 - 71 * H };
-  assert.equal(shouldNotify(same), false, 'dieselbe Version innerhalb von 72 h');
-  assert.equal(shouldNotify({ ...same, notifiedAt: T0 - 72 * H }), true, 'dieselbe Version nach 72 h');
+  const same = { ...base, notifiedVersion: '1.15.0' };
+  assert.equal(shouldNotify(same), false, 'dieselbe Version schon gemeldet');
   assert.equal(shouldNotify({ ...same, store: '1.15.1' }), true, 'neuere Version sofort');
-  assert.equal(shouldNotify({ ...same, notifiedAt: T0 + H }), true, 'Uhr zurückgestellt');
-  assert.equal(shouldNotify({ ...same, current: '1.15.0', notifiedAt: 0 }), false, 'schon aktualisiert');
+  assert.equal(shouldNotify({ ...same, current: '1.15.0', notifiedVersion: '' }), false, 'schon aktualisiert');
 });
 
 test('storeVersionOf: Objekt oder JSON-Text, sonst null', () => {
@@ -109,115 +104,4 @@ test('setDeviceSettings: nur geräte-lokale Schlüssel, ohne neues updatedAt und
     invalidateCache();
     resetAll();
   }
-});
-
-interface Harness {
-  deps: StoreUpdateDeps;
-  log: string[];
-  state: StoreUpdateState;
-  set(o: { hash?: string; now?: number; store?: string | null }): void;
-  click(): void;
-}
-
-function harness(): Harness {
-  let hash = '#/';
-  let now = T0;
-  let store: string | null = '1.15.0';
-  let onUpdate: (() => void) | null = null;
-  const log: string[] = [];
-  const state: StoreUpdateState = { lastStoreCheck: 0, updateNotifiedVersion: '', updateNotifiedAt: 0 };
-  const deps: StoreUpdateDeps = {
-    now: () => now,
-    hash: () => hash,
-    current: '1.14.0',
-    load: () => ({ ...state }),
-    save: (p) => { Object.assign(state, p); },
-    fetchVersion: () => { log.push('fetch'); return Promise.resolve(store); },
-    showHint: (fn) => {
-      onUpdate = fn;
-      log.push('show');
-      return () => { onUpdate = null; log.push('hide'); };
-    },
-    openStore: () => { log.push('store'); },
-  };
-  return {
-    deps, log, state,
-    set: (o) => {
-      if (o.hash !== undefined) hash = o.hash;
-      if (o.now !== undefined) now = o.now;
-      if (o.store !== undefined) store = o.store;
-    },
-    click: () => { assert.ok(onUpdate, 'kein Hinweis sichtbar'); const fn = onUpdate; onUpdate = null; fn(); },
-  };
-}
-
-test('Ablauf: Start fragt, Hinweis → „Aktualisieren“ öffnet den Store; resume innerhalb von 24 h fragt nicht erneut', async () => {
-  const h = harness();
-  const flow = createStoreUpdateFlow(h.deps);
-  await Promise.all([flow.check(), flow.check()]); // Start und resume gleichzeitig: eine Abfrage
-  assert.deepEqual(h.log, ['fetch', 'show']);
-  assert.deepEqual(h.state, { lastStoreCheck: T0, updateNotifiedVersion: '1.15.0', updateNotifiedAt: T0 });
-  h.click();
-  assert.deepEqual(h.log, ['fetch', 'show', 'store']);
-  flow.routeChanged();
-  h.set({ now: T0 + 23 * H });
-  await flow.check();
-  assert.deepEqual(h.log, ['fetch', 'show', 'store']);
-});
-
-test('Ablauf: dieselbe Version erst nach 72 h erneut, eine neuere sofort; ohne Store-Eintrag nichts', async () => {
-  const h = harness();
-  const flow = createStoreUpdateFlow(h.deps);
-  await flow.check();
-  h.click();
-  h.set({ now: T0 + 25 * H });
-  await flow.check();
-  assert.deepEqual(h.log, ['fetch', 'show', 'store', 'fetch'], 'nach 25 h: abgefragt, aber nicht gemeldet');
-  h.set({ now: T0 + 50 * H, store: '1.15.1' });
-  await flow.check();
-  assert.deepEqual(h.log.slice(-2), ['fetch', 'show']);
-  h.click();
-  h.set({ now: T0 + 200 * H, store: null }); // noch nicht live bzw. offline
-  await flow.check();
-  assert.deepEqual(h.log.slice(-2), ['store', 'fetch']);
-  assert.equal(h.state.lastStoreCheck, T0 + 200 * H);
-});
-
-test('Ablauf: nie während einer Runde – Abfrage danach, Hinweis während der Runde ausgeblendet', async () => {
-  const h = harness();
-  h.set({ hash: '#/train/mult?n=10' });
-  const flow = createStoreUpdateFlow(h.deps);
-  await flow.check();
-  assert.deepEqual(h.log, []);
-  h.set({ hash: '#/train/mult?n=10&intro=1' });
-  flow.routeChanged();
-  assert.deepEqual(h.log, []);
-  h.set({ hash: '#/' });
-  flow.routeChanged();
-  await new Promise((r) => setImmediate(r)); // fetchVersion ist asynchron
-  assert.deepEqual(h.log, ['fetch', 'show']);
-  h.set({ hash: '#/parallel' });
-  flow.routeChanged();
-  assert.deepEqual(h.log, ['fetch', 'show', 'hide']);
-  h.set({ hash: '#/fortschritt' });
-  flow.routeChanged();
-  flow.routeChanged();
-  assert.deepEqual(h.log, ['fetch', 'show', 'hide', 'show'], 'nach der Runde wieder da, ohne neue Meldung');
-  assert.equal(h.state.updateNotifiedAt, T0);
-});
-
-test('Ablauf: Antwort kommt erst, wenn schon eine Runde läuft → Hinweis danach', async () => {
-  const h = harness();
-  let resolve: (v: string | null) => void = () => undefined;
-  h.deps.fetchVersion = () => new Promise((r) => { resolve = r; });
-  const flow = createStoreUpdateFlow(h.deps);
-  const done = flow.check();
-  h.set({ hash: '#/chain' });
-  flow.routeChanged();
-  resolve('1.15.0');
-  await done;
-  assert.deepEqual(h.log, []);
-  h.set({ hash: '#/' });
-  flow.routeChanged();
-  assert.deepEqual(h.log, ['show']);
 });

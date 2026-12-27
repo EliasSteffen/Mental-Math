@@ -134,6 +134,11 @@ export function onNativeResume(fn: () => void): void {
   void loadNative().then((m) => m.App.addListener('resume', fn)).catch(() => undefined);
 }
 
+/** App geht in den Hintergrund (Capacitor App „pause“). */
+export function onNativePause(fn: () => void): void {
+  void loadNative().then((m) => m.App.addListener('pause', fn)).catch(() => undefined);
+}
+
 /** Statusleiste: helle Schrift auf dunklen Themes, dunkle auf Papier (theme.ts setzt color-scheme). */
 function syncStatusBar(m: NativeModule): void {
   const scheme = document.querySelector('meta[name="color-scheme"]')?.getAttribute('content');

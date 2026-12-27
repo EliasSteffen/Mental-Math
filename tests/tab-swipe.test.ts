@@ -17,22 +17,22 @@ test('Reihenfolge = Tab-Leiste in index.html und TAB_HREF', () => {
 test('Nur Tab-Startseiten wechseln per Wisch', () => {
   assert.equal(tabStartOf(''), 'today');
   assert.equal(tabStartOf('#/'), 'today');
+  assert.equal(tabStartOf('#/spiele'), 'games'); // v16
   assert.equal(tabStartOf('#/lernen'), 'learn');
-  assert.equal(tabStartOf('#/fortschritt'), 'progress');
-  assert.equal(tabStartOf('#/fortschritt?x=1'), 'progress');
-  assert.equal(tabStartOf('#/wettbewerbe'), 'compete');
-  for (const sub of ['#/lernen/mul-2', '#/fortschritt/statistik', '#/wettbewerbe/gruppen', '#/erfolge', '#/profil', '#/train/pct.of', '#/rennen']) {
+  assert.equal(tabStartOf('#/profil'), 'profile'); // v16: Profil ist ein Tab
+  assert.equal(tabStartOf('#/profil?x=1'), 'profile');
+  for (const sub of ['#/lernen/mul-2', '#/spiele/fokus', '#/fortschritt', '#/fortschritt/statistik', '#/wettbewerbe', '#/erfolge', '#/profil/training', '#/train/pct.of', '#/rennen', '#/workout']) {
     assert.equal(tabStartOf(sub), null, sub);
   }
 });
 
 test('Nach links wischen = nächster Tab, nach rechts = vorheriger; an den Enden keiner', () => {
-  assert.equal(neighborTab('today', -40), 'learn');
-  assert.equal(neighborTab('learn', -40), 'progress');
-  assert.equal(neighborTab('progress', -40), 'compete');
-  assert.equal(neighborTab('compete', -40), null);
-  assert.equal(neighborTab('compete', 40), 'progress');
-  assert.equal(neighborTab('learn', 40), 'today');
+  assert.equal(neighborTab('today', -40), 'games');
+  assert.equal(neighborTab('games', -40), 'learn');
+  assert.equal(neighborTab('learn', -40), 'profile');
+  assert.equal(neighborTab('profile', -40), null);
+  assert.equal(neighborTab('profile', 40), 'learn');
+  assert.equal(neighborTab('games', 40), 'today');
   assert.equal(neighborTab('today', 40), null);
   assert.equal(neighborTab('learn', 0), null);
 });

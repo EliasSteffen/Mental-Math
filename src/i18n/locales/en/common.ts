@@ -4,6 +4,7 @@ import type { common as De } from '../de/common.ts';
 export const common: Record<keyof typeof De, string> = {
   again: 'Again',
   start: 'Start',
+  customize: 'Customize',
   letsGo: 'Let\'s go',
   check: 'Check',
   dontKnow: 'Don\'t know',
@@ -32,11 +33,16 @@ export const common: Record<keyof typeof De, string> = {
   // Shell (Ruhiger Fokus)
   mainNav: 'Main navigation',
   tabToday: 'Today',
+  tabGames: 'Games', // v16
   tabLearn: 'Learn',
+  tabProfile: 'Profile', // v16
   tabCompete: 'Compete',
   tabProgress: 'Progress', // v14: third tab (statistics, achievements below)
   profileButton: 'Profile and settings',
   profileEntry: 'Profile',
+  // v14: dot for unread news (ui/news-dot.ts)
+  newsUnread: 'Unread news',
+  newsLabel: '{label} – unread news',
   navHintText: 'Reorganised: you now find Profile and settings behind your league emblem at the top right. Progress is now called Achievements.',
   navHintTextSide: 'Reorganised: you now find Profile and settings down here in the sidebar. Progress is now called Achievements.',
   navHintOk: 'OK',
@@ -68,21 +74,17 @@ export const common: Record<keyof typeof De, string> = {
   streakOne: '{n}-day streak',
   streakMany: '{n}-day streak',
   xpGain: '{n} XP',
-  // App update (platform/web.ts)
-  updateReady: 'New version available',
-  updateReload: 'Update now',
-  updateReadySub: 'One tap loads it – your data stays.',
-  // Live-Update der iOS-App (platform/live-update.ts, features/whats-new.ts)
-  liveUpdateLoading: 'Downloading update {version}',
-  liveUpdateLoadingSub: 'In the background – keep practicing.',
-  liveUpdateReady: 'Update {version} ready',
-  liveUpdateReadySub: 'Quick app restart, your data stays.',
-  liveUpdateApply: 'Update now',
-  liveUpdateDone: 'Updated to {version}',
-  liveUpdateWhatsNew: 'What’s new?',
-  // App update from the App Store (features/app-store.ts)
-  storeUpdate: 'Update available',
-  storeUpdateAction: 'Update',
+  // Loading screen on open (ui/launch-screen.ts, docs/PLAN-ladebildschirm.md)
+  launchLoading: 'Downloading update',
+  launchLoadingVersion: 'Downloading update {version}',
+  launchLoadingSub: 'Your data stays as it is.',
+  launchSkip: 'Skip',
+  launchSkipSub: 'Keeps downloading in the background and applies next time you open the app.',
+  launchApplying: 'Starting update …',
+  launchStoreTitle: 'New version on the App Store',
+  launchStoreText: 'Calchead {version} brings changes that only come through the App Store.',
+  launchStoreUpdate: 'Update',
+  launchStoreLater: 'Not now',
   // Website on iPhone and iPad: pointer to the iOS app (features/app-offer.ts)
   appOfferTitle: 'Calchead is available as an app',
   appOfferLead: 'On the App Store for iPhone and iPad – everything you have here, plus:',

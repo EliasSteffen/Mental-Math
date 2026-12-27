@@ -1,9 +1,9 @@
 # Website: Typprüfung, Tests, Build und Deploy auf Cloudflare Pages. Das Ziel hängt vom Anlass ab:
-#   Pull Request      → Vorschau   https://pr-<nr>.mental-math-8ez.pages.dev  (nur PRs aus diesem Repo; Forks: nur Tests)
+#   Pull Request      → Vorschau   https://pr-<nr>.mental-math-8ez.pages.dev  (nur PRs aus diesem Repo; Forks und Dependabot: nur Tests)
 #   Push auf develop  → Vorschau   https://preview.mental-math.elias-steffen.de (eigenes Pages-Projekt mental-math-preview,
 #                                  dessen Produktions-Branch develop ist – die Domain liegt bei Strato, nicht bei Cloudflare-DNS)
 #   Push auf release  → Produktion https://mental-math.elias-steffen.de  – nur mit iOS-Build desselben Codes (Release-Gate)
-#                       Nach Apples Freigabe mergt app-store.yml (scripts/app-review.ts) den Release-PR und startet diesen
+#                       Nach Apples Freigabe mergt app-review-poll.yml den Release-PR und startet diesen
 #                       Workflow per Run workflow auf release – ein Merge mit dem GITHUB_TOKEN löst keinen Push-Lauf aus.
 #                       Danach: Tag v<Version> und GitHub-Release (Job „Tag“), falls es die Version noch nicht gibt.
 # release und develop veröffentlichen zusätzlich ein Live-Update der iOS-App (/ota/manifest.json, Kanal production bzw.
@@ -39,8 +39,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
@@ -48,19 +48,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  # Produktion nur, wenn genau dieser Code schon als iOS-Build in TestFlight liegt (scripts/release-gate.ts)
+  # Produktion nur, wenn genau dieser Code schon als iOS-Build in TestFlight liegt (Release-Pipeline, README → iOS-App)
   release-gate:
     name: Release-Gate
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release' && !inputs.skip_ios_gate
-    uses: ./.github/workflows/release-gate.yml
+    uses: EliasSteffen/App-Store-App-Release-Template/.github/workflows/release-gate.yml@cc661107d91554ca1b9df5fe502eacdd50668d0b
 
   deploy:
     needs: [test, release-gate]
-    # Gate übersprungen = Vorschau oder Notfall; Pull Requests aus Forks bekommen keine Secrets und damit keine Vorschau
+    # Gate übersprungen = Vorschau oder Notfall; Pull Requests aus Forks und von Dependabot bekommen keine Secrets und damit
+    # keine Vorschau (Tests laufen trotzdem). Bei Bedarf: Run workflow auf dem Branch, das läuft mit Secrets.
     if: >-
       ${{ !cancelled() && needs.test.result == 'success'
       && (needs.release-gate.result == 'success' || needs.release-gate.result == 'skipped')
-      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+      && (github.event_name != 'pull_request'
+      || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
     runs-on: ubuntu-latest
     environment:
       name: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/release' && 'production' || 'preview' }}
@@ -75,8 +77,8 @@ jobs:
       PUBLIC_LIVE_UPDATE_KEYS: ${{ vars.LIVE_UPDATE_PUBLIC_KEYS }}
       PUBLIC_LIVE_UPDATE_BETA_KEYS: ${{ vars.LIVE_UPDATE_BETA_PUBLIC_KEYS }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
@@ -147,7 +149,7 @@ jobs:
           CHANNEL: ${{ steps.target.outputs.channel == 'production' && 'production' || 'beta' }}
         run: node scripts/live-update.ts publish --channel "$CHANNEL"
 
-      - uses: cloudflare/wrangler-action@v3
+      - uses: cloudflare/wrangler-action@v4
         id: deploy
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -174,16 +176,8 @@ jobs:
     name: Tag
     needs: deploy
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release' && needs.deploy.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
-      - run: node scripts/app-review.ts tag
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      actions: read
+    uses: EliasSteffen/App-Store-App-Release-Template/.github/workflows/tag.yml@cc661107d91554ca1b9df5fe502eacdd50668d0b

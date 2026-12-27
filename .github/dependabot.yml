@@ -1,0 +1,10 @@
+# Neue Versionen der Release-Pipeline und der anderen Actions als Pull Request nach develop
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: weekly, day: monday }
+    commit-message: { prefix: ci }
+    groups:
+      actions: { patterns: ['*'] }

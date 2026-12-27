@@ -19,6 +19,15 @@ export const SUBPAGE_ROOTS: readonly string[] = ['lernen', 'erfolge'];
 export const V14_TAB_ROOTS: readonly string[] = ['fortschritt', 'wettbewerbe'];
 export const V14_SUBPAGE_ROOT = 'erfolge';
 
+/**
+ * v16 (docs/PLAN-v16-gehirn-workout.md §1): Workout und Sprint sind laufende Runden (nur TS: die Swift-Liste
+ * `sessionRoutes` bleibt bis zum nächsten nativen Release wie sie ist). Profil und Spiele sind Tabs (Startseite ohne
+ * Zurück, Unterseiten mit), Fortschritt und Wettbewerbe deren Unterseiten.
+ */
+export const V16_SESSION_ROOTS: readonly string[] = ['workout', 'sprint', 'fokus', 'spiel']; // fokus: `?spiel=` startet direkt ein Spiel; spiel: Denkspiele
+export const V16_TAB_ROOTS: readonly string[] = ['profil', 'spiele'];
+export const V16_SUBPAGE_ROOTS: readonly string[] = ['fortschritt', 'wettbewerbe'];
+
 /** Wie vor v10–v12 in Swift (App-Builds ohne SwipeBack-Plugin): dort macht WebKit die Geste schon selbst. */
 export const LEGACY_SUBPAGE_ROOTS: readonly string[] = ['lernen', 'profil'];
 export const LEGACY_ANY_DEPTH_ROOTS: readonly string[] = ['custom', 'rangliste'];
@@ -41,7 +50,7 @@ export function normalizePath(path: string): string {
 /** Läuft hier eine Runde (Training, Ketten, Parallel, Einstufung, Challenge, Spiel eines Mini-Cases)? */
 export function isSessionPath(path: string | null): boolean {
   const p = parse(path);
-  return p !== null && (SESSION_ROOTS.includes(p.root) || (p.root === 'case' && p.depth > 1));
+  return p !== null && (SESSION_ROOTS.includes(p.root) || V16_SESSION_ROOTS.includes(p.root) || (p.root === 'case' && p.depth > 1));
 }
 
 /**
@@ -56,6 +65,9 @@ export function swipeBackAllowed(path: string, previousPath: string | null): boo
   // Unterseite davon, und „Wettkampf“ hat die Unterseite „Ranglisten & Gruppen“. Die Listen oben bleiben wie in Swift
   // (feste Regel älterer Builds); die App folgt dieser Entscheidung über das Plugin (reportSwipeBack), die feste
   // Swift-Regel zieht mit dem nächsten nativen Release nach.
+  if (V16_SESSION_ROOTS.includes(p.root)) return false; // v16: Workout, Sprint – das ✕ fragt bzw. speichert
+  if (V16_TAB_ROOTS.includes(p.root)) return p.depth > 1; // v16
+  if (V16_SUBPAGE_ROOTS.includes(p.root)) return true; // v16
   if (V14_TAB_ROOTS.includes(p.root)) return p.depth > 1;
   if (p.root === V14_SUBPAGE_ROOT) return true;
   if (ANY_DEPTH_ROOTS.includes(p.root)) return true;
@@ -107,6 +119,10 @@ export interface NavHistory {
   /** Seite vor der aktuellen oder null */
   previous(): string | null;
   current(): string | null;
+  /** v16: alle Einträge, ältester zuerst (für core/nav-mode.ts) */
+  entries(): readonly string[];
+  /** v16: die obersten n Einträge verwerfen (vor history.go(-n), siehe router.ts navigate) */
+  drop(n: number): void;
 }
 
 export function createNavHistory(limit = 60): NavHistory {
@@ -122,6 +138,8 @@ export function createNavHistory(limit = 60): NavHistory {
     },
     previous: () => stack[stack.length - 2] ?? null,
     current: () => stack[stack.length - 1] ?? null,
+    entries: () => [...stack],
+    drop(n) { if (n > 0) stack = stack.slice(0, Math.max(1, stack.length - n)); },
   };
 }
 
@@ -138,6 +156,10 @@ export function recordRoute(hash: string, replace = false): void {
 }
 
 export function currentRoute(): string | null { return navHistory.current(); }
+/** v16: Verlauf der Web-Schicht, ältester Eintrag zuerst */
+export function routeEntries(): readonly string[] { return navHistory.entries(); }
+/** v16: vor history.go(-n): die obersten n Einträge verwerfen, damit der Verlauf der Web-Schicht dem Browser folgt */
+export function dropRoutes(n: number): void { navHistory.drop(n); }
 export function previousRoute(): string | null { return navHistory.previous(); }
 
 /** Ein laufendes Rennen sperrt den Wisch: er würde es ohne Rückfrage abbrechen. */

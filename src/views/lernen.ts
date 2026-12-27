@@ -1,5 +1,6 @@
 // Lernen-Tab: Methodenliste mit Suche (#/lernen), Detailseite je Aufgabentyp (#/lernen/:id) und geführter
-// Lernmodus „Schritt für Schritt“ (#/lernen/:id/schritte, views/lernen-guide.ts).
+// Lernmodus „Schritt für Schritt“ (#/lernen/:id/schritte, views/lernen-guide.ts). v16: darunter die Spiele der übrigen
+// Bereiche erklärt (#/lernen/spiel/:spiel) und der Artikel „Was Gehirntraining kann“ (views/lernen-games.ts).
 // Die Suche filtert lokal (ohne rerender); die Scroll-Position von Liste und Detail merkt sich der Router.
 import type { CategoryId, Level, Subtype, Task } from '../types.ts';
 import { fmt, fmtSeconds } from '../core/numbers.ts';
@@ -29,6 +30,7 @@ import { hasGuided } from '../core/solutions/guided.ts';
 import { CARD_IDS, CARD_UNLOCK_SCORE, cardRarity } from '../core/cards.ts'; // v9 J
 import { cardMini, openCardSheet, rarityLabel } from '../ui/collectibles.ts'; // v9 J
 import { PRACTICE_N, guideHref, practiceHref, renderGuide, resetGuide } from './lernen-guide.ts';
+import { brainParts, parsePick, pickAction, pickKey, pickNodes, type LearnPick } from './lernen-games.ts'; // v16
 
 const MASTERY_RANK: Readonly<Record<Mastery, number>> = { empty: 0, half: 1, full: 2 };
 
@@ -138,6 +140,10 @@ function listParts(): ListParts {
   const secTitle = h('p', { class: 'fk-sec learn-sec-title' },
     h('span', null, t('fokus.bySection')), h('span', { class: 'num' }, `${map.solid}/${map.total}`));
 
+  // v16: Spiele der übrigen Bereiche (Gedächtnis, Fokus …) und „Hintergrund“ unter den Rechen-Methoden
+  const brain = brainParts();
+  for (const [k, el] of brain.rows) rowsById.set(k, el);
+
   // Ruhiger Leer-Hinweis; role=status liest ihn vor, sobald er erscheint
   const empty = h('p', { class: 'learn-empty', role: 'status' });
   let searching = false;
@@ -168,11 +174,20 @@ function listParts(): ListParts {
       }
       s.el.hidden = !any;
     }
+    for (const b of brain.sections) {
+      let any = false;
+      for (const e of b.entries) {
+        const ok = matchesSearch(e.hay, q);
+        e.el.hidden = !ok;
+        if (ok) { any = true; shown++; }
+      }
+      b.el.hidden = !any;
+    }
     sync();
-    empty.textContent = shown ? '' : t('lernen.noResults', { q: query.trim() });
+    empty.textContent = shown ? '' : t('wissen.noResults', { q: query.trim() });
   }
 
-  const search = searchField({ label: t('lernen.search'), placeholder: t('fokus.searchPlaceholder'), onInput: apply });
+  const search = searchField({ label: t('wissen.searchPlaceholder'), placeholder: t('wissen.searchPlaceholder'), onInput: apply });
   search.classList.add('learn-search');
   const input = search.querySelector('input');
   if (input && lastQuery) input.value = lastQuery;
@@ -180,11 +195,12 @@ function listParts(): ListParts {
 
   return {
     nodes: [
-      largeTitle(t('lernen.title'), t('fokus.learnSub', { n: map.total })),
+      largeTitle(t('lernen.title'), t('wissen.learnSub', { n: map.total })),
       search,
       recCard,
       secTitle,
       secList,
+      ...brain.sections.map((b) => b.el),
       empty,
     ],
     rows: rowsById,
@@ -329,30 +345,36 @@ function renderDetail(sub: Subtype): void {
 /** Wo die Liste im Master-Detail stand: Jeder Tipp auf eine Zeile zeichnet die Seite neu. */
 let masterScrollTop = 0;
 
-/** Ab 1024 px: Liste links, Detail rechts. Ohne Auswahl steht dort der Aufgabentyp, mit dem es weitergeht. */
-function renderSplit(selected: Subtype | undefined): void {
+/**
+ * Ab 1024 px: Liste links, Detail rechts. Ohne Auswahl steht dort der Aufgabentyp, mit dem es weitergeht;
+ * v16: rechts kann auch ein Spiel oder der Artikel stehen (`pick`).
+ */
+function renderSplit(selected: Subtype | undefined, pick: LearnPick | null = null): void {
   // v14: Der Abschnitt des geöffneten Typs ist aufgeklappt, damit seine Zeile in der Liste sichtbar ist
   const sec = selected ? sectionOf(selected.category) : null;
   if (sec) openSections.add(sec);
   const { nodes, rows, next } = listParts();
-  const shown = selected ?? next;
-  if (shown) rows.get(shown.id)?.setAttribute('aria-current', 'true');
+  const shown = pick ? undefined : selected ?? next;
+  const key = pick ? pickKey(pick) : shown?.id;
+  if (key) rows.get(key)?.setAttribute('aria-current', 'true');
   const master = h('div', { class: 'split-master learn-master' }, ...nodes);
   master.addEventListener('scroll', () => { masterScrollTop = master.scrollTop; }, { passive: true });
-  appendChildren(app, [
-    h('div', { class: 'split' }, master, h('div', { class: 'split-detail' }, ...(shown ? detailNodes(shown, false) : []))),
-  ]);
+  const detail = pick ? pickNodes(pick, false) : shown ? detailNodes(shown, false) : [];
+  appendChildren(app, [h('div', { class: 'split' }, master, h('div', { class: 'split-detail' }, ...detail))]);
   master.scrollTop = masterScrollTop;
-  if (shown) practiceAction(shown);
+  if (pick) pickAction(pick);
+  else if (shown) practiceAction(shown);
 }
 
 /* ---------- Einstieg ---------- */
 
 /** Liste, Detailseite oder – mit `guide` und für Typen mit strukturierten Schritten – der geführte Lernmodus. */
 export function renderLernen(openId: string | null, guide = false): void {
+  const pick = parsePick(openId); // v16: Spiel oder Artikel („spiel/grid“, „wissen/training“)
   const sub = openId && Object.hasOwn(SUBTYPES, openId) ? SUBTYPES[openId] : undefined;
   if (sub && guide && hasGuided(sub.id) && renderGuide(sub)) return;
-  if (isWide()) renderSplit(sub);
+  if (isWide()) renderSplit(sub, pick);
+  else if (pick) { appendChildren(app, pickNodes(pick, true)); pickAction(pick); }
   else if (sub) renderDetail(sub);
   else renderList();
 }

@@ -3,7 +3,7 @@
 import type { IconName } from '../ui/charts.ts';
 import type { TabId } from '../ui/shell.ts';
 
-export type OnboardingStepId = 'welcome' | 'today' | 'learn' | 'progress' | 'compete' | 'profile' | 'placement';
+export type OnboardingStepId = 'welcome' | 'today' | 'games' | 'learn' | 'profile' | 'placement';
 
 export interface OnboardingStep {
   id: OnboardingStepId;
@@ -14,14 +14,13 @@ export interface OnboardingStep {
   tab: TabId | null;
 }
 
-/** Reihenfolge wie die Tab-Leiste; Icons wie dort (shell/index.html). Das Profil liegt hinter dem Liga-Emblem oben rechts (kein Tab). Zum Schluss das Angebot des Einstufungstests. */
+/** Reihenfolge wie die Tab-Leiste (v16: Heute · Spiele · Lernen · Profil); Icons wie dort. Zum Schluss das Angebot des Einstufungstests. */
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   { id: 'welcome', icon: 'sparkles', titleKey: 'onboarding.welcomeTitle', textKey: 'onboarding.welcomeText', tab: null },
   { id: 'today', icon: 'sun', titleKey: 'onboarding.todayTitle', textKey: 'onboarding.todayText', tab: 'today' },
+  { id: 'games', icon: 'grid', titleKey: 'onboarding.gamesTitle', textKey: 'onboarding.gamesText', tab: 'games' }, // v16
   { id: 'learn', icon: 'book', titleKey: 'onboarding.learnTitle', textKey: 'onboarding.learnText', tab: 'learn' },
-  { id: 'progress', icon: 'bars', titleKey: 'onboarding.progressTitle', textKey: 'onboarding.progressText', tab: 'progress' }, // v14
-  { id: 'compete', icon: 'trophy', titleKey: 'onboarding.competeTitle', textKey: 'onboarding.competeText', tab: 'compete' },
-  { id: 'profile', icon: 'person', titleKey: 'onboarding.profileTitle', textKey: 'onboarding.profileText', tab: null },
+  { id: 'profile', icon: 'person', titleKey: 'onboarding.profileTitle', textKey: 'onboarding.profileText', tab: 'profile' }, // v16: Tab
   { id: 'placement', icon: 'target', titleKey: 'onboarding.placementTitle', textKey: 'onboarding.placementText', tab: null },
 ];
 

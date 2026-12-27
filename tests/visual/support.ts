@@ -20,6 +20,14 @@ export interface OpenOptions {
   hash: string;
   /** Große Schrift: `--type-scale` 1,3 und Klasse `is-large-text` (src/ui/text-scale.ts) */
   large?: boolean;
+  /** Safe Area wie in der iOS-App (px): ersetzt env(safe-area-inset-*) im ausgelieferten CSS, denn Browser kennen keine */
+  insets?: { top: number; bottom: number };
+}
+
+/** CSS mit festen Insets statt env(safe-area-inset-*); links und rechts 0 (Hochformat). */
+export function withInsets(css: string, top: number, bottom: number): string {
+  return css.replace(/env\(\s*safe-area-inset-(top|bottom|left|right)\s*(?:,[^()]*)?\)/g,
+    (_m, side: string) => `${side === 'top' ? top : side === 'bottom' ? bottom : 0}px`);
 }
 
 /** Zufall (mulberry32) mit festem Anfang: Aufgaben, Rennen-Seeds und Mischungen sind in jedem Lauf gleich. */
@@ -63,6 +71,14 @@ export async function openApp(page: Page, o: OpenOptions): Promise<Opened> {
   // Fremde Ziele (Supabase, API der Produktion) antworten leer; es verlässt nichts den Test
   await page.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+
+  if (o.insets) {
+    const { top, bottom } = o.insets;
+    await page.route((url) => url.pathname.endsWith('.css'), async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, body: withInsets(await res.text(), top, bottom) });
+    });
+  }
 
   // Das Meta-Tag kommt in die ausgelieferte index.html; die Produktion bleibt unverändert
   const tag = `<meta name="mm-fixture" content="${o.fixture}">`;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryAdapter, Repository, SyncEngine, compareMeta, sumByKey } from '../src/vendor/storage.ts';
-import { APP_SYNC_SCHEMA, DEVICE_LOCAL_SETTINGS, stripDeviceLocal } from '../src/data/sync-schema.ts';
+import { APP_SYNC_SCHEMA, DEVICE_LOCAL_SETTINGS, prefsTime, settingsChange, stripDeviceLocal } from '../src/data/sync-schema.ts';
 import { createMeta } from '../src/data/meta.ts';
 import type { PullPage, RemoteDoc, RemoteSyncProvider, SyncRecord } from '../src/types.ts';
 
@@ -28,7 +28,7 @@ test('settings: LWW, geräte-lokale Schlüssel bleiben, updatedAt des Gewinners'
   const r2 = m(local, { ...remoteNew, updatedAt: 50 }, ctx);
   assert.equal(r2.sessionLength, 10);
   assert.equal(r2.updatedAt, 100);
-  assert.equal(m(local, { ...remoteNew, updatedAt: 100 }, ctx).sessionLength, 10); // Gleichstand → lokal
+  assert.equal(m(local, { ...remoteNew, updatedAt: 100 }, ctx).sessionLength, 30); // Gleichstand → Server-Stand (konvergiert)
   assert.ok(!('keypad' in m({ a: 1, updatedAt: 1 }, { a: 2, keypad: 'x', updatedAt: 2 }, ctx)));
   assert.deepEqual(stripDeviceLocal(local), { sessionLength: 10, updatedAt: 100 });
   const spec = APP_SYNC_SCHEMA.docs.find((d) => d.name === 'settings');
@@ -167,4 +167,161 @@ test('Zwei Geräte konvergieren (Versuche, Runden, Einstellungen, Aktivität); P
   assert.ok(![...server.docs.keys()].some((n) => n.startsWith('profile')));
   assert.equal(a.engine.pendingCount(), 0);
   assert.equal(b.engine.pendingCount(), 0);
+});
+
+// ---------- Fortschritt in den Einstellungen (Fokus, Spiele, XP, …) geht beim Sync nicht verloren ----------
+
+test('settings: Fortschritt pro Feld zusammengeführt, auch wenn das andere Dokument neuer ist', () => {
+  const m = doc('settings').merge;
+  const local = {
+    theme: 'night', updatedAt: 100,
+    focusLevels: { grid: { level: 7, top: 8, rounds: 30 }, rings: { level: 2, top: 2, rounds: 3 } },
+    gameLevels: { sprint: { level: 4, top: 5, rounds: 12, best: 9 } },
+    focusChimp: { best: 11, rounds: 4 },
+    xp: { earned: 900, seen: 900, bonus: 50, spent: 0 },
+    purchases: { 'theme:neon': 50 }, cards: { 'pct.of': 40 }, badges: { streak: { tier: 2, ts: 70 } },
+    freezesBought: [10, 30], streakRepairs: ['2026-12-01'], comebackDays: [],
+    questLog: { '2026-12-08': { picks: ['a1', 'b2', 'c3'], done: ['a1'] } }, chests: { '2026-12-07': 1 },
+    league: { tier: 3, peak: 4, ts: 90 }, placement: { theta: 2, ts: 60 }, lpSeen: 120, celebrated: '2026-12-08',
+  };
+  const remote = {
+    theme: 'paper', updatedAt: 500, // z. B. nach einem Update (lastSeenVersion) auf einem anderen Gerät geschrieben
+    focusLevels: { grid: { level: 1, top: 1, rounds: 0 }, fly: { level: 3, top: 3, rounds: 5 } },
+    gameLevels: { sprint: { level: 6, top: 6, rounds: 2, best: 4 }, zukunft: { level: 2, top: 2, rounds: 1 } },
+    focusChimp: { best: 0, rounds: 0 },
+    xp: { earned: 300, seen: 1200, bonus: 10, spent: 20 },
+    purchases: { 'theme:neon': 80, 'frame:gold': 90 }, cards: {}, badges: { streak: { tier: 1, ts: 20 }, rounds: { tier: 1, ts: 5 } },
+    freezesBought: [30, 99], streakRepairs: [], comebackDays: ['2026-12-05'],
+    questLog: { '2026-12-08': { picks: ['a1', 'b2', 'c3'], done: ['b2'] }, '2026-12-09': { picks: ['x', 'y', 'z'], done: [] } },
+    chests: { '2026-12-07': 2 },
+    league: { tier: 2, peak: 2, ts: 400 }, placement: null, lpSeen: 80, celebrated: '2026-12-01',
+  };
+  const out = m(local, remote, ctx);
+  assert.equal(out.theme, 'paper'); // Vorlieben: LWW, das andere Gerät ist neuer
+  assert.deepEqual(out.focusLevels, {
+    grid: { level: 7, top: 8, rounds: 30 }, rings: { level: 2, top: 2, rounds: 3 }, fly: { level: 3, top: 3, rounds: 5 },
+  });
+  assert.deepEqual(out.gameLevels, {
+    sprint: { level: 4, top: 6, rounds: 12, best: 9 }, zukunft: { level: 2, top: 2, rounds: 1 }, // unbekanntes Spiel bleibt
+  });
+  assert.deepEqual(out.focusChimp, { best: 11, rounds: 4 });
+  assert.deepEqual(out.xp, { earned: 900, seen: 1200, bonus: 50, spent: 20 });
+  assert.deepEqual(out.purchases, { 'theme:neon': 50, 'frame:gold': 90 });
+  assert.deepEqual(out.cards, { 'pct.of': 40 });
+  assert.deepEqual(out.badges, { streak: { tier: 2, ts: 70 }, rounds: { tier: 1, ts: 5 } });
+  assert.deepEqual(out.freezesBought, [10, 30, 99]);
+  assert.deepEqual(out.streakRepairs, ['2026-12-01']);
+  assert.deepEqual(out.comebackDays, ['2026-12-05']);
+  assert.deepEqual(out.questLog, {
+    '2026-12-08': { picks: ['a1', 'b2', 'c3'], done: ['a1', 'b2'] }, '2026-12-09': { picks: ['x', 'y', 'z'], done: [] },
+  });
+  assert.deepEqual(out.chests, { '2026-12-07': 2 });
+  assert.deepEqual(out.league, { tier: 2, peak: 4, ts: 400 });
+  assert.deepEqual(out.placement, { theta: 2, ts: 60 });
+  assert.equal(out.lpSeen, 80); // folgt dem neueren Dokument
+  assert.equal(out.celebrated, '2026-12-08');
+  // weicht vom Server-Stand ab → neuer als dieser, damit der Upload den LWW-Guard passiert
+  assert.equal(out.updatedAt, 501);
+  assert.equal(out.prefsDocAt, 501);
+  assert.equal(out.prefsAt, 500);
+  // kommutativ im Inhalt
+  const back = m(remote, local, ctx);
+  for (const k of ['focusLevels', 'gameLevels', 'focusChimp', 'xp', 'purchases', 'badges', 'freezesBought', 'questLog', 'league']) {
+    assert.deepEqual(back[k], out[k], k);
+  }
+  // idempotent: dasselbe noch einmal ändert nichts, und die Uhren des Server-Stands bleiben
+  assert.deepEqual(m(out, out, ctx), out);
+});
+
+test('settings: Vorlieben per prefsAt – gespielter Fortschritt schlägt keine neuere Vorliebe eines anderen Geräts', () => {
+  const m = doc('settings').merge;
+  // Gerät A hat um 100 das Theme geändert; Gerät B hat um 300 nur gespielt (Fortschritt), Vorlieben zuletzt um 50
+  const a = { theme: 'neon', updatedAt: 100, prefsAt: 100, prefsDocAt: 100, focusLevels: {} };
+  const b = { theme: 'paper', updatedAt: 300, prefsAt: 50, prefsDocAt: 300, focusLevels: { grid: { level: 2, top: 2, rounds: 1 } } };
+  const onB = m(b, a, ctx);
+  assert.equal(onB.theme, 'neon');
+  assert.deepEqual(onB.focusLevels, b.focusLevels);
+  assert.equal(onB.prefsAt, 100);
+  assert.equal(onB.updatedAt, 300);
+  const onA = m(a, onB, ctx);
+  assert.equal(onA.theme, 'neon');
+  assert.deepEqual(onA.focusLevels, b.focusLevels);
+  assert.equal(onA.updatedAt, 300); // gleich dem Server-Stand → nichts hochzuladen
+});
+
+test('prefsTime und settingsChange', () => {
+  assert.equal(prefsTime({ updatedAt: 300, prefsAt: 50, prefsDocAt: 300 }), 50);
+  assert.equal(prefsTime({ updatedAt: 400, prefsAt: 50, prefsDocAt: 300 }), 400); // ältere App hat danach geschrieben
+  assert.equal(prefsTime({ updatedAt: 70 }), 70);
+  assert.equal(prefsTime({}), 0);
+  assert.equal(settingsChange({ theme: 'a', keypad: 'on' }, { theme: 'a', keypad: 'off', lastSeenVersion: '2.6.1' }), 'none');
+  assert.equal(settingsChange({ focusLevels: {} }, { focusLevels: { grid: { level: 2, top: 2, rounds: 1 } } }), 'progress');
+  assert.equal(settingsChange({ theme: 'a', xp: { earned: 1 } }, { theme: 'b', xp: { earned: 2 } }), 'prefs');
+  assert.equal(settingsChange({ updatedAt: 1 }, { updatedAt: 2 }), 'none');
+});
+
+test('Ende-zu-Ende: neues/aktualisiertes Gerät überschreibt Fokus- und Spiel-Level nicht mehr', async () => {
+  const server = new FakeServer();
+  const clock = { t: 1000 };
+  const a = device('dev-a', server, clock);
+  const b = device('dev-b', server, clock);
+  const grid = { level: 9, top: 9, rounds: 40 };
+  const sprint = { level: 5, top: 6, rounds: 20 };
+  a.repo.putDoc('settings', {
+    theme: 'neon', focusLevels: { grid }, gameLevels: { sprint }, focusChimp: { best: 12, rounds: 3 },
+    updatedAt: 1000, prefsAt: 1000, prefsDocAt: 1000,
+  });
+  await a.engine.syncNow();
+
+  // B: frisch installiert bzw. gerade aktualisiert – Standardwerte, aber jüngeres Dokument (früher: lastSeenVersion,
+  // Tagesquests oder ein eigenes Spiel setzten updatedAt) und ein eigenes Fokus-Spiel
+  clock.t = 5000;
+  b.repo.putDoc('settings', {
+    theme: 'system', focusLevels: { fly: { level: 2, top: 2, rounds: 1 } }, gameLevels: {}, focusChimp: { best: 0, rounds: 0 },
+    updatedAt: 5000, prefsAt: 0, prefsDocAt: 5000,
+  });
+  for (let i = 0; i < 4; i++) {
+    clock.t += 10;
+    await b.engine.syncNow();
+    await a.engine.syncNow();
+  }
+  for (const d of [a, b]) {
+    const s = d.repo.getDoc<Obj>('settings') ?? {};
+    assert.equal(s.theme, 'neon', d.id);
+    assert.deepEqual(s.focusLevels, { grid, fly: { level: 2, top: 2, rounds: 1 } }, d.id);
+    assert.deepEqual(s.gameLevels, { sprint }, d.id);
+    assert.deepEqual(s.focusChimp, { best: 12, rounds: 3 }, d.id);
+    assert.equal(d.engine.pendingCount(), 0, d.id);
+  }
+  // konvergiert: weitere Runden laden nichts mehr hoch
+  const pushes = server.pushedDocs.length;
+  for (let i = 0; i < 3; i++) {
+    clock.t += 10;
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+  }
+  assert.equal(server.pushedDocs.length, pushes);
+});
+
+test('Ende-zu-Ende: ältere App-Version überschreibt den Fortschritt – die neue holt ihn zurück', async () => {
+  const server = new FakeServer();
+  const clock = { t: 1000 };
+  const a = device('dev-a', server, clock);
+  const grid = { level: 9, top: 9, rounds: 40 };
+  a.repo.putDoc('settings', { theme: 'neon', focusLevels: { grid }, updatedAt: 1000, prefsAt: 1000, prefsDocAt: 1000 });
+  await a.engine.syncNow();
+  // Alte App (reines LWW): übernimmt das Dokument, ändert das Theme und schreibt alten Fortschritt mit neuem updatedAt
+  clock.t = 2000;
+  await server.provider().upsertDocs([{
+    name: 'settings', deviceId: 'dev-old', updatedAt: 2000,
+    data: { theme: 'ocean', focusLevels: {}, updatedAt: 2000, prefsAt: 1000, prefsDocAt: 1000 },
+  }]);
+  clock.t = 3000;
+  await a.engine.syncNow();
+  const s = a.repo.getDoc<Obj>('settings') ?? {};
+  assert.equal(s.theme, 'ocean'); // Vorliebe der alten App zählt (updatedAt ≠ prefsDocAt)
+  assert.deepEqual(s.focusLevels, { grid });
+  const up = server.docs.get('settings')?.doc;
+  assert.deepEqual(up?.data.focusLevels, { grid });
+  assert.equal(up?.updatedAt, 2001);
 });

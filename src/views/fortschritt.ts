@@ -15,7 +15,7 @@ import { activeFrame } from '../features/shop.ts';
 import { xpView } from '../features/xp.ts';
 import { t } from '../i18n/index.ts';
 import { app, appendChildren, h } from '../ui/dom.ts';
-import { button, largeTitle, list, row } from '../ui/kit.ts';
+import { backLink, button, largeTitle, list, row } from '../ui/kit.ts';
 import { leagueEmblem } from '../ui/league-badge.ts';
 import { masteryStrip, sectionName } from '../ui/mastery-chart.ts';
 import { PATTERNS, rememberView } from './progress.ts';
@@ -82,7 +82,7 @@ export function renderFortschritt(): void {
     row({
       ...(on('league') ? { leading: leagueEmblem({ tier: v.tier, size: 26, labelled: false, frame: activeFrame() }) } : { icon: 'medal' as const }),
       label: t('fokus.achievements'),
-      sub: t('fokus.achievementsSub', { badges: earned, total: BADGES.length, level: xp.level }),
+      sub: on('xp') ? t('fokus.achievementsSub', { badges: earned, total: BADGES.length, level: xp.level }) : t('brain.achievementsBadges', { badges: earned, total: BADGES.length }), // v16
       href: '#/erfolge', attrs: { 'data-n': 'ach.card' },
     }),
     row({
@@ -93,6 +93,7 @@ export function renderFortschritt(): void {
   rows.classList.add('is-plain', 'prog-rows');
 
   appendChildren(app, [
+    backLink({ label: t('settings.title'), href: '#/profil' }), // v16: Unterseite von Profil
     largeTitle(t('analyse.title'), t('fokus.week')),
     kpis,
     h('section', { class: 'prog-types', 'aria-label': t('fokus.typesSolid') }, head, strips),

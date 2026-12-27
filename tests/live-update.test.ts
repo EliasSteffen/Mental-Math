@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
-  CHECK_INTERVAL_MS, LIMITS, betaAllowed, bootStep, bundleId, channelFor, checkStep, compatible, downloadedStep, dueForCheck,
+  LIMITS, betaAllowed, bootStep, bundleId, channelFor, checkStep, compatible, downloadedStep,
   emptyState, fromBase64, isUpdate, keepIds, parseManifest, parseState, readManifest, readyStep, safePath, toBase64,
-  verifySignature,
+  updatedTo, verifySignature,
   type LiveBundle, type LiveFile, type LiveManifest, type LiveState,
 } from '../src/core/live-update.ts';
 import {
@@ -192,12 +192,13 @@ test('parseState: Freischaltung bleibt erhalten, Fremdwerte zählen nicht', () =
   assert.equal(parseState(JSON.stringify({ beta: true })).unlocked, false, 'alter Zustand ohne Feld');
 });
 
-test('dueForCheck: höchstens alle 30 min, zurückgestellte Uhr zählt als fällig', () => {
-  const now = Date.UTC(2026, 10, 20);
-  assert.equal(dueForCheck(now, 0), true);
-  assert.equal(dueForCheck(now, now - CHECK_INTERVAL_MS + 1), false);
-  assert.equal(dueForCheck(now, now - CHECK_INTERVAL_MS), true);
-  assert.equal(dueForCheck(now, now + 1000), true);
+test('updatedTo: nur im laufenden Probelauf-Bundle', () => {
+  const trial = { id: 'aaaaaaaaaaaaaaaa', version: '1.16.2', minNative: '1.15.1', channel: 'beta' as const, createdAt: '2026-11-04T10:00:00.000Z' };
+  const s: LiveState = { ...emptyState(), trial };
+  assert.equal(updatedTo(s, { id: 'aaaaaaaaaaaaaaaa', version: '1.16.2' }), '1.16.2');
+  assert.equal(updatedTo(s, { id: null, version: '1.16.1' }), null, 'Rollback: altes Bundle läuft');
+  assert.equal(updatedTo(s, { id: 'bbbbbbbbbbbbbbbb', version: '1.16.1' }), null);
+  assert.equal(updatedTo(emptyState(), { id: 'aaaaaaaaaaaaaaaa', version: '1.16.2' }), null, 'normaler Start');
 });
 
 /* ---------- Zustandsmaschine ---------- */
@@ -399,8 +400,8 @@ test('Workflows: Schlüssel in jedem Build, Manifest beim Deploy von release und
   const ios = readFileSync(new URL('../.github/workflows/ios.yml', import.meta.url), 'utf8');
   // Fehlen die Schlüssel in einem Build, nimmt dieses Bundle nach dem Update keine weiteren Updates an
   for (const [name, text] of [['deploy.yml', deploy], ['ios.yml', ios]] as const) {
-    assert.match(text, /PUBLIC_LIVE_UPDATE_KEYS: \$\{\{ vars\.LIVE_UPDATE_PUBLIC_KEYS \}\}/, `${name}: Produktionsschlüssel`);
-    assert.match(text, /PUBLIC_LIVE_UPDATE_BETA_KEYS: \$\{\{ vars\.LIVE_UPDATE_BETA_PUBLIC_KEYS \}\}/, `${name}: Beta-Schlüssel`);
+    assert.match(text, /PUBLIC_LIVE_UPDATE_KEYS(?:: |=)\$\{\{ vars\.LIVE_UPDATE_PUBLIC_KEYS \}\}/, `${name}: Produktionsschlüssel`);
+    assert.match(text, /PUBLIC_LIVE_UPDATE_BETA_KEYS(?:: |=)\$\{\{ vars\.LIVE_UPDATE_BETA_PUBLIC_KEYS \}\}/, `${name}: Beta-Schlüssel`);
   }
   assert.match(deploy, /node scripts\/live-update\.ts publish --channel/);
   assert.match(deploy, /LIVE_UPDATE_SIGNING_KEY: \$\{\{ secrets\.LIVE_UPDATE_SIGNING_KEY \}\}/);

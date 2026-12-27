@@ -1,15 +1,17 @@
-// Kettenrechnen (Fokus-Modus): Einstellungen → Schritte nacheinander → Ergebnis eingeben → Rückmeldung im Sheet.
+// Kettenrechnen (Fokus-Modus): Spielstart (ein Tipp, Einstellungen gemerkt) → Schritte nacheinander → Ergebnis eingeben
+// → Rückmeldung im Sheet.
 // Ablauf und Wertung wie bisher; die Darstellung folgt dem Training (Kopf, Bühne, Dock, Inline-Sheet).
 import type { ChainTask, Level } from '../types.ts';
 import { chainTask, chainStepLabel } from '../core/chain.ts';
 import { applyOp } from '../core/parallel.ts';
 import { fmt } from '../core/numbers.ts';
-import { addSession, getChainBest, setChainBest } from '../data/storage.ts';
+import { addSession, getChainBest, getSettings, setChainBest, setSettings } from '../data/storage.ts';
 import { newId } from '../data/ids.ts';
 import { app, h, appendChildren, type Child } from '../ui/dom.ts';
 import { setCleanup, go } from '../router.ts';
 import { bindResultKeys } from '../ui/modal.ts';
 import { button, feedbackHead, focusHead, fold, icon, insight, list, segmented, segments, steps } from '../ui/kit.ts';
+import { renderPlayLaunch } from './play-launch.ts';
 import { inlineSheet } from '../ui/sheet.ts';
 import { tapGuard } from '../ui/dock.ts';
 import { answerFx } from '../ui/fx.ts';
@@ -39,8 +41,9 @@ function solution(task: ChainTask): string[] {
 }
 
 export function renderChain(): void {
-  let level: Level = 1;
-  let tempo: Tempo = '1200';
+  const saved = getSettings().playSetup.chain;
+  let level: Level = saved.level;
+  let tempo: Tempo = String(saved.stepMs) as Tempo;
   let streak = 0;
   let timer: number | null = null;
   let unbindKeys: (() => void) | null = null;
@@ -69,30 +72,36 @@ export function renderChain(): void {
 
   const head = (): HTMLElement => focusHead({ title: t('chain.title') });
 
+  /** Spielstart: aktuelle Einstellung und Bestwert, ein Tipp auf „Start“; Level und Tempo im Anpassen-Sheet (gemerkt). */
   function setup(): void {
-    const note = h('p', { class: 'play-note' });
-    const paintBest = (): void => {
-      const best = getChainBest()[level];
-      note.replaceChildren(icon('trophy', 18),
-        h('span', null, best ? t('chain.best', { level, n: best }) : t('chain.noBest', { level })));
+    stop();
+    live.remove();
+    const tempoLabel = (): string => t(TEMPOS.find(([v]) => v === tempo)?.[1] ?? 'chain.tempo2');
+    const remember = (): void => {
+      setSettings({ playSetup: { ...getSettings().playSetup, chain: { level, stepMs: Number(tempo) as 800 | 1200 | 1800 } } });
     };
-    paintBest();
-    screen(
-      head(),
-      h('div', { class: 'stage is-start' },
-        h('p', { class: 'play-intro' }, t('chain.intro')),
-        list([
-          segmented<LevelKey>({
-            label: t('common.level'), options: LEVELS.map((l) => [l, t('common.levelN', { n: l })] as const),
-            value: String(level) as LevelKey, onChange: (v) => { level = Number(v) as Level; paintBest(); },
-          }).el,
-          segmented<Tempo>({
-            label: t('chain.tempoPerStep'), options: TEMPOS.map(([v, k]) => [v, t(k)] as const),
-            value: tempo, onChange: (v) => { tempo = v; },
-          }).el,
-        ]),
-        note),
-      playDock(button({ label: t('common.start'), kind: 'primary', full: true, onClick: () => start() })));
+    renderPlayLaunch({
+      title: t('chain.title'),
+      icon: 'link',
+      summary: () => t('chain.summary', { level, tempo: tempoLabel() }),
+      record: () => {
+        const best = getChainBest()[level];
+        return best ? t('chain.best', { level, n: best }) : t('chain.noBest', { level });
+      },
+      intro: t('chain.intro'),
+      customize: () => [list([
+        segmented<LevelKey>({
+          label: t('common.level'), options: LEVELS.map((l) => [l, t('common.levelN', { n: l })] as const),
+          value: String(level) as LevelKey, onChange: (v) => { level = Number(v) as Level; remember(); },
+        }).el,
+        segmented<Tempo>({
+          label: t('chain.tempoPerStep'), options: TEMPOS.map(([v, k]) => [v, t(k)] as const),
+          value: tempo, onChange: (v) => { tempo = v; remember(); },
+        }).el,
+      ])],
+      onStart: () => { app.prepend(live); start(); },
+    });
+    window.scrollTo(0, 0);
   }
 
   function start(): void {
