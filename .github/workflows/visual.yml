@@ -39,7 +39,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --ipc=host
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
       - name: Image und Paket passen zusammen
         run: |
@@ -78,7 +78,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Referenzbilder hochladen
         if: ${{ inputs.update && !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-references
           path: tests/visual/__screenshots__/
@@ -90,7 +90,7 @@ jobs:
           CI: '1'
       - name: Bericht und Diff-Bilder
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-report
           path: |
