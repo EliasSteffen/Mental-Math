@@ -1,5 +1,5 @@
 # Website: Typprüfung, Tests, Build und Deploy auf Cloudflare Pages. Das Ziel hängt vom Anlass ab:
-#   Pull Request      → Vorschau   https://pr-<nr>.mental-math-8ez.pages.dev  (nur PRs aus diesem Repo; Forks: nur Tests)
+#   Pull Request      → Vorschau   https://pr-<nr>.mental-math-8ez.pages.dev  (nur PRs aus diesem Repo; Forks und Dependabot: nur Tests)
 #   Push auf develop  → Vorschau   https://preview.mental-math.elias-steffen.de (eigenes Pages-Projekt mental-math-preview,
 #                                  dessen Produktions-Branch develop ist – die Domain liegt bei Strato, nicht bei Cloudflare-DNS)
 #   Push auf release  → Produktion https://mental-math.elias-steffen.de  – nur mit iOS-Build desselben Codes (Release-Gate)
@@ -56,11 +56,13 @@ jobs:
 
   deploy:
     needs: [test, release-gate]
-    # Gate übersprungen = Vorschau oder Notfall; Pull Requests aus Forks bekommen keine Secrets und damit keine Vorschau
+    # Gate übersprungen = Vorschau oder Notfall; Pull Requests aus Forks und von Dependabot bekommen keine Secrets und damit
+    # keine Vorschau (Tests laufen trotzdem). Bei Bedarf: Run workflow auf dem Branch, das läuft mit Secrets.
     if: >-
       ${{ !cancelled() && needs.test.result == 'success'
       && (needs.release-gate.result == 'success' || needs.release-gate.result == 'skipped')
-      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+      && (github.event_name != 'pull_request'
+      || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
     runs-on: ubuntu-latest
     environment:
       name: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/release' && 'production' || 'preview' }}
