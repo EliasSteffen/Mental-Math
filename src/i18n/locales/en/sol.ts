@@ -111,6 +111,7 @@ export const sol: Record<keyof typeof De, string> = {
   'frac.ofMul': 'Then times the numerator: {u} × {n} = {res}',
   'gr.base': 'Rough value without compounding: {n} × {r}% = {b}%',
   'gr.add1': 'Extra 1: {c2} pairs of years, each adds {r}% × {r}% = {q}% → {c2} × {q} = {t2}%',
+  'gr.add1.one': 'Extra 1: 1 pair of years adds {r}% × {r}% = {q}%',
   'gr.add2': 'Extra 2: {c3} × ({r}%)³ = {c3} × {r3} = {t3}%',
   'gr.sum': 'Together: {sum} ≈ {total}%',
   'gr.r72': 'Rule of 72: doubling time ≈ 72 ÷ growth rate in %',

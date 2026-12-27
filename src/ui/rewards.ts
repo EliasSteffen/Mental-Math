@@ -7,6 +7,7 @@ import { leagueEmblem, tierName } from './league-badge.ts';
 import { badgeMedal, badgeName, cardMini, openCardSheet, tierLabel } from './collectibles.ts';
 import { badgeMaxTier } from '../core/badges.ts';
 import { t } from '../i18n/index.ts';
+import { on } from '../core/features.ts'; // v16
 
 function lineRow(line: RewardLine): HTMLElement {
   // v10: Zeile einer Erweiterung (Quests, Comeback, Reparatur, LP)
@@ -43,7 +44,8 @@ function lineRow(line: RewardLine): HTMLElement {
 
 /** Zeilen für die neuen Belohnungen einer Runde; null, wenn es nichts zu melden gibt. */
 export function rewardBlock(events: RewardEvents): HTMLElement | null {
-  const { shown, more } = splitRewardLines(events);
+  const { shown: all, more } = splitRewardLines(events);
+  const shown = on('league') ? all : all.filter((l) => l.kind !== 'league'); // v16: Liga aus
   if (!shown.length) return null;
   return h('section', { class: 'reward-block', 'aria-label': t('rewards.blockLabel') },
     list(shown.map(lineRow)),

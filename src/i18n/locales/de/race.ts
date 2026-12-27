@@ -47,6 +47,7 @@ export const race = {
   abortTitle: 'Rennen abbrechen?',
   abortText: 'Das Rennen wird beendet und nicht gewertet.',
   abortConfirm: 'Abbrechen',
+  abortKeep: 'Zurück zum Rennen',
   close: 'Schließen',
   // Ergebnis
   replay: 'Zeitraffer',

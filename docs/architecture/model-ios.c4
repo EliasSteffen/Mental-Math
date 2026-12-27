@@ -1,0 +1,55 @@
+// Die iOS-App: eine Capacitor-Hülle um dieselbe Web-App, dazu drei eigene Swift-Plugins.
+
+model {
+  extend calchead {
+
+    ios = mobileapp 'iOS-App' {
+      #nurApp
+      technology 'Capacitor 8, WKWebView, Swift'
+      summary 'Calchead: Mental Math – dieselbe Web-App in einer nativen Hülle, ab iOS-SDK 27.'
+      description '''
+        Die Hülle lädt `dist/` unter `capacitor://localhost`; `/api/*` läuft deshalb cross-origin über
+        die Website (CORS nur für genau diese Origin). Was nativ sein muss, kommt über Plugins:
+        Passkeys über AuthenticationServices, Refresh-Token im Keychain, lokale Erinnerungen, Haptik, Teilen.
+        Neue Web-Stände kommen per Live-Update, ohne Store-Release, solange `minNative` passt.
+      '''
+      icon tech:capacitor
+      link https://github.com/EliasSteffen/Mental-Math/tree/develop/ios 'ios/'
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/capacitor.config.json 'capacitor.config.json'
+      link https://github.com/EliasSteffen/Mental-Math/blob/develop/docs/PLAN-ios-extras.md 'Plan iOS'
+
+      shell = component 'Capacitor-Hülle' {
+        technology 'AppDelegate, SceneDelegate, MainViewController'
+        summary 'WKWebView mit der Web-App; Universal Links öffnen Einladungen.'
+        icon tech:swift
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/ios/App/App/MainViewController.swift 'MainViewController.swift'
+      }
+      nativeAuth = component 'NativeAuthPlugin' {
+        technology 'Swift, AuthenticationServices, Keychain'
+        summary 'Passkeys mit demselben Server-Ablauf wie im Browser; Refresh-Token im Keychain statt im Cookie.'
+        icon bootstrap:key-fill
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/ios/App/App/NativeAuthPlugin.swift 'NativeAuthPlugin.swift'
+      }
+      liveUpdate = component 'LiveUpdatePlugin' {
+        technology 'Swift'
+        summary 'Schaltet auf ein geladenes Bundle um; meldet es sich nicht rechtzeitig, zurück zum vorigen.'
+        icon bootstrap:cloud-arrow-down
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/ios/App/App/LiveUpdatePlugin.swift 'LiveUpdatePlugin.swift'
+      }
+      appStorePlugin = component 'AppStorePlugin' {
+        technology 'Swift, StoreKit'
+        summary 'Bewertungsdialog des Systems und die App-Seite im App Store.'
+        icon bootstrap:patch-check
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/ios/App/App/AppStorePlugin.swift 'AppStorePlugin.swift'
+      }
+      plugins = component 'Capacitor-Plugins' {
+        technology '@capacitor/app, browser, filesystem, haptics, local-notifications, share, status-bar'
+        summary 'Offizielle Plugins, gebündelt in src/vendor/native.ts und nur in der App geladen.'
+        icon tech:capacitor
+        link https://github.com/EliasSteffen/Mental-Math/blob/develop/src/vendor/native.ts 'src/vendor/native.ts'
+      }
+    }
+  }
+
+  calchead.ios.shell -> calchead.web 'zeigt die Web-App (eingebautes Bundle oder Live-Update)'
+}

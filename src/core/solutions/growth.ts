@@ -12,7 +12,7 @@ export const growthSteps: Record<string, StepFn> = {
     const total = base + t2 + (withT3 ? t3 : 0);
     const out = [
       t('sol.gr.base', { n, r: fmt(r), b: fmt(base) }),
-      t('sol.gr.add1', { c2, r: fmt(r), q: fmt(q), t2: fmt(t2) }),
+      t(c2 === 1 ? 'sol.gr.add1.one' : 'sol.gr.add1', { c2, r: fmt(r), q: fmt(q), t2: fmt(t2) }),
     ];
     if (withT3) out.push(t('sol.gr.add2', { c3, r: fmt(r), r3: fmt(R(r ** 3 / 1e4)), t3: fmt(t3) }));
     out.push(t('sol.gr.sum', { sum: `${fmt(base)} + ${fmt(t2)}${withT3 ? ` + ${fmt(t3)}` : ''}`, total: fmt(round(total, 1)) }));

@@ -6,12 +6,12 @@ import type {
 } from '../types.ts';
 import type { PersistentAdapter, StorageAdapter } from '../types.ts';
 import type { IdbOptions } from 'offline-sync';
-import { Repository, sumByKey } from '../vendor/storage.ts';
+import { Repository, stableEqual, sumByKey } from '../vendor/storage.ts';
 import { createLegacyStore, getDefaultAdapter, initStorageAdapter, MemoryAdapter, setDefaultAdapter, V3_PREFIX } from './adapters.ts';
 import { LEGACY_BACKUP_KEY, LEGACY_KEY, migrateV1 } from './migrate.ts';
 import { createMeta, touch } from './meta.ts';
 import { DEFAULT_PARALLEL_STATS, DEFAULT_SETTINGS, isObj, normalize, normalizeParallel, normalizeSettings } from './schema.ts';
-import { DEVICE_LOCAL_SETTINGS } from './sync-schema.ts';
+import { DEVICE_LOCAL_SETTINGS, SETTINGS_CLOCKS, prefsTime, settingsChange } from './sync-schema.ts';
 
 export { DEFAULT_PARALLEL_STATS, DEFAULT_SETTINGS, normalize };
 
@@ -236,14 +236,35 @@ export function onSessionAdded(cb: (session: Session) => void): () => void {
 // ---------- Settings ----------
 /** Gespeicherte (auch synchronisierte) Einstellungen, normalisiert und migriert (pastel → paper, timerDisplay, …). */
 export const getSettings = (): Settings => view('settings', () => {
-  const { updatedAt: _u, ...rest } = (r().getDoc<Record<string, unknown>>('settings') ?? {}) as Record<string, unknown>;
-  void _u;
+  const rest: Record<string, unknown> = { ...(r().getDoc<Record<string, unknown>>('settings') ?? {}) };
+  for (const k of SETTINGS_CLOCKS) delete rest[k];
   return normalizeSettings(rest);
 });
 
+/** Uhren des gespeicherten Einstellungs-Dokuments (unverändert übernehmen). */
+function settingsClocks(doc: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(SETTINGS_CLOCKS.filter((k) => Object.hasOwn(doc, k)).map((k) => [k, doc[k]]));
+}
+
+/**
+ * Einstellungen ändern. Nur eine echte Änderung synchronisierter Felder bekommt ein neues `updatedAt` (und einen
+ * Outbox-Eintrag), nur eine Vorlieben-Änderung ein neues `prefsAt` – so schlägt z. B. `lastSeenVersion` nach einem
+ * Update oder ein gespieltes Level keine Vorlieben bzw. keinen Fortschritt eines anderen Geräts (sync-schema.ts).
+ */
 export function setSettings(partial: Partial<Settings>): Settings {
-  const next = normalizeSettings({ ...getSettings(), ...partial });
-  r().putDoc('settings', { ...next, updatedAt: Date.now() });
+  const cur = getSettings();
+  const next: Record<string, unknown> = { ...normalizeSettings({ ...cur, ...partial }) };
+  for (const k of SETTINGS_CLOCKS) delete next[k]; // Uhren setzt nur diese Funktion (z. B. nicht ein Import)
+  const doc = r().getDoc<Record<string, unknown>>('settings') ?? {};
+  const change = settingsChange(cur, next);
+  if (change === 'none') {
+    r().putDoc('settings', { ...next, ...settingsClocks(doc) }, false);
+    if (!stableEqual(cur, next)) emitDataChange('local'); // geräte-lokal geändert: Oberfläche zieht nach, kein Upload
+    return getSettings();
+  }
+  const prev = typeof doc.updatedAt === 'number' && Number.isFinite(doc.updatedAt) ? doc.updatedAt : 0;
+  const at = Math.max(Date.now(), prev + 1); // nie unter dem zuletzt gesehenen Server-Stand (LWW-Guard)
+  r().putDoc('settings', { ...next, updatedAt: at, prefsAt: change === 'prefs' ? at : prefsTime(doc), prefsDocAt: at });
   return getSettings();
 }
 

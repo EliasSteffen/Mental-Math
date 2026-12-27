@@ -37,6 +37,7 @@ import { getAccountState } from '../../features/account.ts'; // v13 F4
 import { openDuelShare } from '../../features/duel.ts'; // v9 I
 import { startNewDuel } from '../duel.ts'; // v9 I
 import { xpView } from '../../features/xp.ts'; // v10 F
+import { on } from '../../core/features.ts'; // v16
 import { resultNudge } from '../../features/nudge.ts'; // v13
 import { freshCells, masteryMap, type MasteryMap } from '../../core/mastery-map.ts'; // v14
 import { masteryColumns, masteryLegend } from '../../ui/mastery-chart.ts'; // v14
@@ -103,11 +104,11 @@ function masteryCard(map: MasteryMap, r: RoundRecap): HTMLElement {
 function resultStrip(habit: { todayRounds: number; goalRounds: number; streak: number }, r: RoundRecap): HTMLElement {
   const items: Array<[string, string, boolean]> = [
     [`${habit.todayRounds}/${habit.goalRounds}`, t('fokus.goal'), habit.todayRounds >= habit.goalRounds],
-    [`+${fmt(r.level.gained, 0)}`, t('fokus.xp'), false],
   ];
+  if (on('xp')) items.push([`+${fmt(r.level.gained, 0)}`, t('fokus.xp'), false]); // v16: XP nur mit Schalter
   if (r.skill && r.skill.before !== null && r.skill.after > r.skill.before) {
     items.push([`+${r.skill.after - r.skill.before}`, t('fokus.skill', { name: SUBTYPES[r.skill.subtype]?.name ?? '' }), false]);
-  } else if (r.level.levelUp) {
+  } else if (r.level.levelUp && on('xp')) {
     items.push([String(r.level.level), t('common.level'), false]);
   } else {
     items.push([String(habit.streak), t('fokus.streakLabel'), false]);

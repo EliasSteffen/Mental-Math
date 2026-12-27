@@ -1,10 +1,12 @@
 // Start-Wächter (klassisches Skript, lädt vor der App): fängt Fehler beim Laden und Starten auf. Ist #app nach
 // 10 Sekunden noch leer und hat die App nicht gezeichnet (data-booted), zeigt er die Fehler und bietet „Neu laden“
 // sowie „App-Cache leeren“ (Service Worker + dessen Caches; Trainingsdaten bleiben). Bewusst ohne Abhängigkeiten.
+// Lädt der Ladebildschirm gerade ein Update oder fragt nach dem App Store (data-launch="update"), wartet er weiter.
 (function () {
   'use strict';
   var errors = [];
   var WAIT_MS = 10000;
+  var RECHECK_MS = 2000;
   function remember(text) {
     if (!text || errors.length >= 6) return;
     text = String(text).slice(0, 400);
@@ -65,9 +67,15 @@
   }
 
   function check() {
-    if (document.documentElement.getAttribute('data-booted')) return;
+    var root = document.documentElement;
+    if (root.getAttribute('data-booted')) return;
+    if (root.getAttribute('data-launch') === 'update') { setTimeout(check, RECHECK_MS); return; }
     var app = document.getElementById('app');
     if (!app || app.children.length > 0) return;
+    // Der Ladebildschirm (index.html) liegt über allem: weg damit, die Fehlerseite muss zu sehen sein
+    var launch = document.getElementById('launch');
+    if (launch) launch.hidden = true;
+    app.removeAttribute('inert');
     var box = el('section', 'crash');
     box.setAttribute('role', 'alert');
     box.appendChild(el('h1', 'crash-title', T.title));

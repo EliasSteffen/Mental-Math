@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bereiche, Farben, Symbole</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 820px; box-sizing: border-box; padding: 56px; background: #F6F4EF; color: #1E2227; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.01em">Sechs Bereiche, eine Farbe je Bereich</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #5C636D; max-width: 900px">Farbe zeigt nur, wohin etwas gehört: Symbol, Balken, Fortschritt. Text bleibt immer dunkel, Hauptknöpfe sind schwarz. Die Reihenfolge ist auf Farbenblindheit geprüft.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <div style="padding: 20px; background: #FFFFFF; border: 1px solid #E2DDD3; border-radius: 20px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 12px; background: #7B3FD0; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v6M4 7h6M14.5 4.5l5 5M19.5 4.5l-5 5M4 17h6M14 15.5h6M14 18.5h6"/></svg></span>
+        <span style="font-size: 20px; font-weight: 700; flex-grow: 1">Rechnen</span>
+        <span style="padding: 4px 10px; border-radius: 999px; background: #E3F2E7; font-size: 13px; font-weight: 600">aktiv</span>
+      </div>
+      <span style="font-size: 14px; line-height: 1.45">Kopfrechnen, Überschlag, Case-Rechnungen</span>
+      <span style="font-size: 13px; color: #5C636D">Sprint · Ketten · Schätzen · Parallel · Case Interview</span>
+      <div style="display: flex; gap: 8px; font-size: 12px; color: #5C636D; font-family: ui-monospace, monospace"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #7B3FD0"></span>#7B3FD0</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #F0E9FB; border: 1px solid #E2DDD3"></span>#F0E9FB</span></div>
+    </div>
+
+    <div style="padding: 20px; background: #FFFFFF; border: 1px solid #E2DDD3; border-radius: 20px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 12px; background: #2A8540; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5" fill="#FFFFFF"/></svg></span>
+        <span style="font-size: 20px; font-weight: 700; flex-grow: 1">Gedächtnis</span>
+        <span style="padding: 4px 10px; border-radius: 999px; background: #E3F2E7; font-size: 13px; font-weight: 600">aktiv</span>
+      </div>
+      <span style="font-size: 14px; line-height: 1.45">Orte und Reihenfolgen merken</span>
+      <span style="font-size: 13px; color: #5C636D">Verschwinden · Schimpanse</span>
+      <div style="display: flex; gap: 8px; font-size: 12px; color: #5C636D; font-family: ui-monospace, monospace"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #2A8540"></span>#2A8540</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #E3F2E7; border: 1px solid #E2DDD3"></span>#E3F2E7</span></div>
+    </div>
+
+    <div style="padding: 20px; background: #FFFFFF; border: 1px solid #E2DDD3; border-radius: 20px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 12px; background: #1C80C9; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span>
+        <span style="font-size: 20px; font-weight: 700; flex-grow: 1">Fokus</span>
+        <span style="padding: 4px 10px; border-radius: 999px; background: #E3F2E7; font-size: 13px; font-weight: 600">aktiv</span>
+      </div>
+      <span style="font-size: 14px; line-height: 1.45">Suchen und bewegten Zielen folgen</span>
+      <span style="font-size: 13px; color: #5C636D">Tafel · Ringe · Flug</span>
+      <div style="display: flex; gap: 8px; font-size: 12px; color: #5C636D; font-family: ui-monospace, monospace"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #1C80C9"></span>#1C80C9</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #E2EFF9; border: 1px solid #E2DDD3"></span>#E2EFF9</span></div>
+    </div>
+
+    <div style="padding: 20px; background: #FFFFFF; border: 1px dashed #CFC8BB; border-radius: 20px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 12px; background: #A86600; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l7 4v8l-7 4-7-4V8z"/><path d="M12 12l7-4M12 12v8M12 12L5 8"/></svg></span>
+        <span style="font-size: 20px; font-weight: 700; flex-grow: 1">Logik</span>
+        <span style="padding: 4px 10px; border-radius: 999px; background: #EEEBE4; font-size: 13px; font-weight: 600">bald</span>
+      </div>
+      <span style="font-size: 14px; line-height: 1.45">Muster, Zahlenreihen, Matrizen</span>
+      <span style="font-size: 13px; color: #5C636D">Spiele folgen</span>
+      <div style="display: flex; gap: 8px; font-size: 12px; color: #5C636D; font-family: ui-monospace, monospace"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #C77A00"></span>#C77A00</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #A86600"></span>#A86600 Fläche</span></div>
+    </div>
+
+    <div style="padding: 20px; background: #FFFFFF; border: 1px dashed #CFC8BB; border-radius: 20px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 12px; background: #C93D73; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v9H10l-4 3v-3H5z"/></svg></span>
+        <span style="font-size: 20px; font-weight: 700; flex-grow: 1">Sprache</span>
+        <span style="padding: 4px 10px; border-radius: 999px; background: #EEEBE4; font-size: 13px; font-weight: 600">bald</span>
+      </div>
+      <span style="font-size: 14px; line-height: 1.45">Wörter finden, Anagramme, Wortschatz</span>
+      <span style="font-size: 13px; color: #5C636D">Spiele folgen</span>
+      <div style="display: flex; gap: 8px; font-size: 12px; color: #5C636D; font-family: ui-monospace, monospace"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #C93D73"></span>#C93D73</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #F9E4EC; border: 1px solid #E2DDD3"></span>#F9E4EC</span></div>
+    </div>
+
+    <div style="padding: 20px; background: #FFFFFF; border: 1px dashed #CFC8BB; border-radius: 20px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 12px; background: #00869C; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span>
+        <span style="font-size: 20px; font-weight: 700; flex-grow: 1">Reaktion</span>
+        <span style="padding: 4px 10px; border-radius: 999px; background: #EEEBE4; font-size: 13px; font-weight: 600">bald</span>
+      </div>
+      <span style="font-size: 14px; line-height: 1.45">Schnell erkennen, Stroop, Go/No-Go</span>
+      <span style="font-size: 13px; color: #5C636D">Spiele folgen</span>
+      <div style="display: flex; gap: 8px; font-size: 12px; color: #5C636D; font-family: ui-monospace, monospace"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #009CB5"></span>#009CB5</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 18px; height: 18px; border-radius: 5px; background: #00869C"></span>#00869C Fläche</span></div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 20px; font-weight: 700">So stellt die App das Workout zusammen</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; font-size: 15px; line-height: 1.45">
+      <div style="padding: 16px; border-radius: 16px; background: #EEEBE4"><strong>3 Spiele, ca. 5 Minuten.</strong> Nie zweimal derselbe Bereich hintereinander.</div>
+      <div style="padding: 16px; border-radius: 16px; background: #EEEBE4"><strong>Dein schwächster Bereich</strong> kommt öfter dran, bis er aufholt.</div>
+      <div style="padding: 16px; border-radius: 16px; background: #EEEBE4"><strong>Jedes Spiel hat Level 1–20</strong> und passt sich nach jeder Runde an.</div>
+      <div style="padding: 16px; border-radius: 16px; background: #EEEBE4"><strong>Ziel Case Interview an?</strong> Dann ist ein Spiel aus Case dabei.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -4,13 +4,43 @@ Alle nennenswerten Änderungen an Calchead (früher Mental Math). Format nach [K
 
 <!-- Automatisch erzeugt mit `npm run changelog` aus src/releases.ts – nicht von Hand bearbeiten. -->
 
-## [2.6.0] - 2026-12-06
+## [2.8.0] - 2026-12-14
 
-### Calchead, jetzt auch auf dem Home-Bildschirm
+### Neues kommt beim Öffnen
 
-- Die App heißt jetzt überall Calchead: auf dem Home-Bildschirm, in der App und auf der Website. Im App Store findest du sie als „Calchead: Mental Math“.
-- Geteilte Ergebnisse, Einladungen und Herausforderungen tragen den neuen Namen. Mitteilungen erlaubst du in den iPhone-Einstellungen jetzt unter Calchead.
-- Deine Daten, deine Serie und dein Konto bleiben, wie sie sind.
+- Updates kommen jetzt beim Öffnen: Ein kurzer Ladebildschirm lädt das Neue und startet gleich die neue Version. Keine Hinweise mehr unten im Bildschirm, die zum Neuladen auffordern.
+- Ohne Internet oder ohne Update öffnet die App wie gewohnt sofort. Dauert ein Update länger, kannst du es überspringen – es gilt dann beim nächsten Öffnen.
+
+## [2.7.0] - 2026-12-13
+
+### Du bestimmst, wofür du Calchead nutzt
+
+- Die App fragt einmal, wofür du sie nutzen möchtest: einfach rechnen wie früher, Rechenspiele mit Abwechslung oder ein Workout für den ganzen Kopf. Heute zeigt dann genau das. Ändern kannst du es jederzeit unter Profil → Training.
+- Einfach rechnen: Heute sieht wieder aus wie vor dem großen Update – dein nächster Schritt mit den Säulen deiner Aufgabentypen, „Jetzt üben“, Kategorien, Mini-Case und Mehr. Das Rechen-Workout findest du unter Mehr.
+- Rechenspiele: Dein Workout besteht nur aus Rechnen – Sprint, Kettenrechnen, Schätzen und mehr. Daneben startet „Einfach rechnen“ direkt eine Runde im Training.
+- Wie lang dein Workout ist, stellst du selbst ein: eine bis zehn Runden unter Profil → Training. Das ist zugleich dein Tagesziel – deine Serie hält schon mit einer Runde.
+- Wer vor allem rechnet, sieht im Profil oben sein Rechenprofil und unter Spiele zuerst Rechnen. Gedächtnis, Fokus, Logik, Sprache und Reaktion stehen darunter unter „Mehr fürs Gehirn“.
+- Auf iPhones mit Notch oder Dynamic Island passt Heute jetzt ganz auf den Bildschirm, ohne zu scrollen – auch auf dem iPhone 13 mini.
+
+## [2.6.1] - 2026-12-10
+
+### Dein Fortschritt auf allen Geräten
+
+- Mit Konto bleiben deine Level und Rekorde aus Spielen und Fokus jetzt auf allen Geräten erhalten. Bisher konnte ein Gerät, das gerade aktualisiert oder neu eingerichtet wurde, sie mit einem älteren Stand überschreiben. Was noch auf einem deiner Geräte liegt, kommt mit diesem Update zurück.
+- Auch deine Einstellungen wie das Design bleiben, wie du sie zuletzt gewählt hast – ein anderes Gerät setzt sie nicht mehr zurück, nur weil du dort gespielt hast.
+- Zahlen merken hat ein eigenes Tastenfeld nur mit Ziffern, so groß wie im Training – ohne Komma, ± und Tausenderpunkte.
+- Beim Abbrechen einer Runde heißt der Knopf zum Bleiben jetzt „Weiterspielen“, und im Schimpansen-Test verrutschen die Felder nach dem ersten Tippen nicht mehr.
+
+## [2.6.0] - 2026-12-08
+
+### Calchead wird dein tägliches Gehirn-Workout
+
+- Neu auf Heute: das Workout des Tages. Drei kurze Runden aus Rechnen, Gedächtnis, Fokus, Logik, Sprache und Reaktion, abgestimmt auf dein Gehirnprofil – ein Tipp startet es. Danach hängt „Weiter mischen“ so viele Runden an, wie du magst.
+- Im neuen Tab Spiele findest du 21 kurze Spiele in sechs Bereichen, fast alle mit 20 Leveln, die sich nach jeder Runde an dich anpassen. Dein Profil zeigt dein Gehirnprofil mit einem Wert von 0 bis 100 je Bereich, und unter Lernen erklärt jede Seite, was ein Spiel trainiert.
+- Rechnen: Sprint (60 Sekunden, so viele wie möglich), Kettenrechnen, Schätzen, Stimmt das?, Was ist größer? und Zahlenziel. Die Spiele starten passend zu dem, was du im freien Training schon kannst.
+- Gedächtnis und Fokus: Zahlen merken, Leuchtfolge, Muster merken, Schon gesehen?, Verschwinden und der Schimpansen-Test – dazu Tafel, Ringe und Flug, in denen du Zahlen der Reihe nach findest.
+- Logik, Sprache und Reaktion: Zahlenfolgen und Waage, Wortsalat und Gegenteil, Pfeile und Los / Stopp.
+- Die App heißt jetzt überall Calchead, auch auf dem Home-Bildschirm und in den Mitteilungs-Einstellungen, und hat ein ruhigeres Design mit vier Tabs, zwischen denen du wischen kannst. Liga, XP und Shop pausieren vorerst. Deine Daten, deine Serie, dein Konto und alles Gekaufte bleiben.
 
 ## [2.5.3] - 2026-12-05
 

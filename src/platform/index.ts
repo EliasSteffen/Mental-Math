@@ -2,9 +2,13 @@
 // Feature-Code ruft nur diese Funktionen auf; tests/platform-guard.test.ts verbietet Web-only-APIs außerhalb von src/platform/.
 import { PUBLIC_CONFIG } from '../generated/public-config.ts';
 import type { PasskeyAuthOptions } from '../vendor/auth.ts';
-import { appStorePlugin, loadNative, nativeIfLoaded, nativeLaunchRoute, onNativeResume, startNative, swipeBackPlugin } from './native.ts';
+import { appStorePlugin, loadNative, nativeIfLoaded, nativeLaunchRoute, onNativePause, onNativeResume, startNative, swipeBackPlugin } from './native.ts';
 import { storeVersionOf } from '../features/app-update.ts';
-import { registerSW, webHaptic, webResetAppCache, webSaveFile, webShareImage, webShareText } from './web.ts';
+import type { Probe } from '../core/launch-check.ts';
+import {
+  registerSW, webApplyUpdate, webHaptic, webProbeUpdate, webResetAppCache, webSaveFile, webShareImage, webShareText,
+  webUpdateStaged,
+} from './web.ts';
 import type { ShareResult } from './web.ts';
 
 export type { ShareResult } from './web.ts';
@@ -145,17 +149,70 @@ export async function bootPlatform(): Promise<'ok' | 'reload'> {
   }
 }
 
+/** Erster Start nach einem Live-Update: die neue Version (nach bootPlatform), sonst null. Auf der Website immer null. */
 let liveUpdated: string | null = null;
 
-/** Erster Start nach einem Live-Update: die neue Version (nach bootPlatform), sonst null. Auf der Website immer null. */
-export function liveUpdatedTo(): string | null {
-  return liveUpdated;
+/** Läuft gerade der Probelauf eines Live-Updates (erster Start nach dem Wechsel)? Dann prüft der Ladebildschirm nicht. */
+export function isTrialLaunch(): boolean {
+  return liveUpdated !== null;
 }
 
-/** Nach dem ersten Bild: Die Oberfläche läuft. In der App bestätigt das ein Live-Update und sucht nach neuen. */
+let readySent = false;
+
+/**
+ * Die Oberfläche läuft: In der App bestätigt das das laufende Bundle (Wächter aus, Startschutz zurück). Im Probelauf
+ * erst nach dem ersten Bild, sonst schon vor der Prüfung im Ladebildschirm (docs/PLAN-ladebildschirm.md §5.3).
+ * Höchstens einmal je Start.
+ */
 export function appReady(): void {
-  if (!isNative()) return;
+  if (!isNative() || readySent) return;
+  readySent = true;
   void import('./live-update.ts').then((m) => m.liveUpdateReady()).catch(() => undefined);
+}
+
+/* ---------- Updates beim Öffnen (Ladebildschirm, features/launch.ts) ---------- */
+
+/** Liegt ein Update fertig bereit (ohne Netz)? Website: wartender Service Worker; App: vorgemerktes Bundle oder Reset. */
+export async function updateStaged(): Promise<boolean> {
+  if (!isNative()) return webUpdateStaged();
+  try {
+    return (await import('./live-update.ts')).liveUpdateStaged();
+  } catch {
+    return false;
+  }
+}
+
+/** Nach einem Update fragen; timeoutMs gilt für das native HTTP der App. Wirft nie. */
+export async function probeUpdate(timeoutMs: number): Promise<Probe> {
+  if (!isNative()) return webProbeUpdate();
+  try {
+    return await (await import('./live-update.ts')).probeLiveUpdate(timeoutMs);
+  } catch {
+    return { kind: 'none' };
+  }
+}
+
+/** Fertiges Update anwenden; true = die App startet gleich neu (Website: Neuladen, App: Probelauf des Bundles). */
+export async function applyUpdate(): Promise<boolean> {
+  if (!isNative()) return webApplyUpdate();
+  try {
+    return await (await import('./live-update.ts')).applyLiveUpdate();
+  } catch {
+    return false;
+  }
+}
+
+/** App geht in den Hintergrund bzw. kommt zurück: Website über die Sichtbarkeit, App über pause/resume. */
+export function onAppVisibility(onHidden: () => void, onShown: () => void): void {
+  if (isNative()) {
+    onNativePause(onHidden);
+    onNativeResume(onShown);
+    return;
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') onHidden();
+    else onShown();
+  });
 }
 
 /** Beta-Updates (develop) an? null: nicht verfügbar – nur TestFlight-Installationen mit Beta-Schlüssel im Build. */
@@ -185,7 +242,7 @@ export async function unlockBetaUpdates(): Promise<boolean> {
   }
 }
 
-/** Beta-Updates ein/aus; prüft sofort (gilt ab dem nächsten Start). */
+/** Beta-Updates ein/aus; gilt ab dem nächsten Öffnen der App. */
 export function setLiveUpdateBeta(on: boolean): void {
   if (!isNative()) return;
   void import('./live-update.ts').then((m) => m.setLiveUpdateBeta(on)).catch(() => undefined);
@@ -232,15 +289,18 @@ export async function openStorePage(writeReview: boolean): Promise<void> {
   } catch { /* kein App Store (z. B. Simulator) */ }
 }
 
-/** Aktuelle Version im App Store oder null (noch nicht veröffentlicht, offline, Fehler); wirft nie. Natives HTTP: ohne CORS. */
-export async function fetchStoreVersion(): Promise<string | null> {
+/**
+ * Aktuelle Version im App Store oder null (noch nicht veröffentlicht, offline, Fehler); wirft nie. Natives HTTP: ohne CORS.
+ * timeoutMs: Frist für Verbindung und Antwort.
+ */
+export async function fetchStoreVersion(timeoutMs = 10_000): Promise<string | null> {
   if (!isNative()) return null;
   try {
     const m = await loadNative();
     const res = await m.CapacitorHttp.get({
       url: `https://itunes.apple.com/lookup?bundleId=${APP_BUNDLE_ID}&country=de&t=${Date.now()}`,
-      connectTimeout: 10_000,
-      readTimeout: 10_000,
+      connectTimeout: timeoutMs,
+      readTimeout: timeoutMs,
     });
     return res.status === 200 ? storeVersionOf(res.data) : null;
   } catch {
@@ -248,10 +308,6 @@ export async function fetchStoreVersion(): Promise<string | null> {
   }
 }
 
-/** App kommt zurück in den Vordergrund (nur iOS; die Website prüft beim Sichtbarwerden selbst). */
-export function onAppResume(fn: () => void): void {
-  if (isNative()) onNativeResume(fn);
-}
 
 /* ---------- Zurück-Wisch (nur iOS) ---------- */
 

@@ -128,8 +128,8 @@ test('App.entitlements: Associated Domains mit webcredentials und applinks für 
   assert.match(ents, /<string>webcredentials:mental-math\.elias-steffen\.de<\/string>/);
   assert.match(ents, /<string>applinks:mental-math\.elias-steffen\.de<\/string>/);
   assert.equal(APP_LINK_HOSTS[0], 'mental-math.elias-steffen.de');
-  const ci = readFileSync(new URL('../.github/workflows/ios.yml', import.meta.url), 'utf8');
-  assert.match(ci, /grep -q 'applinks:'/, 'CI lädt ohne applinks nicht hoch');
+  const release = JSON.parse(readFileSync(new URL('../app-release.json', import.meta.url), 'utf8')) as { ios: { requiredEntitlements: string[] } };
+  assert.ok(release.ios.requiredEntitlements.includes('applinks:'), 'CI lädt ohne applinks nicht hoch');
 });
 
 /* ---------- Aufgeschobene Begrüßung ---------- */

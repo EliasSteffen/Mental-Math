@@ -4,6 +4,7 @@ import type { chain as De } from '../de/chain.ts';
 export const chain: Record<keyof typeof De, string> = {
   title: 'Chain calculation',
   intro: 'Remember the number and calculate each step in your head. At the end, say the result.',
+  summary: 'Level {level} · {tempo} per step',
   tempoPerStep: 'Pace per step',
   tempo1: '0.8 s',
   tempo2: '1.2 s',

@@ -8,12 +8,16 @@ export const settings = {
   input: 'Eingabe',
   appearanceFeedback: 'Darstellung & Feedback',
   aboutHelp: 'Hilfe & Info',
+  // v14: seltener Gebrauchtes in einem Bereich, darin Gruppen mit Überschrift
+  advanced: 'Erweitert',
+  groupLook: 'Darstellung',
+  groupPlacement: 'Einstufung',
   // Menü des Profils: ein Satz je Bereich, Stand in einer Zeile
-  introTraining: 'Wie schwer es wird, wie viel du dir vornimmst und was du übst.',
-  introRound: 'Was während einer Runde passiert: Zeitanzeige, Abgabe und Hilfen.',
-  introInput: 'Wie du deine Antworten eingibst.',
+  introTraining: 'Wofür du die App nutzt, wie viel du dir vornimmst, wie schwer es wird und was du übst.', // v18
   introReminders: 'Wann dich die App ans Üben erinnert.',
   introAppearance: 'Wie die App aussieht, sich anfühlt und klingt.',
+  introAdvanced: 'Seltener gebraucht: was während einer Runde passiert, wie du eingibst, Konfetti und der Einstufungstest.',
+  summaryAdvanced: 'Runde, Eingabe, Konfetti, Einstufungstest',
   introData: 'Deine Daten sichern, auf ein anderes Gerät bringen oder löschen.',
   introHelp: 'Rundgang, Neuigkeiten und Kontakt.',
   summaryTasks: '{n} Aufgaben',
@@ -150,7 +154,7 @@ export const settings = {
   channelPreview: 'Vorschau',
   betaUpdates: 'Beta-Updates',
   betaUpdatesHelp: 'Nur TestFlight: neue Versionen der Oberfläche aus der Entwicklung, bevor sie im App Store erscheinen.',
-  betaUpdatesNext: 'Gilt ab dem nächsten Start der App.',
+  betaUpdatesNext: 'Gilt ab dem nächsten Öffnen der App.',
   betaUnlocked: 'Beta-Updates freigeschaltet – der Schalter steht jetzt oben in der Liste.',
   deviceId: 'Geräte-ID',
   profileId: 'Profil-ID',

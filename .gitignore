@@ -6,15 +6,13 @@ node_modules
 .dev.vars
 # Build-Output (aus src/ via tsc, public/ kopiert, precache) – nicht versioniert
 dist/
+# Architektur-Seite aus docs/architecture (npm run arch:build)
+dist-architektur/
 # Erzeugt von scripts/build-info.ts
 src/generated/
-# fastlane (fastlane/Fastfile): Gems lokal, Berichte. Die Release Notes erzeugt scripts/store-metadata.ts aus
-# src/releases.ts. Kontaktdaten und Demo-Zugang für die App-Prüfung gehören nicht ins öffentliche Repo.
-vendor/bundle/
-.bundle/
-fastlane/report.xml
-fastlane/README.md
-fastlane/test_output/
+# Release-Pipeline (README → iOS-App): in CI geladene Skripte, erzeugte Release Notes. Kontaktdaten und Demo-Zugang für die
+# App-Prüfung gehören nicht ins öffentliche Repo.
+.pipeline/
 fastlane/metadata/*/release_notes.txt
 fastlane/metadata/review_information/
 fastlane/metadata/trade_representative_contact_information/

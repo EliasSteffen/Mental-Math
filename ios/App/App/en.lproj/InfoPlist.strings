@@ -1,0 +1,4 @@
+/* Info.plist texts in English. One <language>.lproj folder per language: the App Store reads the app's languages
+   from them (Information → Languages), and iOS shows the name and permission prompts in the device language. */
+"CFBundleDisplayName" = "Calchead";
+"NSPhotoLibraryAddUsageDescription" = "So you can save your result card to your Photos.";

@@ -24,6 +24,8 @@ const defaults: Project[] = [
     use: { ...webkitIpad, viewport: { width: 820, height: 1180 }, screen: { width: 820, height: 1180 }, deviceScaleFactor: 1 },
   },
   { name: 'desktop-1280', testMatch: 'screens.spec.ts', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } },
+  // v18: Heute ohne Scrollen auch mit Safe Area (Notch, Home-Indicator) wie in der iOS-App; nur Prüfungen, keine Bilder
+  { name: 'iphone-insets', testMatch: 'insets.spec.ts', use: { ...webkitPhone, deviceScaleFactor: 1 } },
 ];
 
 const projects: Record<string, Project[]> = {

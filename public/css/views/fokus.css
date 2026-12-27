@@ -90,7 +90,9 @@
   .fk-segs { display:inline-flex; flex:none; gap:3px; }
   .fk-seg { width:18px; height:6px; border-radius:3px; background:color-mix(in srgb, var(--muted) 24%, var(--surface-2)); }
   .fk-seg.is-on { background:var(--accent); }
-  .fk-segs.is-many .fk-seg { width:10px; }
+  /* v18: Tagesziel = Workout-Länge bis 10 – schmale Segmente, damit Runden und Serie in einer Zeile bleiben */
+  .fk-segs.is-many { gap:2px; }
+  .fk-segs.is-many .fk-seg { width:6px; }
   .fk-flame { display:inline-flex; flex:none; color:var(--streak); filter:var(--glow-icon); }
   .fk-dot { color:var(--muted); }
 

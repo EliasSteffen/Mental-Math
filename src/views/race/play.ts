@@ -150,7 +150,7 @@ export function playRace(o: RacePlayOptions): RacePlayHandle {
         title: t('race.abortTitle'),
         body: h('p', null, o.abortText ?? t('race.abortText')),
         actions: [
-          { label: t('settings.cancel') },
+          { label: t('race.abortKeep') },
           { label: t('race.abortConfirm'), danger: true, onClick: () => { yes = true; } },
         ],
         onClose: () => { abortDlg = null; if (yes && !stopped) { stop(); o.onExit(); } },

@@ -190,6 +190,7 @@ test('Anmeldung in app.ts vor warmNudges, Zeitfeld aus dem Profil, Ziel Profil â
   assert.match(read('../src/views/settings-reminders.ts'), /^export function timeControl\(/m);
   const feature = read('../src/features/reminder-nudge.ts');
   assert.match(feature, /REMINDERS_HREF = '#\/profil\/erinnerungen'/);
-  assert.match(read('../src/views/settings.ts'), /id: 'erinnerungen'/, 'Bereich existiert');
+  assert.match(read('../src/core/profile-sections.ts'), /'erinnerungen'/, 'Bereich existiert'); // v14: Reihenfolge in core
+  assert.match(read('../src/views/settings.ts'), /^  erinnerungen: \{/m, 'Bereich hat Inhalt');
   assert.match(read('../src/views/settings.ts'), /href: `#\/profil\/\$\{sec\.id\}`/, 'Bereiche liegen unter #/profil/<id>');
 });

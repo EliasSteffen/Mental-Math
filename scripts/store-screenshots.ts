@@ -5,14 +5,14 @@
 // iPad 13″ (2064 × 2752): dieselben Schritte als Aufnahme mit den Texten des Rundgangs, wie sie sind.
 // Für jede Sprache in fastlane/metadata (de-* → Deutsch, sonst Englisch; die englischen Texte meiden math/maths, damit
 // sie für USA, UK, Australien und Kanada passen). Als JPEG, damit das Repo klein bleibt. Das Ergebnis wird committet;
-// .github/workflows/app-store.yml lädt es hoch, wenn es sich seit dem letzten Release geändert hat.
+// .github/workflows/app-store.yml lädt es hoch, wenn es sich seit der letzten Einreichung geändert hat.
 // Braucht macOS (sips), Google Chrome und für die Aufnahme Xcode mit Simulatoren.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { localeFolders, METADATA_DIR, notesLang, type NotesLang } from './store-metadata.ts';
+import { localeFolders, METADATA_DIR, notesLang, type NotesLang } from './store-locales.ts';
 
 const ROOT: string = fileURLToPath(new URL('..', import.meta.url));
 export const SCREENSHOTS_DIR: string = join(ROOT, 'fastlane', 'screenshots');

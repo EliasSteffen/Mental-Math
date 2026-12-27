@@ -8,10 +8,11 @@ import { confirmDialog } from '../ui/modal.ts';
 import { toast } from '../ui/toast.ts';
 import { rerender } from '../router.ts';
 import { t } from '../i18n/index.ts';
+import { on } from '../core/features.ts'; // v16
 
 /** Karte oder null (nichts zu zeigen). `playHref` = Ziel von „Runde spielen“ (die Empfehlung). */
 export function comebackCard(now: number, playHref: string, todayRounds: number): HTMLElement | null {
-  const offer = currentRepairOffer(now);
+  const offer = on('xp') ? currentRepairOffer(now) : null; // v16: Reparatur kostet XP – ohne sichtbare XP keine Reparatur
   if (offer) {
     const canPay = xpView().balance >= offer.xpCost;
     const dots = h('span', { class: 'comeback-dots', 'aria-hidden': 'true' },
